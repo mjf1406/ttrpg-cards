@@ -11,6 +11,7 @@ import { removeAllFileBytesQueries } from "@/hooks/files/useFileBytes";
 import { accountDeletionBlockersQueryKey } from "@/hooks/user/useAccountDeletionBlockers";
 import { currentUserQueryKey } from "@/hooks/user/useCurrentUser";
 import { useOptimisticMutation } from "@/hooks/useOptimisticMutation";
+import { signedOutPath } from "@/lib/auth/accountSignIn";
 import { codeFromError, messageFromError } from "@/lib/errors/convexError";
 
 type CurrentUser = Doc<"users"> & {
@@ -55,7 +56,7 @@ export function useDeleteAccount() {
     onSuccess: async () => {
       removeAllFileBytesQueries(queryClient);
       await signOut();
-      await navigate({ to: "/login" });
+      await navigate({ to: signedOutPath() });
     },
   });
 }

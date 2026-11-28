@@ -17,13 +17,13 @@ export const APP_CONFIG = {
   privacyUrl: "https://www.classclarus.com/privacy-policy",
   termsUrl: "https://www.classclarus.com/terms-and-conditions",
   cookieUrl: "https://www.classclarus.com/cookie-policy",
-  changeLog: "https://change-log.pages.dev/classclarus",
-  roadMap: "https://change-log.pages.dev/classclarus/board",
-  github: "https://github.com/mjf1406/vctr",
+  changeLog: "https://changelog.mijofi.com/ttrpg-cards",
+  roadMap: "https://changelog.mijofi.com/ttrpg-cards/board",
+  github: "https://github.com/mjf1406/ttrpg-cards",
   /** Electron / desktop release landing page. Billing Free downloads use desktopDownloads.ts. */
-  downloadUrl: "https://github.com/mjf1406/vctr/releases/latest",
+  downloadUrl: "https://github.com/mjf1406/ttrpg-cards/releases/latest",
   /** Self-hosting docs (billing Free card). Change when cloning. */
-  selfHostUrl: "https://github.com/mjf1406/vctr/blob/master/docs/SELF_HOSTING.md",
+  selfHostUrl: "https://github.com/mjf1406/ttrpg-cards/blob/master/docs/SELF_HOSTING.md",
   /** Tip / gift links (billing page; replace placeholders). */
   kofiUrl: "https://ko-fi.com/YOUR_PAGE",
   patreonUrl: "https://www.patreon.com/YOUR_PAGE",

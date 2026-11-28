@@ -10,6 +10,7 @@ import { useEntitlement } from "@/hooks/billing/useEntitlement";
 import { useIsFeedbackAdmin } from "@/hooks/feedback/useIsFeedbackAdmin";
 import { removeAllFileBytesQueries } from "@/hooks/files/useFileBytes";
 import { useCurrentUser } from "@/hooks/user/useCurrentUser";
+import { isAccountSignInEnabled, signedOutPath } from "@/lib/auth/accountSignIn";
 import { buildPlanSummary } from "@/lib/billing/planSummary";
 import { isSelfHosted } from "@/lib/selfHosted";
 import { getDisplayName, getInitials } from "@/lib/user/userDisplay";
@@ -42,7 +43,7 @@ function useAccountMenuState() {
   const handleSignOut = async () => {
     removeAllFileBytesQueries(queryClient);
     await signOut();
-    await navigate({ to: "/login" });
+    await navigate({ to: signedOutPath() });
   };
 
   return {
@@ -113,6 +114,9 @@ function NavUserAvatar() {
   }
 
   if (!user?.email) {
+    if (!isAccountSignInEnabled()) {
+      return null;
+    }
     return (
       <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/login" />}>
         {t("signIn")}
@@ -199,6 +203,9 @@ function NavUserSidebar() {
   }
 
   if (!user?.email) {
+    if (!isAccountSignInEnabled()) {
+      return null;
+    }
     return (
       <SidebarMenu>
         <SidebarMenuItem>

@@ -79,6 +79,7 @@ import {
   spellsToExport,
 } from "@/lib/spells/share";
 import { SPELL_CLASSES, SPELL_SCHOOLS, spellKey, type Spell } from "@/lib/spells/types";
+import { isAccountSignInEnabled } from "@/lib/auth/accountSignIn";
 import { isSelfHosted } from "@/lib/selfHosted";
 
 type ShareSearch = {
@@ -107,6 +108,7 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
   const { entitlement } = useEntitlement();
   const saveDeck = useSaveDeck();
   const canSaveAccount = isSelfHosted() || entitlement?.status === "active";
+  const showSaveAccount = isAccountSignInEnabled() || isAuthenticated;
 
   const [snapshot, setSnapshot] = useState<WorkshopSnapshot>(() => readWorkshop());
   const [filters, setFilters] = useState<SpellFilters>(() => defaultFilters());
@@ -274,6 +276,9 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
 
   const saveToAccount = async () => {
     if (!isAuthenticated) {
+      if (!isAccountSignInEnabled()) {
+        return;
+      }
       void navigate({ to: "/login", search: { redirect: "/" } });
       return;
     }
@@ -539,9 +544,11 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
               <DropdownMenuItem onClick={() => setLoadOpen(true)}>
                 {t("loadBrowser")}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setAccountOpen(true)}>
-                {t("saveAccount")}
-              </DropdownMenuItem>
+              {showSaveAccount ? (
+                <DropdownMenuItem onClick={() => setAccountOpen(true)}>
+                  {t("saveAccount")}
+                </DropdownMenuItem>
+              ) : null}
               <DropdownMenuItem onClick={() => void navigate({ to: "/library" })}>
                 {t("openLibrary")}
               </DropdownMenuItem>

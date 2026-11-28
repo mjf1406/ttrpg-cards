@@ -1,4 +1,4 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Navigate, redirect } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -14,6 +14,7 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import { APP_CONFIG } from "@/config/app";
+import { isAccountSignInEnabled } from "@/lib/auth/accountSignIn";
 import { isPasswordAuthEnabled } from "@/lib/auth/authPassword";
 import { getSafeAuthRedirect } from "@/lib/auth/authRedirect";
 
@@ -51,6 +52,9 @@ export const Route = createFileRoute("/_public/login")({
         href: getSafeAuthRedirect(search.redirect),
       });
     }
+    if (!isAccountSignInEnabled()) {
+      throw redirect({ to: "/" });
+    }
   },
   component: function LoginPage() {
     const { auth } = Route.useRouteContext();
@@ -66,6 +70,10 @@ export const Route = createFileRoute("/_public/login")({
 
     if (auth.isAuthenticated) {
       return null;
+    }
+
+    if (!isAccountSignInEnabled()) {
+      return <Navigate to="/" />;
     }
 
     const learnMoreLink = (

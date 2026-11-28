@@ -3,6 +3,7 @@ import { useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
 import { useNavigate } from "@tanstack/react-router";
 
 import { useCurrentSession } from "@/hooks/user/useCurrentSession";
+import { signedOutPath } from "@/lib/auth/accountSignIn";
 
 /**
  * Convex Auth JWTs stay valid until expiry even after `invalidateSessions`
@@ -33,7 +34,7 @@ export function SessionValidityGuard() {
     void (async () => {
       try {
         await signOut();
-        await navigate({ to: "/login" });
+        await navigate({ to: signedOutPath() });
       } finally {
         signingOutRef.current = false;
       }

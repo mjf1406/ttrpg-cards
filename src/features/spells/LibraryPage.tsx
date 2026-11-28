@@ -31,6 +31,7 @@ import {
   type StoredList,
 } from "@/lib/spells/localStore";
 import { spellKey, type Spell } from "@/lib/spells/types";
+import { isAccountSignInEnabled } from "@/lib/auth/accountSignIn";
 import { isSelfHosted } from "@/lib/selfHosted";
 import type { Id } from "../../../convex/_generated/dataModel";
 
@@ -47,6 +48,7 @@ export function LibraryPage() {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const { entitlement, isPending: entitlementPending } = useEntitlement();
   const canUseAccount = isSelfHosted() || entitlement?.status === "active";
+  const showAccountDecks = isAccountSignInEnabled() || isAuthenticated;
   const accountReady = isAuthenticated && canUseAccount && !entitlementPending;
   const decks = useDecks(accountReady);
   const [lists, setLists] = useState<StoredList[]>(() => readWorkshop().lists);
@@ -136,72 +138,78 @@ export function LibraryPage() {
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-medium">{t("accountDecks")}</h2>
-        {isLoading || (isAuthenticated && entitlementPending && !isSelfHosted()) ? (
-          <p className="text-sm text-muted-foreground">{tCommon("loading")}</p>
-        ) : null}
-        {!isLoading && !isAuthenticated ? (
-          <p className="text-sm">
-            <Link to="/login" search={{ redirect: "/library" }} className="underline">
-              {t("signInToSave")}
-            </Link>
-          </p>
-        ) : null}
-        {!isLoading && isAuthenticated && !canUseAccount && !entitlementPending ? (
-          <p className="text-sm">
-            <Link to="/billing" className="underline">
-              {t("accountNeedsPlan")}
-            </Link>
-          </p>
-        ) : null}
-        {accountReady && decks.data && decks.data.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyTitle>{t("noAccountDecks")}</EmptyTitle>
-            </EmptyHeader>
-          </Empty>
-        ) : null}
-        {accountReady && decks.data && decks.data.length > 0 ? (
-          <ul className="flex flex-col gap-2">
-            {decks.data.map((deck) => (
-              <li
-                key={deck._id}
-                className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
-              >
-                <button type="button" className="text-left" onClick={() => setOpeningId(deck._id)}>
-                  <span className="block text-sm font-medium">{deck.name}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {t("spellCount", { count: deck.spellCount })}
-                  </span>
-                </button>
-                <div className="flex gap-1">
-                  <Button
+      {showAccountDecks ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-medium">{t("accountDecks")}</h2>
+          {isLoading || (isAuthenticated && entitlementPending && !isSelfHosted()) ? (
+            <p className="text-sm text-muted-foreground">{tCommon("loading")}</p>
+          ) : null}
+          {!isLoading && !isAuthenticated ? (
+            <p className="text-sm">
+              <Link to="/login" search={{ redirect: "/library" }} className="underline">
+                {t("signInToSave")}
+              </Link>
+            </p>
+          ) : null}
+          {!isLoading && isAuthenticated && !canUseAccount && !entitlementPending ? (
+            <p className="text-sm">
+              <Link to="/billing" className="underline">
+                {t("accountNeedsPlan")}
+              </Link>
+            </p>
+          ) : null}
+          {accountReady && decks.data && decks.data.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyTitle>{t("noAccountDecks")}</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          ) : null}
+          {accountReady && decks.data && decks.data.length > 0 ? (
+            <ul className="flex flex-col gap-2">
+              {decks.data.map((deck) => (
+                <li
+                  key={deck._id}
+                  className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
+                >
+                  <button
                     type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setRenameTarget(deck);
-                      setRenameValue(deck.name);
-                      setRenameInvalid(false);
-                    }}
+                    className="text-left"
+                    onClick={() => setOpeningId(deck._id)}
                   >
-                    {t("rename")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void removeDeck.mutateAsync({ deckId: deck._id })}
-                  >
-                    {t("deleteList")}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
+                    <span className="block text-sm font-medium">{deck.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {t("spellCount", { count: deck.spellCount })}
+                    </span>
+                  </button>
+                  <div className="flex gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setRenameTarget(deck);
+                        setRenameValue(deck.name);
+                        setRenameInvalid(false);
+                      }}
+                    >
+                      {t("rename")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void removeDeck.mutateAsync({ deckId: deck._id })}
+                    >
+                      {t("deleteList")}
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
 
       <Dialog
         open={renameTarget !== null}

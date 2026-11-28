@@ -41,15 +41,6 @@ function FooterExternalLink({
   );
 }
 
-function FooterColumn({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
-      <div className="flex flex-col items-start gap-2">{children}</div>
-    </div>
-  );
-}
-
 function FooterBrand() {
   const { t } = useTranslation("common");
 
@@ -94,18 +85,6 @@ function FooterBrand() {
   );
 }
 
-function FooterLegal() {
-  const { t } = useTranslation("common");
-
-  return (
-    <FooterColumn title={t("footerLegal")}>
-      <FooterExternalLink href={APP_CONFIG.privacyUrl}>{t("privacyPolicy")}</FooterExternalLink>
-      <FooterExternalLink href={APP_CONFIG.termsUrl}>{t("termsAndConditions")}</FooterExternalLink>
-      <FooterExternalLink href={APP_CONFIG.cookieUrl}>{t("cookiePolicy")}</FooterExternalLink>
-    </FooterColumn>
-  );
-}
-
 function FooterMeta() {
   const { t } = useTranslation("common");
   const { language, setLanguage, isSaving } = useAppLanguage();
@@ -139,10 +118,7 @@ function SidebarFooter({ className }: { className?: string }) {
   const year = new Date().getFullYear();
   const links = [
     { href: APP_CONFIG.roadMap, label: t("roadmap") },
-    { href: APP_CONFIG.privacyUrl, label: t("privacyPolicy") },
     { href: APP_CONFIG.changeLog, label: t("changelog") },
-    { href: APP_CONFIG.termsUrl, label: t("termsAndConditions") },
-    { href: APP_CONFIG.cookieUrl, label: t("cookiePolicy") },
   ];
 
   return (
@@ -204,10 +180,7 @@ export function AppFooter({ className, variant = "page" }: AppFooterProps) {
   return (
     <footer className={cn("mt-64 shrink-0 border-t bg-background", className)}>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-10 sm:px-8">
-        <div className="grid gap-8 sm:grid-cols-2">
-          <FooterBrand />
-          <FooterLegal />
-        </div>
+        <FooterBrand />
         <Separator />
         <FooterMeta />
       </div>

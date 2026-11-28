@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useConvexAuth } from "@convex-dev/auth/react";
 import { MenuIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { isAccountSignInEnabled } from "@/lib/auth/accountSignIn";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { ThemeToggle } from "../theme/theme-toggle";
 import { FeedbackNavButton } from "@/components/navigation/FeedbackNavButton";
@@ -28,6 +30,8 @@ const BASE_NAV_LINKS = [
   { to: "/settings", labelKey: "settings" },
 ] as const;
 
+const ACCOUNT_NAV_PATHS = new Set<string>(["/account", "/billing", "/settings"]);
+
 const desktopLinkClassName =
   "text-sm font-medium text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
@@ -38,11 +42,13 @@ export function Navbar() {
   const { t } = useTranslation("common");
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isAdmin } = useIsAppAdmin();
+  const { isAuthenticated } = useConvexAuth();
   const selfHosted = isSelfHosted();
   const showAdmin = selfHosted && isAdmin;
+  const showAccountLinks = isAccountSignInEnabled() || isAuthenticated;
 
   const navLinks = [
-    ...BASE_NAV_LINKS,
+    ...BASE_NAV_LINKS.filter((link) => showAccountLinks || !ACCOUNT_NAV_PATHS.has(link.to)),
     ...(showAdmin ? [{ to: "/admin", labelKey: "admin" } as const] : []),
   ];
 

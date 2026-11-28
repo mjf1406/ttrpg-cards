@@ -8,328 +8,331 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import { Route as rootRouteImport } from "./routes/__root";
-import { Route as AuthenticatedRouteRouteImport } from "./routes/_authenticated/route";
-import { Route as PublicRouteRouteImport } from "./routes/_public/route";
-import { Route as AuthenticatedAppRouteRouteImport } from "./routes/_authenticated/_app/route";
-import { Route as AuthenticatedAdminRouteRouteImport } from "./routes/_authenticated/admin/route";
-import { Route as PublicIndexRouteImport } from "./routes/_public/index";
-import { Route as PublicSplatRouteImport } from "./routes/_public/$";
-import { Route as PublicLibraryRouteImport } from "./routes/_public/library";
-import { Route as PublicLoginRouteImport } from "./routes/_public/login";
-import { Route as PublicUnauthorizedRouteImport } from "./routes/_public/unauthorized";
-import { Route as AuthenticatedAppAccountRouteImport } from "./routes/_authenticated/_app/account";
-import { Route as AuthenticatedAppBillingRouteImport } from "./routes/_authenticated/_app/billing";
-import { Route as AuthenticatedAppFeedbackRouteImport } from "./routes/_authenticated/_app/feedback";
-import { Route as AuthenticatedAppSettingsRouteImport } from "./routes/_authenticated/_app/settings";
-import { Route as AuthenticatedAppUiRouteImport } from "./routes/_authenticated/_app/ui";
-import { Route as AuthenticatedAdminIndexRouteImport } from "./routes/_authenticated/admin/index";
-import { Route as AuthenticatedAdminFeedbackRouteImport } from "./routes/_authenticated/admin/feedback";
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as PublicRouteRouteImport } from './routes/_public/route'
+import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/_app/route'
+import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
+import { Route as PublicIndexRouteImport } from './routes/_public/index'
+import { Route as PublicSplatRouteImport } from './routes/_public/$'
+import { Route as PublicLibraryRouteImport } from './routes/_public/library'
+import { Route as PublicLoginRouteImport } from './routes/_public/login'
+import { Route as PublicUnauthorizedRouteImport } from './routes/_public/unauthorized'
+import { Route as AuthenticatedAppAccountRouteImport } from './routes/_authenticated/_app/account'
+import { Route as AuthenticatedAppBillingRouteImport } from './routes/_authenticated/_app/billing'
+import { Route as AuthenticatedAppFeedbackRouteImport } from './routes/_authenticated/_app/feedback'
+import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/_app/settings'
+import { Route as AuthenticatedAppUiRouteImport } from './routes/_authenticated/_app/ui'
+import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
+import { Route as AuthenticatedAdminFeedbackRouteImport } from './routes/_authenticated/admin/feedback'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: "/_authenticated",
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const PublicRouteRoute = PublicRouteRouteImport.update({
-  id: "/_public",
+  id: '/_public',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AuthenticatedAppRouteRoute = AuthenticatedAppRouteRouteImport.update({
-  id: "/_app",
+  id: '/_app',
   getParentRoute: () => AuthenticatedRouteRoute,
-} as any);
+} as any)
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
-  id: "/admin",
-  path: "/admin",
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
-} as any);
+} as any)
 const PublicIndexRoute = PublicIndexRouteImport.update({
-  id: "/",
-  path: "/",
+  id: '/',
+  path: '/',
   getParentRoute: () => PublicRouteRoute,
-} as any);
+} as any)
 const PublicSplatRoute = PublicSplatRouteImport.update({
-  id: "/$",
-  path: "/$",
+  id: '/$',
+  path: '/$',
   getParentRoute: () => PublicRouteRoute,
-} as any);
+} as any)
 const PublicLibraryRoute = PublicLibraryRouteImport.update({
-  id: "/library",
-  path: "/library",
+  id: '/library',
+  path: '/library',
   getParentRoute: () => PublicRouteRoute,
-} as any);
+} as any)
 const PublicLoginRoute = PublicLoginRouteImport.update({
-  id: "/login",
-  path: "/login",
+  id: '/login',
+  path: '/login',
   getParentRoute: () => PublicRouteRoute,
-} as any);
+} as any)
 const PublicUnauthorizedRoute = PublicUnauthorizedRouteImport.update({
-  id: "/unauthorized",
-  path: "/unauthorized",
+  id: '/unauthorized',
+  path: '/unauthorized',
   getParentRoute: () => PublicRouteRoute,
-} as any);
+} as any)
 const AuthenticatedAppAccountRoute = AuthenticatedAppAccountRouteImport.update({
-  id: "/account",
-  path: "/account",
+  id: '/account',
+  path: '/account',
   getParentRoute: () => AuthenticatedAppRouteRoute,
-} as any);
+} as any)
 const AuthenticatedAppBillingRoute = AuthenticatedAppBillingRouteImport.update({
-  id: "/billing",
-  path: "/billing",
+  id: '/billing',
+  path: '/billing',
   getParentRoute: () => AuthenticatedAppRouteRoute,
-} as any);
-const AuthenticatedAppFeedbackRoute = AuthenticatedAppFeedbackRouteImport.update({
-  id: "/feedback",
-  path: "/feedback",
-  getParentRoute: () => AuthenticatedAppRouteRoute,
-} as any);
-const AuthenticatedAppSettingsRoute = AuthenticatedAppSettingsRouteImport.update({
-  id: "/settings",
-  path: "/settings",
-  getParentRoute: () => AuthenticatedAppRouteRoute,
-} as any);
+} as any)
+const AuthenticatedAppFeedbackRoute =
+  AuthenticatedAppFeedbackRouteImport.update({
+    id: '/feedback',
+    path: '/feedback',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppSettingsRoute =
+  AuthenticatedAppSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
 const AuthenticatedAppUiRoute = AuthenticatedAppUiRouteImport.update({
-  id: "/ui",
-  path: "/ui",
+  id: '/ui',
+  path: '/ui',
   getParentRoute: () => AuthenticatedAppRouteRoute,
-} as any);
+} as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
-  id: "/",
-  path: "/",
+  id: '/',
+  path: '/',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
-} as any);
-const AuthenticatedAdminFeedbackRoute = AuthenticatedAdminFeedbackRouteImport.update({
-  id: "/feedback",
-  path: "/feedback",
-  getParentRoute: () => AuthenticatedAdminRouteRoute,
-} as any);
+} as any)
+const AuthenticatedAdminFeedbackRoute =
+  AuthenticatedAdminFeedbackRouteImport.update({
+    id: '/feedback',
+    path: '/feedback',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
-  "/": typeof PublicIndexRoute;
-  "/admin": typeof AuthenticatedAdminRouteRouteWithChildren;
-  "/$": typeof PublicSplatRoute;
-  "/library": typeof PublicLibraryRoute;
-  "/login": typeof PublicLoginRoute;
-  "/unauthorized": typeof PublicUnauthorizedRoute;
-  "/account": typeof AuthenticatedAppAccountRoute;
-  "/billing": typeof AuthenticatedAppBillingRoute;
-  "/feedback": typeof AuthenticatedAppFeedbackRoute;
-  "/settings": typeof AuthenticatedAppSettingsRoute;
-  "/ui": typeof AuthenticatedAppUiRoute;
-  "/admin/feedback": typeof AuthenticatedAdminFeedbackRoute;
-  "/admin/": typeof AuthenticatedAdminIndexRoute;
+  '/': typeof PublicIndexRoute
+  '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/$': typeof PublicSplatRoute
+  '/library': typeof PublicLibraryRoute
+  '/login': typeof PublicLoginRoute
+  '/unauthorized': typeof PublicUnauthorizedRoute
+  '/account': typeof AuthenticatedAppAccountRoute
+  '/billing': typeof AuthenticatedAppBillingRoute
+  '/feedback': typeof AuthenticatedAppFeedbackRoute
+  '/settings': typeof AuthenticatedAppSettingsRoute
+  '/ui': typeof AuthenticatedAppUiRoute
+  '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
+  '/admin/': typeof AuthenticatedAdminIndexRoute
 }
 export interface FileRoutesByTo {
-  "/": typeof PublicIndexRoute;
-  "/$": typeof PublicSplatRoute;
-  "/library": typeof PublicLibraryRoute;
-  "/login": typeof PublicLoginRoute;
-  "/unauthorized": typeof PublicUnauthorizedRoute;
-  "/account": typeof AuthenticatedAppAccountRoute;
-  "/billing": typeof AuthenticatedAppBillingRoute;
-  "/feedback": typeof AuthenticatedAppFeedbackRoute;
-  "/settings": typeof AuthenticatedAppSettingsRoute;
-  "/ui": typeof AuthenticatedAppUiRoute;
-  "/admin/feedback": typeof AuthenticatedAdminFeedbackRoute;
-  "/admin": typeof AuthenticatedAdminIndexRoute;
+  '/': typeof PublicIndexRoute
+  '/$': typeof PublicSplatRoute
+  '/library': typeof PublicLibraryRoute
+  '/login': typeof PublicLoginRoute
+  '/unauthorized': typeof PublicUnauthorizedRoute
+  '/account': typeof AuthenticatedAppAccountRoute
+  '/billing': typeof AuthenticatedAppBillingRoute
+  '/feedback': typeof AuthenticatedAppFeedbackRoute
+  '/settings': typeof AuthenticatedAppSettingsRoute
+  '/ui': typeof AuthenticatedAppUiRoute
+  '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
+  '/admin': typeof AuthenticatedAdminIndexRoute
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport;
-  "/_authenticated": typeof AuthenticatedRouteRouteWithChildren;
-  "/_public": typeof PublicRouteRouteWithChildren;
-  "/_authenticated/_app": typeof AuthenticatedAppRouteRouteWithChildren;
-  "/_authenticated/admin": typeof AuthenticatedAdminRouteRouteWithChildren;
-  "/_public/$": typeof PublicSplatRoute;
-  "/_public/library": typeof PublicLibraryRoute;
-  "/_public/login": typeof PublicLoginRoute;
-  "/_public/unauthorized": typeof PublicUnauthorizedRoute;
-  "/_public/": typeof PublicIndexRoute;
-  "/_authenticated/_app/account": typeof AuthenticatedAppAccountRoute;
-  "/_authenticated/_app/billing": typeof AuthenticatedAppBillingRoute;
-  "/_authenticated/_app/feedback": typeof AuthenticatedAppFeedbackRoute;
-  "/_authenticated/_app/settings": typeof AuthenticatedAppSettingsRoute;
-  "/_authenticated/_app/ui": typeof AuthenticatedAppUiRoute;
-  "/_authenticated/admin/feedback": typeof AuthenticatedAdminFeedbackRoute;
-  "/_authenticated/admin/": typeof AuthenticatedAdminIndexRoute;
+  __root__: typeof rootRouteImport
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_public': typeof PublicRouteRouteWithChildren
+  '/_authenticated/_app': typeof AuthenticatedAppRouteRouteWithChildren
+  '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/_public/$': typeof PublicSplatRoute
+  '/_public/library': typeof PublicLibraryRoute
+  '/_public/login': typeof PublicLoginRoute
+  '/_public/unauthorized': typeof PublicUnauthorizedRoute
+  '/_public/': typeof PublicIndexRoute
+  '/_authenticated/_app/account': typeof AuthenticatedAppAccountRoute
+  '/_authenticated/_app/billing': typeof AuthenticatedAppBillingRoute
+  '/_authenticated/_app/feedback': typeof AuthenticatedAppFeedbackRoute
+  '/_authenticated/_app/settings': typeof AuthenticatedAppSettingsRoute
+  '/_authenticated/_app/ui': typeof AuthenticatedAppUiRoute
+  '/_authenticated/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
+  '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
+  fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | "/"
-    | "/admin"
-    | "/$"
-    | "/library"
-    | "/login"
-    | "/unauthorized"
-    | "/account"
-    | "/billing"
-    | "/feedback"
-    | "/settings"
-    | "/ui"
-    | "/admin/feedback"
-    | "/admin/";
-  fileRoutesByTo: FileRoutesByTo;
+    | '/'
+    | '/admin'
+    | '/$'
+    | '/library'
+    | '/login'
+    | '/unauthorized'
+    | '/account'
+    | '/billing'
+    | '/feedback'
+    | '/settings'
+    | '/ui'
+    | '/admin/feedback'
+    | '/admin/'
+  fileRoutesByTo: FileRoutesByTo
   to:
-    | "/"
-    | "/$"
-    | "/library"
-    | "/login"
-    | "/unauthorized"
-    | "/account"
-    | "/billing"
-    | "/feedback"
-    | "/settings"
-    | "/ui"
-    | "/admin/feedback"
-    | "/admin";
+    | '/'
+    | '/$'
+    | '/library'
+    | '/login'
+    | '/unauthorized'
+    | '/account'
+    | '/billing'
+    | '/feedback'
+    | '/settings'
+    | '/ui'
+    | '/admin/feedback'
+    | '/admin'
   id:
-    | "__root__"
-    | "/_authenticated"
-    | "/_public"
-    | "/_authenticated/_app"
-    | "/_authenticated/admin"
-    | "/_public/$"
-    | "/_public/library"
-    | "/_public/login"
-    | "/_public/unauthorized"
-    | "/_public/"
-    | "/_authenticated/_app/account"
-    | "/_authenticated/_app/billing"
-    | "/_authenticated/_app/feedback"
-    | "/_authenticated/_app/settings"
-    | "/_authenticated/_app/ui"
-    | "/_authenticated/admin/feedback"
-    | "/_authenticated/admin/";
-  fileRoutesById: FileRoutesById;
+    | '__root__'
+    | '/_authenticated'
+    | '/_public'
+    | '/_authenticated/_app'
+    | '/_authenticated/admin'
+    | '/_public/$'
+    | '/_public/library'
+    | '/_public/login'
+    | '/_public/unauthorized'
+    | '/_public/'
+    | '/_authenticated/_app/account'
+    | '/_authenticated/_app/billing'
+    | '/_authenticated/_app/feedback'
+    | '/_authenticated/_app/settings'
+    | '/_authenticated/_app/ui'
+    | '/_authenticated/admin/feedback'
+    | '/_authenticated/admin/'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren;
-  PublicRouteRoute: typeof PublicRouteRouteWithChildren;
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  PublicRouteRoute: typeof PublicRouteRouteWithChildren
 }
 
-declare module "@tanstack/react-router" {
+declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    "/_authenticated": {
-      id: "/_authenticated";
-      path: "";
-      fullPath: "/";
-      preLoaderRoute: typeof AuthenticatedRouteRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/_public": {
-      id: "/_public";
-      path: "";
-      fullPath: "/";
-      preLoaderRoute: typeof PublicRouteRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
-    "/_authenticated/_app": {
-      id: "/_authenticated/_app";
-      path: "";
-      fullPath: "/";
-      preLoaderRoute: typeof AuthenticatedAppRouteRouteImport;
-      parentRoute: typeof AuthenticatedRouteRoute;
-    };
-    "/_authenticated/admin": {
-      id: "/_authenticated/admin";
-      path: "/admin";
-      fullPath: "/admin";
-      preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport;
-      parentRoute: typeof AuthenticatedRouteRoute;
-    };
-    "/_public/": {
-      id: "/_public/";
-      path: "/";
-      fullPath: "/";
-      preLoaderRoute: typeof PublicIndexRouteImport;
-      parentRoute: typeof PublicRouteRoute;
-    };
-    "/_public/$": {
-      id: "/_public/$";
-      path: "/$";
-      fullPath: "/$";
-      preLoaderRoute: typeof PublicSplatRouteImport;
-      parentRoute: typeof PublicRouteRoute;
-    };
-    "/_public/library": {
-      id: "/_public/library";
-      path: "/library";
-      fullPath: "/library";
-      preLoaderRoute: typeof PublicLibraryRouteImport;
-      parentRoute: typeof PublicRouteRoute;
-    };
-    "/_public/login": {
-      id: "/_public/login";
-      path: "/login";
-      fullPath: "/login";
-      preLoaderRoute: typeof PublicLoginRouteImport;
-      parentRoute: typeof PublicRouteRoute;
-    };
-    "/_public/unauthorized": {
-      id: "/_public/unauthorized";
-      path: "/unauthorized";
-      fullPath: "/unauthorized";
-      preLoaderRoute: typeof PublicUnauthorizedRouteImport;
-      parentRoute: typeof PublicRouteRoute;
-    };
-    "/_authenticated/_app/account": {
-      id: "/_authenticated/_app/account";
-      path: "/account";
-      fullPath: "/account";
-      preLoaderRoute: typeof AuthenticatedAppAccountRouteImport;
-      parentRoute: typeof AuthenticatedAppRouteRoute;
-    };
-    "/_authenticated/_app/billing": {
-      id: "/_authenticated/_app/billing";
-      path: "/billing";
-      fullPath: "/billing";
-      preLoaderRoute: typeof AuthenticatedAppBillingRouteImport;
-      parentRoute: typeof AuthenticatedAppRouteRoute;
-    };
-    "/_authenticated/_app/feedback": {
-      id: "/_authenticated/_app/feedback";
-      path: "/feedback";
-      fullPath: "/feedback";
-      preLoaderRoute: typeof AuthenticatedAppFeedbackRouteImport;
-      parentRoute: typeof AuthenticatedAppRouteRoute;
-    };
-    "/_authenticated/_app/settings": {
-      id: "/_authenticated/_app/settings";
-      path: "/settings";
-      fullPath: "/settings";
-      preLoaderRoute: typeof AuthenticatedAppSettingsRouteImport;
-      parentRoute: typeof AuthenticatedAppRouteRoute;
-    };
-    "/_authenticated/_app/ui": {
-      id: "/_authenticated/_app/ui";
-      path: "/ui";
-      fullPath: "/ui";
-      preLoaderRoute: typeof AuthenticatedAppUiRouteImport;
-      parentRoute: typeof AuthenticatedAppRouteRoute;
-    };
-    "/_authenticated/admin/": {
-      id: "/_authenticated/admin/";
-      path: "/";
-      fullPath: "/admin/";
-      preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport;
-      parentRoute: typeof AuthenticatedAdminRouteRoute;
-    };
-    "/_authenticated/admin/feedback": {
-      id: "/_authenticated/admin/feedback";
-      path: "/feedback";
-      fullPath: "/admin/feedback";
-      preLoaderRoute: typeof AuthenticatedAdminFeedbackRouteImport;
-      parentRoute: typeof AuthenticatedAdminRouteRoute;
-    };
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_public': {
+      id: '/_public'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof PublicRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/_app': {
+      id: '/_authenticated/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedAppRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_public/': {
+      id: '/_public/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof PublicIndexRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/$': {
+      id: '/_public/$'
+      path: '/$'
+      fullPath: '/$'
+      preLoaderRoute: typeof PublicSplatRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/library': {
+      id: '/_public/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof PublicLibraryRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/login': {
+      id: '/_public/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof PublicLoginRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/unauthorized': {
+      id: '/_public/unauthorized'
+      path: '/unauthorized'
+      fullPath: '/unauthorized'
+      preLoaderRoute: typeof PublicUnauthorizedRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_authenticated/_app/account': {
+      id: '/_authenticated/_app/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAppAccountRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/billing': {
+      id: '/_authenticated/_app/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof AuthenticatedAppBillingRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/feedback': {
+      id: '/_authenticated/_app/feedback'
+      path: '/feedback'
+      fullPath: '/feedback'
+      preLoaderRoute: typeof AuthenticatedAppFeedbackRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/settings': {
+      id: '/_authenticated/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedAppSettingsRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/_app/ui': {
+      id: '/_authenticated/_app/ui'
+      path: '/ui'
+      fullPath: '/ui'
+      preLoaderRoute: typeof AuthenticatedAppUiRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/admin/': {
+      id: '/_authenticated/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/feedback': {
+      id: '/_authenticated/admin/feedback'
+      path: '/feedback'
+      fullPath: '/admin/feedback'
+      preLoaderRoute: typeof AuthenticatedAdminFeedbackRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
   }
 }
 
 interface AuthenticatedAppRouteRouteChildren {
-  AuthenticatedAppAccountRoute: typeof AuthenticatedAppAccountRoute;
-  AuthenticatedAppBillingRoute: typeof AuthenticatedAppBillingRoute;
-  AuthenticatedAppFeedbackRoute: typeof AuthenticatedAppFeedbackRoute;
-  AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute;
-  AuthenticatedAppUiRoute: typeof AuthenticatedAppUiRoute;
+  AuthenticatedAppAccountRoute: typeof AuthenticatedAppAccountRoute
+  AuthenticatedAppBillingRoute: typeof AuthenticatedAppBillingRoute
+  AuthenticatedAppFeedbackRoute: typeof AuthenticatedAppFeedbackRoute
+  AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
+  AuthenticatedAppUiRoute: typeof AuthenticatedAppUiRoute
 }
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
@@ -338,46 +341,48 @@ const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppFeedbackRoute: AuthenticatedAppFeedbackRoute,
   AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
   AuthenticatedAppUiRoute: AuthenticatedAppUiRoute,
-};
-
-const AuthenticatedAppRouteRouteWithChildren = AuthenticatedAppRouteRoute._addFileChildren(
-  AuthenticatedAppRouteRouteChildren,
-);
-
-interface AuthenticatedAdminRouteRouteChildren {
-  AuthenticatedAdminFeedbackRoute: typeof AuthenticatedAdminFeedbackRoute;
-  AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute;
 }
 
-const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren = {
-  AuthenticatedAdminFeedbackRoute: AuthenticatedAdminFeedbackRoute,
-  AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
-};
+const AuthenticatedAppRouteRouteWithChildren =
+  AuthenticatedAppRouteRoute._addFileChildren(
+    AuthenticatedAppRouteRouteChildren,
+  )
 
-const AuthenticatedAdminRouteRouteWithChildren = AuthenticatedAdminRouteRoute._addFileChildren(
-  AuthenticatedAdminRouteRouteChildren,
-);
+interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminFeedbackRoute: typeof AuthenticatedAdminFeedbackRoute
+  AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+}
+
+const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
+  {
+    AuthenticatedAdminFeedbackRoute: AuthenticatedAdminFeedbackRoute,
+    AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+  }
+
+const AuthenticatedAdminRouteRouteWithChildren =
+  AuthenticatedAdminRouteRoute._addFileChildren(
+    AuthenticatedAdminRouteRouteChildren,
+  )
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAppRouteRoute: typeof AuthenticatedAppRouteRouteWithChildren;
-  AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren;
+  AuthenticatedAppRouteRoute: typeof AuthenticatedAppRouteRouteWithChildren
+  AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRouteRoute: AuthenticatedAppRouteRouteWithChildren,
   AuthenticatedAdminRouteRoute: AuthenticatedAdminRouteRouteWithChildren,
-};
+}
 
-const AuthenticatedRouteRouteWithChildren = AuthenticatedRouteRoute._addFileChildren(
-  AuthenticatedRouteRouteChildren,
-);
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 interface PublicRouteRouteChildren {
-  PublicSplatRoute: typeof PublicSplatRoute;
-  PublicLibraryRoute: typeof PublicLibraryRoute;
-  PublicLoginRoute: typeof PublicLoginRoute;
-  PublicUnauthorizedRoute: typeof PublicUnauthorizedRoute;
-  PublicIndexRoute: typeof PublicIndexRoute;
+  PublicSplatRoute: typeof PublicSplatRoute
+  PublicLibraryRoute: typeof PublicLibraryRoute
+  PublicLoginRoute: typeof PublicLoginRoute
+  PublicUnauthorizedRoute: typeof PublicUnauthorizedRoute
+  PublicIndexRoute: typeof PublicIndexRoute
 }
 
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
@@ -386,14 +391,16 @@ const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicLoginRoute: PublicLoginRoute,
   PublicUnauthorizedRoute: PublicUnauthorizedRoute,
   PublicIndexRoute: PublicIndexRoute,
-};
+}
 
-const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(PublicRouteRouteChildren);
+const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(
+  PublicRouteRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   PublicRouteRoute: PublicRouteRouteWithChildren,
-};
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>();
+  ._addFileTypes<FileRouteTypes>()

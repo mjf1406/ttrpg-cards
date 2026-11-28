@@ -2,6 +2,7 @@ import { SessionValidityGuard } from "@/components/auth/SessionValidityGuard";
 import { AppUpdateReadyDialog } from "@/components/classroom/AppUpdateReadyDialog";
 import PendingComponent from "@/components/loading/PendingComponent";
 import { BillingGate } from "@/components/billing/BillingGate";
+import { isAccountSignInEnabled } from "@/lib/auth/accountSignIn";
 import { relativeLocationHref } from "@/lib/auth/relativeLocation";
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 
@@ -11,6 +12,9 @@ export const Route = createFileRoute("/_authenticated")({
       return;
     }
     if (!context.auth.isAuthenticated) {
+      if (!isAccountSignInEnabled()) {
+        throw redirect({ to: "/" });
+      }
       throw redirect({
         to: "/login",
         search: { redirect: relativeLocationHref(location) },
