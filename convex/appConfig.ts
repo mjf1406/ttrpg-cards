@@ -2,15 +2,15 @@
  * TEMPLATE: Single brand config — change these when cloning (`bun run post-clone`).
  * Neutral slug/tenant id are `vctr`; sample URLs below still use ClassClarus placeholders
  * until post-clone retargets them. Brand images: `public/brand/` (sun sample assets).
- * Template favicon: `public/vctr/vctr-favicon.webp`.
+ * Favicon: `public/favicon.svg` (Lucide playing-cards fan, same mark as the logo).
  * `name` is never translated — i18n uses it via defaultVariables.appName.
  */
 export const APP_CONFIG = {
-  name: "vctr",
+  name: "TTRPG Cards",
   /** Storage keys (`${slug}-…` via src/lib/storageKeys.ts) and package-name check. */
   slug: "vctr",
   /** Appended after name in the document title (`Name | suffix`). */
-  titleSuffix: "App",
+  titleSuffix: "D&D 5e",
   /** Canonical app origin (printed join URLs, production deep links). */
   appUrl: "https://app.classclarus.com",
   marketingUrl: "https://www.classclarus.com",
@@ -39,15 +39,6 @@ export const APP_CONFIG = {
   backgroundColors: {
     light: "#ffffff",
     dark: "#252525",
-  },
-  /**
-   * App-managed card-less trial (not Polar-native).
-   * `days` is the grant length; warn/force control the upgrade banner.
-   */
-  trial: {
-    days: 90,
-    warnWithinDays: 14,
-    forceWithinDays: 3,
   },
   /**
    * Upload size limits and per-user storage quota.

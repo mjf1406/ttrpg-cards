@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 
-import { Icon } from "@/components/brand/Logo";
+import { Logo } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 
 interface PendingComponentProps {
@@ -21,7 +21,7 @@ export default function PendingComponent({ message, inset = false }: PendingComp
       )}
     >
       <div className="flex flex-col items-center gap-1">
-        <Icon className="size-24 animate-spin" />
+        <Logo layout="icon" className="size-24 animate-spin" />
         <span className="text-muted-foreground text-lg">{label}</span>
       </div>
     </div>

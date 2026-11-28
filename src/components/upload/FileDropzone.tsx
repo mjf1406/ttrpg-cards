@@ -22,8 +22,6 @@ export type FileDropzoneVariant = "default" | "compact";
 type FileDropzoneProps = {
   presetKey?: UploadPresetKey;
   variant?: FileDropzoneVariant;
-  /** When set, finalized uploads attach to this class library. */
-  classId?: Id<"classes">;
   /** Called once per upload item when finalize succeeds. */
   onUploaded?: (fileId: Id<"files">) => void;
   /** Allow selecting more than one file. Default true. */
@@ -36,7 +34,6 @@ type FileDropzoneProps = {
 export function FileDropzone({
   presetKey = "images",
   variant = "default",
-  classId,
   onUploaded,
   multiple = true,
   title,
@@ -48,7 +45,7 @@ export function FileDropzone({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const notifiedRef = useRef(new Set<string>());
 
-  const { items, uploadFiles, abortFile, retryFile } = useUploadFiles(presetKey, { classId });
+  const { items, uploadFiles, abortFile, retryFile } = useUploadFiles(presetKey);
 
   useEffect(() => {
     if (!onUploaded) return;

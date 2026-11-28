@@ -37,25 +37,15 @@ export default defineConfig({
         command: "bunx convex dev",
         cache: false,
       },
-      /** Start web + Convex only (does not auto-run authz sync). */
+      /** Start web + Convex. */
       ds: {
         command: "echo Both stopped.",
         dependsOn: ["dev:web", "dev:convex"],
         cache: false,
       },
-      /** Re-materialize authz role permissions on the configured Convex **dev** deployment. */
-      perms: {
-        command: "bunx convex run internal.authzBackfill.syncCatalogRoles",
-        cache: false,
-      },
-      /** Same as `perms`, against the Convex **prod** deployment (`--prod`). */
-      "perms-prod": {
-        command: "bunx convex run --prod internal.authzBackfill.syncCatalogRoles",
-        cache: false,
-      },
-      /** Deploy Convex functions to prod, then sync authz catalog roles. */
+      /** Deploy Convex functions to prod. */
       deploy: {
-        command: "bunx convex deploy && vp run perms-prod",
+        command: "bunx convex deploy",
         cache: false,
       },
     },
@@ -89,11 +79,7 @@ export default defineConfig({
       VitePWA({
         registerType: "prompt",
         injectRegister: false,
-        includeAssets: [
-          "vctr/vctr-favicon.webp",
-          "brand/logo/icon-86.webp",
-          "pwa/apple-touch-icon.png",
-        ],
+        includeAssets: ["favicon.svg", "brand/logo/icon-86.webp", "pwa/apple-touch-icon.png"],
         manifest: {
           name: APP_CONFIG.name,
           short_name: APP_CONFIG.name,

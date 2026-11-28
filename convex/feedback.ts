@@ -3,7 +3,6 @@ import { ConvexError, v } from "convex/values";
 
 import type { Doc, Id } from "./_generated/dataModel.js";
 import { internalMutation, query, type QueryCtx } from "./_generated/server.js";
-import { authz } from "./authz.js";
 import { requireAppAdmin } from "./lib/admin.js";
 import { authedMutation, authedQuery } from "./lib/customFunctions.js";
 import { rateLimiter } from "./lib/rateLimiter.js";
@@ -155,8 +154,8 @@ export const isFeedbackAdmin = query({
     if (userId === null) {
       return { isAdmin: false };
     }
-    const allowed = await authz.can(ctx, userId, "admin:viewFeedback");
-    return { isAdmin: allowed };
+    const user = await ctx.db.get("users", userId);
+    return { isAdmin: user?.isAppAdmin === true };
   },
 });
 
@@ -200,7 +199,7 @@ export const submit = authedMutation({
     }
     for (const fileId of uniqueFileIds) {
       const file = await ctx.db.get("files", fileId);
-      if (!file || file.userId !== ctx.userId || file.classId !== undefined) {
+      if (!file || file.userId !== ctx.userId) {
         throw new ConvexError({
           code: "INVALID_ARGUMENT",
           message: "Attachment not found or not owned",
@@ -258,7 +257,7 @@ export const list = authedQuery({
   returns: v.array(feedbackAdminListItemValidator),
   handler: async (ctx, args) => {
     requireCloudOnly();
-    await requireAppAdmin(ctx, "admin:viewFeedback");
+    await requireAppAdmin(ctx);
 
     // Inbox is intentionally small (product owner).
 
@@ -281,7 +280,7 @@ export const get = authedQuery({
   returns: v.union(feedbackAdminListItemValidator, v.null()),
   handler: async (ctx, args) => {
     requireCloudOnly();
-    await requireAppAdmin(ctx, "admin:viewFeedback");
+    await requireAppAdmin(ctx);
     const doc = await ctx.db.get("feedback", args.feedbackId);
     if (!doc) return null;
     return await toAdminItem(ctx, doc);
@@ -296,7 +295,7 @@ export const setArchived = authedMutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     requireCloudOnly();
-    await requireAppAdmin(ctx, "admin:viewFeedback");
+    await requireAppAdmin(ctx);
     const doc = await ctx.db.get("feedback", args.feedbackId);
     if (!doc) {
       throw new ConvexError({

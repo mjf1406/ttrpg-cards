@@ -8,8 +8,7 @@ export function appStorageKey(suffix: string): string {
 export const STORAGE_KEYS = {
   language: appStorageKey("language"),
   theme: appStorageKey("ui-theme"),
-  pendingJoinCode: appStorageKey("pendingJoinCode"),
-  trialBannerDismissed: appStorageKey("trial-banner-dismissed"),
+  spellWorkshop: appStorageKey("spell-workshop"),
   selfHostUpdateDismissed: appStorageKey("self-host-update-dismissed"),
   /** sessionStorage: hide banner for this version until the tab session ends. */
   selfHostUpdateRemindLater: appStorageKey("self-host-update-remind-later"),

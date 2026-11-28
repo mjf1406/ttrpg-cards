@@ -3,8 +3,8 @@ import { ConvexError, v } from "convex/values";
 import { api, internal } from "./_generated/api.js";
 import type { Doc, Id } from "./_generated/dataModel.js";
 import { action } from "./_generated/server.js";
-import { authedMutation, classQuery } from "./lib/customFunctions.js";
-import { clearAvatarIfReferencesFile, clearBannerIfReferencesFile } from "./lib/filesCleanup.js";
+import { authedMutation } from "./lib/customFunctions.js";
+import { clearAvatarIfReferencesFile } from "./lib/filesCleanup.js";
 import { requireFileOwner } from "./lib/fileAccess.js";
 import { ORPHAN_AGE_MS } from "./filesInternal.js";
 import { rateLimiter } from "./lib/rateLimiter.js";
@@ -22,24 +22,10 @@ const uploadPresetKeyValidator = v.union(
   v.literal("audio"),
 );
 
-const classFilePublicValidator = v.object({
-  _id: v.id("files"),
-  userId: v.id("users"),
-  classId: v.id("classes"),
-  name: v.string(),
-  contentType: v.string(),
-  size: v.number(),
-  preset: v.string(),
-  createdAt: v.number(),
-});
-
-/** Classroom-sized library cap for a single list response. */
-const CLASS_FILES_LIST_LIMIT = 200;
-
 /**
  * Create a short-lived upload URL for Convex storage.
  *
- * Requires an active trial or subscription and is rate-limited.
+ * Rate-limited. The client POSTs the raw file bytes to this URL.
  * The client should POST the raw file bytes to this URL and expect a JSON
  * response like: `{ storageId: "..." }`, then call `watchPendingUpload` and
  * `finalizeUpload`.
@@ -76,14 +62,12 @@ export const watchPendingUpload = authedMutation({
 /**
  * Validate (magic bytes + size + quota) and register an uploaded blob.
  * Runs as an action so it can read blob bytes for content sniffing.
- * Optional `classId` attaches the file to a class library (`files:create` required).
  */
 export const finalizeUpload = action({
   args: {
     storageId: v.id("_storage"),
     name: v.string(),
     preset: uploadPresetKeyValidator,
-    classId: v.optional(v.id("classes")),
   },
   returns: v.id("files"),
   handler: async (ctx, args): Promise<Id<"files">> => {
@@ -148,7 +132,6 @@ export const finalizeUpload = action({
       preset: args.preset,
       contentType: detected,
       size,
-      classId: args.classId,
     });
   },
 });
@@ -208,34 +191,6 @@ export const getFileBytes = action({
 });
 
 /**
- * List metadata for files in a class library (no bytes).
- * Requires `files:read`. Classroom-sized lists are intentionally bounded.
- */
-export const listClassFiles = classQuery({
-  args: {},
-  returns: v.array(classFilePublicValidator),
-  handler: async (ctx) => {
-    await ctx.require("files:read");
-    const classId = ctx.classDoc._id;
-    const files = await ctx.db
-      .query("files")
-      .withIndex("by_classId", (q) => q.eq("classId", classId))
-      .order("desc")
-      .take(CLASS_FILES_LIST_LIMIT);
-    return files.map((file) => ({
-      _id: file._id,
-      userId: file.userId,
-      classId,
-      name: file.name,
-      contentType: file.contentType,
-      size: file.size,
-      preset: file.preset,
-      createdAt: file.createdAt,
-    }));
-  },
-});
-
-/**
  * Rename a file the caller owns (metadata only).
  */
 export const renameFile = authedMutation({
@@ -267,7 +222,6 @@ export const deleteFile = authedMutation({
   handler: async (ctx, args) => {
     await rateLimiter.limit(ctx, "fileDelete", { key: ctx.userId, throws: true });
     const file = await requireFileOwner(ctx, args.fileId, ctx.userId);
-    await clearBannerIfReferencesFile(ctx, args.fileId, file.classId);
     await clearAvatarIfReferencesFile(ctx, args.fileId, ctx.userId);
     await ctx.storage.delete(file.storageId);
     await ctx.db.delete("files", args.fileId);

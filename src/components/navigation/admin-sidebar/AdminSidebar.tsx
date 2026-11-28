@@ -2,7 +2,7 @@ import type * as React from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
-import { Icon } from "@/components/brand/Logo";
+import { Logo } from "@/components/brand/Logo";
 import { NavUser } from "@/components/navigation/NavUser";
 import { AdminNavMain } from "@/components/navigation/admin-sidebar/AdminNavMain";
 import {
@@ -27,7 +27,7 @@ export function AdminAppSidebar(props: AdminAppSidebarProps) {
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" tooltip={t("admin")} render={<Link to="/" />}>
-              <Icon className="size-8" />
+              <Logo layout="icon" className="size-8" />
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold">{t("admin")}</span>
               </div>

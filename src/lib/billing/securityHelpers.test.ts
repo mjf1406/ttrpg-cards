@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { normalizeEmail } from "../../../convex/lib/trial";
+import { normalizeEmail } from "../../../convex/lib/email";
 import { scrubDetail } from "../../../convex/lib/polarErrors";
 
 describe("normalizeEmail", () => {

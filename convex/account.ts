@@ -11,10 +11,7 @@ import {
 } from "./lib/accountDeletion.js";
 import { rateLimiter } from "./lib/rateLimiter.js";
 
-const deletionBlockerValidator = v.union(
-  v.literal("owns_classes"),
-  v.literal("active_subscription"),
-);
+const deletionBlockerValidator = v.literal("active_subscription");
 
 export const getDeletionBlockers = authedQuery({
   args: {},

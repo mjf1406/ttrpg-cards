@@ -1,10 +1,8 @@
 import { type Infer, v } from "convex/values";
 
 import { polar } from "./polar.js";
-import { authedMutation, authedQuery } from "./lib/customFunctions.js";
-import { rateLimiter } from "./lib/rateLimiter.js";
+import { authedQuery } from "./lib/customFunctions.js";
 import { isSelfHosted } from "./lib/selfHosted.js";
-import { claimTrialGrant } from "./lib/trial.js";
 
 const subscriptionSummaryValidator = v.object({
   status: v.string(),
@@ -22,7 +20,6 @@ const subscriptionSummaryValidator = v.object({
 });
 
 const entitlementValidator = v.object({
-  trialEndsAt: v.union(v.number(), v.null()),
   subscriptionStatus: v.union(v.string(), v.null()),
   currentPeriodEnd: v.union(v.string(), v.null()),
   productKey: v.union(v.string(), v.null()),
@@ -41,18 +38,12 @@ export const getEntitlement = authedQuery({
   handler: async (ctx): Promise<Entitlement> => {
     if (isSelfHosted()) {
       return {
-        trialEndsAt: null,
         subscriptionStatus: "active",
         currentPeriodEnd: null,
         productKey: "selfHosted",
         subscription: null,
       };
     }
-
-    const grant = await ctx.db
-      .query("trialGrants")
-      .withIndex("by_userId", (q) => q.eq("userId", ctx.userId))
-      .first();
 
     // Annotated to break polar ↔ api ↔ billing circular inference.
     const subscription: Awaited<ReturnType<typeof polar.getCurrentSubscription>> =
@@ -79,31 +70,10 @@ export const getEntitlement = authedQuery({
       : null;
 
     return {
-      trialEndsAt: grant?.endsAt ?? null,
       subscriptionStatus: subscription?.status ?? null,
       currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
       productKey: summary?.productKey ?? null,
       subscription: summary,
     };
-  },
-});
-
-/**
- * Lazily claim the card-less trial for existing sessions that predate the grant.
- * Safe to call repeatedly — never resets an existing emailKey grant.
- */
-export const ensureTrialGrant = authedMutation({
-  args: {},
-  returns: v.null(),
-  handler: async (ctx) => {
-    if (isSelfHosted()) {
-      return null;
-    }
-    await rateLimiter.limit(ctx, "ensureTrialGrant", { key: ctx.userId, throws: true });
-    const user = await ctx.db.get("users", ctx.userId);
-    if (user?.email) {
-      await claimTrialGrant(ctx, ctx.userId, user.email);
-    }
-    return null;
   },
 });

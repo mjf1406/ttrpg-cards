@@ -2,10 +2,7 @@ import { ConvexError, v } from "convex/values";
 import { getAuthUserId } from "@convex-dev/auth/server";
 
 import { APP_CONFIG } from "./appConfig.js";
-import type { Id } from "./_generated/dataModel.js";
 import { internalMutation, internalQuery } from "./_generated/server.js";
-import { authz } from "./authz.js";
-import { classScope } from "./lib/authzModel.js";
 import { canAccessFile } from "./lib/fileAccess.js";
 import {
   isEnabledUploadPreset,
@@ -23,7 +20,6 @@ const accessibleFileValidator = v.object({
   userId: v.id("users"),
   /** Authenticated caller who passed the access check (for rate limiting). */
   viewerId: v.id("users"),
-  classId: v.optional(v.id("classes")),
   name: v.string(),
   contentType: v.string(),
   size: v.number(),
@@ -57,7 +53,6 @@ export const getAccessibleFile = internalQuery({
       storageId: file.storageId,
       userId: file.userId,
       viewerId: userId,
-      classId: file.classId,
       name: file.name,
       contentType: file.contentType,
       size: file.size,
@@ -82,7 +77,6 @@ export const registerFinalizedUpload = internalMutation({
     preset: v.union(v.literal("images"), v.literal("documents"), v.literal("audio")),
     contentType: v.string(),
     size: v.number(),
-    classId: v.optional(v.id("classes")),
   },
   returns: v.id("files"),
   handler: async (ctx, args) => {
@@ -137,28 +131,6 @@ export const registerFinalizedUpload = internalMutation({
       });
     }
 
-    let classId: Id<"classes"> | undefined;
-    if (args.classId !== undefined) {
-      const classDoc = await ctx.db.get("classes", args.classId);
-      if (!classDoc) {
-        await ctx.storage.delete(args.storageId);
-        throw new ConvexError({
-          code: "UPLOAD_FORBIDDEN",
-          message: "File not found or access denied",
-        });
-      }
-      try {
-        await authz.require(ctx, userId, "files:create", classScope(args.classId));
-      } catch {
-        await ctx.storage.delete(args.storageId);
-        throw new ConvexError({
-          code: "UPLOAD_FORBIDDEN",
-          message: "File not found or access denied",
-        });
-      }
-      classId = args.classId;
-    }
-
     // eslint-disable-next-line @convex-dev/no-collect-in-query -- per-user uploads are quota-bounded
     const existingFiles = await ctx.db
       .query("files")
@@ -177,7 +149,6 @@ export const registerFinalizedUpload = internalMutation({
     return await ctx.db.insert("files", {
       storageId: args.storageId,
       userId,
-      ...(classId !== undefined ? { classId } : {}),
       name,
       contentType: args.contentType,
       size: args.size,

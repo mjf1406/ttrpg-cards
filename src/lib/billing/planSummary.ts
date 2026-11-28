@@ -72,23 +72,8 @@ export function buildPlanSummary({
     };
   }
 
-  if (entitlement.status === "trialing") {
-    const count = entitlement.daysRemaining ?? 0;
-    return {
-      compactLabel: t("trialLabel"),
-      line: t("trialActive", { count }),
-    };
-  }
-
-  if (entitlement.status === "expired") {
-    return {
-      compactLabel: t("freeTitle"),
-      line: t("trialExpiredTitle"),
-    };
-  }
-
   return {
     compactLabel: t("freeTitle"),
-    line: t("freeTitle"),
+    line: t("freeSaveLine"),
   };
 }

@@ -1,0 +1,258 @@
+@import "@fontsource/atkinson-hyperlegible/400.css";
+@import "@fontsource/atkinson-hyperlegible/400-italic.css";
+@import "@fontsource/atkinson-hyperlegible/700.css";
+@import "@fontsource/lexend/400.css";
+@import "@fontsource/lexend/700.css";
+@import "@fontsource/opendyslexic/400.css";
+@import "@fontsource/opendyslexic/400-italic.css";
+@import "@fontsource/opendyslexic/700.css";
+
+.spell-card {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--spell-accent, #111);
+  border-radius: 8px;
+  background: #fffef8;
+  color: #1c1917;
+  font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  line-height: var(--spell-line, 1.2);
+}
+
+.spell-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0.06in 0.08in 0.05in;
+  color: var(--spell-ink, #fff);
+  background: var(--spell-accent, #334155);
+}
+
+.spell-card-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.06in;
+}
+
+.spell-card-name {
+  flex: 1;
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.05;
+  font-size: var(--spell-name, 11pt);
+  text-transform: uppercase;
+}
+
+.spell-level-group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.04in;
+}
+
+.spell-part {
+  font-size: 7pt;
+  font-weight: 700;
+}
+
+.spell-level {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 0.28in;
+  height: 0.28in;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  font-size: 8pt;
+  font-weight: 700;
+}
+
+.spell-school-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.04in 0.08in;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: var(--spell-school, 7.5pt);
+}
+
+.spell-school-name {
+  font-style: italic;
+}
+
+.spell-continued {
+  margin: 0;
+  font-style: italic;
+}
+
+.spell-tag {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 0.04in;
+  font-size: 0.85em;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.spell-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.04in;
+  min-height: 0;
+  padding: 0.06in 0.08in;
+  font-size: var(--spell-body, 8pt);
+}
+
+.spell-stats {
+  margin: 0;
+  font-size: var(--spell-stats, 7.5pt);
+}
+
+.spell-stats div {
+  display: flex;
+  gap: 0.04in;
+}
+
+.spell-stats dt {
+  font-weight: 700;
+}
+
+.spell-stats dd {
+  margin: 0;
+}
+
+.spell-copy {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.spell-copy.truncate {
+  flex: 1;
+}
+
+.spell-copy :is(p, ul, ol) {
+  margin: 0 0 0.04in;
+}
+
+.spell-copy ul,
+.spell-copy ol {
+  padding-left: 0.14in;
+}
+
+.spell-higher {
+  margin-top: auto;
+  font-size: var(--spell-higher, 7pt);
+}
+
+.spell-higher-label {
+  margin: 0 0 0.02in;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.spell-higher p {
+  margin: 0;
+}
+
+.spell-card-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.06in;
+  padding: 0.04in 0.08in 0.05in;
+  border-top: 1px solid #d6d3d1;
+  font-size: var(--spell-footer, 6.5pt);
+}
+
+.spell-card-back {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.08in;
+  padding: 0.12in;
+  background: var(--spell-accent, #1f2937);
+  color: #fff;
+}
+
+.spell-back-ornament {
+  font-size: var(--spell-ornament, 28pt);
+  line-height: 1;
+}
+
+.spell-back-name {
+  margin: 0;
+  font-size: 13pt;
+  font-weight: 700;
+}
+
+.spell-print-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.spell-print-page {
+  display: grid;
+  align-content: start;
+  justify-content: center;
+  gap: 0.08in;
+  width: 8.5in;
+  min-height: 11in;
+  padding: 0.35in;
+  break-after: page;
+}
+
+.spell-print-slot {
+  position: relative;
+}
+
+.spell-print-slot::before {
+  content: "";
+  position: absolute;
+  inset: -0.04in;
+  border: 1px dashed #a8a29e;
+  pointer-events: none;
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  .spell-print-sheet {
+    position: static;
+    left: auto;
+    width: auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  .spell-print-page {
+    break-after: page;
+    page-break-after: always;
+  }
+
+  .spell-print-note a::after {
+    content: " (" attr(href) ")";
+    word-break: break-all;
+  }
+
+  @page {
+    size: letter;
+    margin: 0;
+  }
+}
+
+.spell-print-note {
+  width: 8.5in;
+  padding: 0.2in 0.35in 0.35in;
+  font-size: 9pt;
+  line-height: 1.35;
+}

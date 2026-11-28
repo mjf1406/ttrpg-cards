@@ -19,8 +19,7 @@ describe("storageKeys", () => {
   test("known suffixes match the clone contract", () => {
     expect(STORAGE_KEYS.language).toBe(`${APP_CONFIG.slug}-language`);
     expect(STORAGE_KEYS.theme).toBe(`${APP_CONFIG.slug}-ui-theme`);
-    expect(STORAGE_KEYS.pendingJoinCode).toBe(`${APP_CONFIG.slug}-pendingJoinCode`);
-    expect(STORAGE_KEYS.trialBannerDismissed).toBe(`${APP_CONFIG.slug}-trial-banner-dismissed`);
+    expect(STORAGE_KEYS.spellWorkshop).toBe(`${APP_CONFIG.slug}-spell-workshop`);
     expect(STORAGE_KEYS.selfHostUpdateDismissed).toBe(
       `${APP_CONFIG.slug}-self-host-update-dismissed`,
     );

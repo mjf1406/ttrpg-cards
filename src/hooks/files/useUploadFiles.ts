@@ -1,11 +1,9 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useConvexMutation } from "@convex-dev/react-query";
-import { useQueryClient } from "@tanstack/react-query";
 import { useAction } from "convex/react";
 
 import { api } from "../../../convex/_generated/api";
 import type { Id } from "../../../convex/_generated/dataModel";
-import { classFilesListQueryKey } from "@/hooks/files/useClassFiles";
 import type { UploadPresetKey, UploadPreset } from "@/lib/upload/acceptPresets";
 import { getUploadPreset } from "@/lib/upload/acceptPresets";
 import { codeFromError } from "@/lib/errors/convexError";
@@ -57,9 +55,6 @@ function finalizeErrorCode(error: unknown): UploadErrorCode {
   if (code === "INVALID_UPLOAD_CONTENT") return "invalid_content";
   if (code === "QUOTA_EXCEEDED") return "quota_exceeded";
   if (code === "INVALID_UPLOAD" || code === "UPLOAD_NOT_FOUND" || code === "UPLOAD_FORBIDDEN") {
-    return "finalize_failed";
-  }
-  if (code === "CLASS_UNAVAILABLE") {
     return "finalize_failed";
   }
   return "finalize_failed";
@@ -126,12 +121,8 @@ async function uploadViaXhr(opts: {
   });
 }
 
-export function useUploadFiles(
-  presetKey: UploadPresetKey = "images",
-  options?: { classId?: Id<"classes"> },
-) {
+export function useUploadFiles(presetKey: UploadPresetKey = "images") {
   const preset = useMemo<UploadPreset>(() => getUploadPreset(presetKey), [presetKey]);
-  const classId = options?.classId;
 
   const [items, setItems] = useState<UploadFileItem[]>([]);
   // Source of truth for the drain loop. Updated synchronously in setItemsSync
@@ -148,7 +139,6 @@ export function useUploadFiles(
   const generateUploadUrlMutation = useConvexMutation(api.files.generateUploadUrl);
   const watchPendingUploadMutation = useConvexMutation(api.files.watchPendingUpload);
   const finalizeUploadAction = useAction(api.files.finalizeUpload);
-  const queryClient = useQueryClient();
 
   const xhrByIdRef = useRef<Map<string, () => void>>(new Map());
   const processingRef = useRef(false);
@@ -157,15 +147,11 @@ export function useUploadFiles(
   const generateUploadUrlRef = useRef(generateUploadUrlMutation);
   const watchPendingUploadRef = useRef(watchPendingUploadMutation);
   const finalizeUploadRef = useRef(finalizeUploadAction);
-  const classIdRef = useRef(classId);
   const presetKeyRef = useRef(presetKey);
-  const queryClientRef = useRef(queryClient);
   generateUploadUrlRef.current = generateUploadUrlMutation;
   watchPendingUploadRef.current = watchPendingUploadMutation;
   finalizeUploadRef.current = finalizeUploadAction;
-  classIdRef.current = classId;
   presetKeyRef.current = presetKey;
-  queryClientRef.current = queryClient;
 
   const getNextQueuedItem = () => {
     return itemsRef.current.find((item) => item.status === "queued") ?? null;
@@ -198,19 +184,11 @@ export function useUploadFiles(
 
         await watchPendingUploadRef.current({ storageId: result.storageId });
 
-        const activeClassId = classIdRef.current;
         const fileId = await finalizeUploadRef.current({
           storageId: result.storageId,
           name: item.file.name,
           preset: presetKeyRef.current,
-          ...(activeClassId !== undefined ? { classId: activeClassId } : {}),
         });
-
-        if (activeClassId !== undefined) {
-          void queryClientRef.current.invalidateQueries({
-            queryKey: classFilesListQueryKey(activeClassId),
-          });
-        }
 
         setItemsSync((prev) =>
           prev.map((it) =>

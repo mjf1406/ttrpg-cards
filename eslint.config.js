@@ -132,6 +132,14 @@ export default [
     },
   },
 
+  // TanStack route files export `Route` and keep the page component in the same file.
+  {
+    files: ["src/routes/**/*.{ts,tsx}"],
+    rules: {
+      "react-refresh/only-export-components": "off",
+    },
+  },
+
   // Electron main/preload + shared types (Node, tsconfig.node.json).
   // Do not list these paths in allowDefaultProject — they are already in
   // tsconfig.node.json; dual membership makes typed lint fail to parse.

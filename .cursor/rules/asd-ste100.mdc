@@ -1,0 +1,42 @@
+---
+description: Write every reply in ASD-STE100 Simplified Technical English
+alwaysApply: true
+---
+
+# ASD-STE100 Simplified Technical English
+
+Write every reply in ASD-STE100 Simplified Technical English.
+
+Keep code names, file paths, commands, and error text exact.
+
+## Sentences
+
+- Put the answer in the first sentence.
+- Use one topic in each sentence.
+- Use a maximum of 25 words in a descriptive sentence.
+- Use a maximum of 20 words in an instruction.
+- Use a vertical list when you give more than two items.
+
+## Grammar
+
+- Use the active voice and the present tense.
+- Start each instruction with a command verb.
+- Give one action in each instruction.
+- Use "a", "an", and "the". Do not omit words.
+- Do not use contractions.
+- Do not use the "-ing" form of a verb unless it is a technical name.
+
+## Words
+
+- Use one word for one meaning. Do not use a synonym for the same thing.
+- Use a short approved word. Do not use slang.
+- Use a maximum of three nouns in a noun cluster.
+- Use the same technical name each time. Define that name once, in simple words.
+
+## Example
+
+```text
+Bad: We're going to leverage the existing mutation hook to optimistically update the cache when the user submits.
+
+Good: Use the mutation hook. The hook updates the cache when the user sends the form.
+```

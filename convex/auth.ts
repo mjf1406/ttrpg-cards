@@ -2,10 +2,8 @@ import Google from "@auth/core/providers/google";
 import { Password } from "@convex-dev/auth/providers/Password";
 import { convexAuth } from "@convex-dev/auth/server";
 
-import { authz } from "./authz.js";
 import { sanitizeAvatarUrl } from "./lib/avatarUrl.js";
 import { isSelfHosted } from "./lib/selfHosted.js";
-import { claimTrialGrant } from "./lib/trial.js";
 
 function passwordProfile(params: Record<string, unknown>) {
   const email = String(params.email ?? "").trim();
@@ -31,20 +29,15 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
       if (!user) {
         return;
       }
-      if (user.email && !isSelfHosted()) {
-        await claimTrialGrant(ctx, userId, user.email);
-      }
       // First registered account on a self-host / Electron instance becomes admin.
+      let makeAdmin = false;
       if (isSelfHosted() && existingUserId === null) {
         const sample = await ctx.db.query("users").take(2);
         if (sample.length === 1) {
-          await authz.assignRole(ctx, userId, "app_admin");
+          makeAdmin = true;
         }
       }
       const safeImage = sanitizeAvatarUrl(user.image);
-      if (user.image === safeImage || (user.image === undefined && safeImage === null)) {
-        return;
-      }
       // `patch` cannot unset optional fields; replace without a bad `image`.
       const {
         _id: _ignoredId,
@@ -52,10 +45,17 @@ export const { auth, signIn, signOut, store, isAuthenticated } = convexAuth({
         image: _ignoredImage,
         ...rest
       } = user;
+      const adminPatch = makeAdmin ? { isAppAdmin: true as const } : {};
+      if (user.image === safeImage || (user.image === undefined && safeImage === null)) {
+        if (makeAdmin) {
+          await ctx.db.patch("users", userId, adminPatch);
+        }
+        return;
+      }
       if (safeImage) {
-        await ctx.db.replace("users", userId, { ...rest, image: safeImage });
+        await ctx.db.replace("users", userId, { ...rest, image: safeImage, ...adminPatch });
       } else {
-        await ctx.db.replace("users", userId, rest);
+        await ctx.db.replace("users", userId, { ...rest, ...adminPatch });
       }
     },
   },

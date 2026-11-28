@@ -8,7 +8,6 @@ import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api.js";
 import type { Id } from "./_generated/dataModel.js";
 import { action, internalQuery, query } from "./_generated/server.js";
-import { authz } from "./authz.js";
 import { requireAdmin, requireAppAdmin } from "./lib/admin.js";
 import { authedQuery } from "./lib/customFunctions.js";
 import { isSelfHosted } from "./lib/selfHosted.js";
@@ -38,8 +37,8 @@ export const isAppAdmin = query({
     if (userId === null) {
       return { isAdmin: false };
     }
-    const allowed = await authz.can(ctx, userId, "admin:manageUsers");
-    return { isAdmin: allowed };
+    const user = await ctx.db.get("users", userId);
+    return { isAdmin: user?.isAppAdmin === true };
   },
 });
 
@@ -53,7 +52,7 @@ export const listUsers = authedQuery({
         message: "Admin user management is only available on self-hosted instances",
       });
     }
-    await requireAppAdmin(ctx, "admin:manageUsers");
+    await requireAppAdmin(ctx);
 
     // Classroom-scale instances — a full collect is intentional.
     // eslint-disable-next-line @convex-dev/no-collect-in-query
@@ -134,7 +133,7 @@ export const resetPassword = action({
       });
     }
 
-    const admin = await requireAdmin(ctx, "admin:manageUsers");
+    const admin = await requireAdmin(ctx);
 
     await ctx.runMutation(internal.lib.rateLimitActions.consume, {
       name: "adminResetPassword",

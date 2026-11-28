@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
 import { LoginAuthFields, LoginTermsCheckbox } from "@/components/auth/LoginFormParts";
-import { LogoBig } from "@/components/brand/Logo";
+import { Logo } from "@/components/brand/Logo";
 import PendingComponent from "@/components/loading/PendingComponent";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -16,8 +16,6 @@ import {
 import { APP_CONFIG } from "@/config/app";
 import { isPasswordAuthEnabled } from "@/lib/auth/authPassword";
 import { getSafeAuthRedirect } from "@/lib/auth/authRedirect";
-import { stashPendingJoinCode } from "@/lib/auth/pendingJoinCode";
-import { JOIN_CODE_PARAM } from "@/lib/invitations/joinCodes";
 
 const MOBILE_BREAKPOINT = 768;
 
@@ -42,24 +40,9 @@ const loginSearchSchema = z.object({
   redirect: z.string().optional(),
 });
 
-function stashJoinCodeFromRedirect(redirectTo: string | undefined): void {
-  if (!redirectTo) return;
-  try {
-    const url = new URL(redirectTo, "http://local.invalid");
-    if (url.pathname !== "/join") return;
-    const code = url.searchParams.get(JOIN_CODE_PARAM);
-    if (code) {
-      stashPendingJoinCode(code);
-    }
-  } catch {
-    // ignore malformed redirect
-  }
-}
-
 export const Route = createFileRoute("/_public/login")({
   validateSearch: loginSearchSchema,
   beforeLoad: ({ context, search }) => {
-    stashJoinCodeFromRedirect(search.redirect);
     if (context.auth.isLoading) {
       return;
     }
@@ -100,7 +83,7 @@ export const Route = createFileRoute("/_public/login")({
       return (
         <div className="relative min-h-[calc(100svh-3.5rem)] bg-background">
           <div className="flex flex-col items-center px-6 pt-10">
-            <LogoBig />
+            <Logo size="lg" />
           </div>
           <Drawer
             open
@@ -139,7 +122,7 @@ export const Route = createFileRoute("/_public/login")({
         <Card className="w-full max-w-md bg-input/30">
           <CardHeader className="space-y-3 text-center">
             <div className="flex justify-center">
-              <LogoBig />
+              <Logo size="lg" />
             </div>
             <div>
               <CardTitle className="text-2xl">{t("welcomeTitle")}</CardTitle>

@@ -1,18 +1,32 @@
-import { Outlet, createFileRoute } from "@tanstack/react-router";
+import { Outlet, createFileRoute, useRouterState } from "@tanstack/react-router";
 
 import { AppFooter } from "@/components/navigation/AppFooter";
 import { Navbar } from "@/components/navigation/NavBar";
 
 export const Route = createFileRoute("/_public")({
-  component: () => (
+  component: PublicLayout,
+});
+
+function PublicLayout() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const onWorkshop = pathname === "/";
+
+  return (
     <div>
-      <div className="flex min-h-svh flex-col">
+      <div
+        className={
+          onWorkshop
+            ? "flex h-svh min-h-0 flex-col overflow-hidden print:h-auto print:overflow-visible"
+            : "flex min-h-svh flex-col"
+        }
+      >
         <Navbar />
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <Outlet />
         </div>
       </div>
-      <AppFooter />
+      {/* Cards page keeps this footer below the large breakpoint; the deck sidebar owns it there. */}
+      <AppFooter className={onWorkshop ? "lg:hidden" : undefined} />
     </div>
-  ),
-});
+  );
+}

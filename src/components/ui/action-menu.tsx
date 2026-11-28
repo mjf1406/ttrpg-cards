@@ -1,5 +1,5 @@
 import { MoreVerticalIcon } from "lucide-react";
-import { Fragment, type ReactNode, useMemo } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,15 +10,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useOptionalClassPermissionsContext } from "@/components/permissions/classPermissionsContext";
-import type { ClassPermission } from "@/lib/permissions/classPermissions";
 
 export type ActionMenuItem = {
   id: string;
   label: string;
   icon?: ReactNode;
-  /** When set, the item is hidden unless the viewer has this permission. */
-  permission?: ClassPermission;
   variant?: "default" | "destructive";
   /** Consecutive items with the same group share a DropdownMenuGroup; changes insert separators. */
   group?: string;
@@ -32,26 +28,14 @@ type ActionMenuProps = {
   className?: string;
 };
 
-/**
- * Permission-aware action menu. Items the viewer cannot perform are hidden silently.
- * Renders nothing when no items remain after filtering.
- */
+/** Compact action menu. Renders nothing when there are no items. */
 export function ActionMenu({ items, label, align = "end", className }: ActionMenuProps) {
-  const permissions = useOptionalClassPermissionsContext();
-  const isPending = permissions?.isPending ?? false;
-
-  const visibleItems = useMemo(() => {
-    if (isPending) return [];
-    const can = permissions?.can ?? (() => true);
-    return items.filter((item) => !item.permission || can(item.permission));
-  }, [items, permissions, isPending]);
-
-  if (visibleItems.length === 0) {
+  if (items.length === 0) {
     return null;
   }
 
   const groups: Array<Array<ActionMenuItem>> = [];
-  for (const item of visibleItems) {
+  for (const item of items) {
     const groupKey = item.group ?? item.id;
     const last = groups[groups.length - 1];
     const lastKey = last?.[0]?.group ?? last?.[0]?.id;

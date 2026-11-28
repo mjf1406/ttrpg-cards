@@ -21,9 +21,10 @@ import { useIsAppAdmin } from "@/hooks/admin/useIsAppAdmin";
 import { isSelfHosted } from "@/lib/selfHosted";
 
 const BASE_NAV_LINKS = [
+  { to: "/", labelKey: "workshop" },
+  { to: "/library", labelKey: "library" },
   { to: "/account", labelKey: "account" },
   { to: "/billing", labelKey: "billing" },
-  { to: "/join", labelKey: "join" },
   { to: "/settings", labelKey: "settings" },
 ] as const;
 

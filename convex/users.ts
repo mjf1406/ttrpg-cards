@@ -30,6 +30,7 @@ const currentUserValidator = v.object({
   phone: v.optional(v.string()),
   phoneVerificationTime: v.optional(v.number()),
   isAnonymous: v.optional(v.boolean()),
+  isAppAdmin: v.optional(v.boolean()),
   settings: v.union(userSettingsValidator, v.null()),
   providers: v.array(v.string()),
 });
@@ -178,7 +179,7 @@ export const updateAvatar = authedMutation({
     await rateLimiter.limit(ctx, "updateAvatar", { key: ctx.userId, throws: true });
 
     const file = await requireFileOwner(ctx, args.fileId, ctx.userId);
-    if (file.classId !== undefined || file.preset !== "images") {
+    if (file.preset !== "images") {
       throw new ConvexError({
         code: "INVALID_AVATAR",
         message: "Avatar must be a personal image upload.",

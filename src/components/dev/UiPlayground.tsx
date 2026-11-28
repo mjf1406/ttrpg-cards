@@ -3,7 +3,6 @@ import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faInbox } from "@fortawesome/free-solid-svg-icons/faInbox";
 import { useTranslation } from "react-i18next";
-import { ClassRoleBadge } from "@/components/badges/ClassRoleBadges";
 import { SelfHostUpdateBannerView } from "@/components/classroom/SelfHostUpdateBanner";
 import { PwaReloadBannerView } from "@/components/pwa/PwaReloadBanner";
 import { LanguageSelect } from "@/components/i18n/LanguageSelect";
@@ -41,15 +40,6 @@ import { toast } from "@/components/ui/toast-manager";
 import { undoToast } from "@/components/ui/undo-toast";
 import { FileDropzone } from "@/components/upload/FileDropzone";
 import { useAppLanguage } from "@/i18n/language-context";
-
-const CLASS_ROLES = [
-  "owner",
-  "teacher",
-  "assistant_teacher",
-  "student",
-  "guardian",
-  "unknown_role",
-] as const;
 
 /** Dev-only component playground. Not shipped in production builds. */
 export function UiPlayground() {
@@ -200,15 +190,6 @@ export function UiPlayground() {
 
       <section className="space-y-6">
         <h2 className="text-lg font-medium">{t("badges")}</h2>
-
-        <div className="space-y-3">
-          <h3 className="text-sm font-medium text-muted-foreground">{t("roleBadges")}</h3>
-          <div className="flex flex-wrap gap-2">
-            {CLASS_ROLES.map((role) => (
-              <ClassRoleBadge key={role} role={role} />
-            ))}
-          </div>
-        </div>
 
         <div className="space-y-3">
           <h3 className="text-sm font-medium text-muted-foreground">Base Badge variants</h3>

@@ -95,17 +95,8 @@ export const Route = createFileRoute("/_authenticated/_app/billing")({
               await refetchEntitlement();
             }}
           />
-        ) : entitlement?.status === "expired" ? (
-          <div className="rounded-2xl border border-destructive/40 bg-destructive/5 px-4 py-3 text-center text-sm">
-            <p className="font-medium text-destructive">{t("trialExpiredTitle")}</p>
-            <p className="mt-1 text-muted-foreground">
-              {t("trialExpiredBody", { appName: APP_CONFIG.name })}
-            </p>
-          </div>
-        ) : entitlement?.status === "trialing" && entitlement.daysRemaining !== null ? (
-          <p className="text-center text-sm text-muted-foreground">
-            {t("trialActive", { count: entitlement.daysRemaining })}
-          </p>
+        ) : !isSubscribed ? (
+          <p className="text-center text-sm text-muted-foreground">{t("freeSaveLine")}</p>
         ) : null}
 
         {isSubscribed && subscription ? (

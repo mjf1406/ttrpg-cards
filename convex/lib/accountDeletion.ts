@@ -2,15 +2,12 @@ import { ConvexError } from "convex/values";
 
 import type { Id } from "../_generated/dataModel.js";
 import type { MutationCtx, QueryCtx } from "../_generated/server.js";
-import { authz } from "../authz.js";
 import { polar } from "../polar.js";
-import { deleteJoinCodeById } from "./joinCodesCleanup.js";
-import { clearBannerIfReferencesFile } from "./filesCleanup.js";
 import { isSelfHosted } from "./selfHosted.js";
 
-const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active", "trialing"]);
+const ACTIVE_SUBSCRIPTION_STATUSES = new Set(["active"]);
 
-export type AccountDeletionBlocker = "owns_classes" | "active_subscription";
+export type AccountDeletionBlocker = "active_subscription";
 
 export function accountDeleteConfirmationPhrase(email: string | undefined | null): string {
   const trimmed = email?.trim();
@@ -43,14 +40,6 @@ export async function getAccountDeletionBlockers(
   userId: Id<"users">,
 ): Promise<Array<AccountDeletionBlocker>> {
   const blockers: Array<AccountDeletionBlocker> = [];
-
-  const ownedClass = await ctx.db
-    .query("classes")
-    .withIndex("by_owner", (q) => q.eq("ownerId", userId))
-    .first();
-  if (ownedClass) {
-    blockers.push("owns_classes");
-  }
 
   if (!isSelfHosted()) {
     const subscription = await polar.getCurrentSubscription(ctx, { userId });
@@ -102,17 +91,6 @@ async function deleteAuthAccountsForUser(ctx: MutationCtx, userId: Id<"users">):
   }
 }
 
-async function deleteJoinCodesCreatedByUser(ctx: MutationCtx, userId: Id<"users">): Promise<void> {
-  // eslint-disable-next-line @convex-dev/no-collect-in-query -- creator-scoped invite codes are short-lived and few
-  const codes = await ctx.db
-    .query("joinCodes")
-    .withIndex("by_creator", (q) => q.eq("createdBy", userId))
-    .collect();
-  for (const code of codes) {
-    await deleteJoinCodeById(ctx, code._id);
-  }
-}
-
 async function deleteFilesForUser(ctx: MutationCtx, userId: Id<"users">): Promise<void> {
   // eslint-disable-next-line @convex-dev/no-collect-in-query -- per-user uploads are bounded by rate limits
   const files = await ctx.db
@@ -120,9 +98,27 @@ async function deleteFilesForUser(ctx: MutationCtx, userId: Id<"users">): Promis
     .withIndex("by_userId", (q) => q.eq("userId", userId))
     .collect();
   for (const file of files) {
-    await clearBannerIfReferencesFile(ctx, file._id, file.classId);
     await ctx.storage.delete(file.storageId);
     await ctx.db.delete("files", file._id);
+  }
+}
+
+async function deleteSavedDecksForUser(ctx: MutationCtx, userId: Id<"users">): Promise<void> {
+  // eslint-disable-next-line @convex-dev/no-collect-in-query -- a user's decks are a short personal list
+  const decks = await ctx.db
+    .query("decks")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  for (const deck of decks) {
+    await ctx.db.delete("decks", deck._id);
+  }
+  // eslint-disable-next-line @convex-dev/no-collect-in-query -- custom spells are capped by the save mutation
+  const customs = await ctx.db
+    .query("customSpells")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+  for (const row of customs) {
+    await ctx.db.delete("customSpells", row._id);
   }
 }
 
@@ -136,29 +132,13 @@ async function deleteUserSettings(ctx: MutationCtx, userId: Id<"users">): Promis
   }
 }
 
-async function clearTrialGrantUserId(ctx: MutationCtx, userId: Id<"users">): Promise<void> {
-  const grant = await ctx.db
-    .query("trialGrants")
-    .withIndex("by_userId", (q) => q.eq("userId", userId))
-    .first();
-  if (grant) {
-    await ctx.db.patch("trialGrants", grant._id, { userId: undefined });
-  }
-}
-
 /**
  * Hard-delete the authenticated user's account data.
- * Preserves `trialGrants` (anti-abuse) and Polar billing records (legal/tax).
- * Clears `trialGrants.userId` so the emailKey remains the durable identity.
+ * Polar billing records stay (legal/tax).
+ * Deck and custom-spell cleanup is added with those tables.
  */
 export async function deleteAccountData(ctx: MutationCtx, userId: Id<"users">): Promise<void> {
   const blockers = await getAccountDeletionBlockers(ctx, userId);
-  if (blockers.includes("owns_classes")) {
-    throw new ConvexError({
-      code: "OWNS_CLASSES",
-      message: "Transfer or delete your classes before deleting your account.",
-    });
-  }
   if (blockers.includes("active_subscription")) {
     throw new ConvexError({
       code: "ACTIVE_SUBSCRIPTION",
@@ -166,12 +146,10 @@ export async function deleteAccountData(ctx: MutationCtx, userId: Id<"users">): 
     });
   }
 
-  await deleteJoinCodesCreatedByUser(ctx, userId);
   await deleteFilesForUser(ctx, userId);
+  await deleteSavedDecksForUser(ctx, userId);
   await deleteUserSettings(ctx, userId);
-  await authz.deprovisionUser(ctx, userId, { actorId: userId, enableAudit: true });
   await deleteAuthSessionsForUser(ctx, userId);
   await deleteAuthAccountsForUser(ctx, userId);
-  await clearTrialGrantUserId(ctx, userId);
   await ctx.db.delete("users", userId);
 }

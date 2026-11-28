@@ -11,31 +11,20 @@
 import { Route as rootRouteImport } from "./routes/__root";
 import { Route as AuthenticatedRouteRouteImport } from "./routes/_authenticated/route";
 import { Route as PublicRouteRouteImport } from "./routes/_public/route";
-import { Route as JoinDisplayRouteImport } from "./routes/join-display";
 import { Route as AuthenticatedAppRouteRouteImport } from "./routes/_authenticated/_app/route";
-import { Route as AuthenticatedClassRouteRouteImport } from "./routes/_authenticated/_class/route";
 import { Route as AuthenticatedAdminRouteRouteImport } from "./routes/_authenticated/admin/route";
+import { Route as PublicIndexRouteImport } from "./routes/_public/index";
 import { Route as PublicSplatRouteImport } from "./routes/_public/$";
+import { Route as PublicLibraryRouteImport } from "./routes/_public/library";
 import { Route as PublicLoginRouteImport } from "./routes/_public/login";
 import { Route as PublicUnauthorizedRouteImport } from "./routes/_public/unauthorized";
-import { Route as AuthenticatedAppIndexRouteImport } from "./routes/_authenticated/_app/index";
 import { Route as AuthenticatedAppAccountRouteImport } from "./routes/_authenticated/_app/account";
 import { Route as AuthenticatedAppBillingRouteImport } from "./routes/_authenticated/_app/billing";
 import { Route as AuthenticatedAppFeedbackRouteImport } from "./routes/_authenticated/_app/feedback";
-import { Route as AuthenticatedAppJoinRouteImport } from "./routes/_authenticated/_app/join";
 import { Route as AuthenticatedAppSettingsRouteImport } from "./routes/_authenticated/_app/settings";
 import { Route as AuthenticatedAppUiRouteImport } from "./routes/_authenticated/_app/ui";
 import { Route as AuthenticatedAdminIndexRouteImport } from "./routes/_authenticated/admin/index";
 import { Route as AuthenticatedAdminFeedbackRouteImport } from "./routes/_authenticated/admin/feedback";
-import { Route as AuthenticatedClassClassClassIdRouteRouteImport } from "./routes/_authenticated/_class/class/$classId/route";
-import { Route as AuthenticatedClassClassClassIdIndexRouteImport } from "./routes/_authenticated/_class/class/$classId/index";
-import { Route as AuthenticatedClassClassClassIdAssistantTeachersRouteImport } from "./routes/_authenticated/_class/class/$classId/assistant-teachers";
-import { Route as AuthenticatedClassClassClassIdGuardiansRouteImport } from "./routes/_authenticated/_class/class/$classId/guardians";
-import { Route as AuthenticatedClassClassClassIdInvitationsRouteImport } from "./routes/_authenticated/_class/class/$classId/invitations";
-import { Route as AuthenticatedClassClassClassIdPermissionsRouteImport } from "./routes/_authenticated/_class/class/$classId/permissions";
-import { Route as AuthenticatedClassClassClassIdSettingsRouteImport } from "./routes/_authenticated/_class/class/$classId/settings";
-import { Route as AuthenticatedClassClassClassIdStudentsRouteImport } from "./routes/_authenticated/_class/class/$classId/students";
-import { Route as AuthenticatedClassClassClassIdTeachersRouteImport } from "./routes/_authenticated/_class/class/$classId/teachers";
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: "/_authenticated",
@@ -45,17 +34,8 @@ const PublicRouteRoute = PublicRouteRouteImport.update({
   id: "/_public",
   getParentRoute: () => rootRouteImport,
 } as any);
-const JoinDisplayRoute = JoinDisplayRouteImport.update({
-  id: "/join-display",
-  path: "/join-display",
-  getParentRoute: () => rootRouteImport,
-} as any);
 const AuthenticatedAppRouteRoute = AuthenticatedAppRouteRouteImport.update({
   id: "/_app",
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any);
-const AuthenticatedClassRouteRoute = AuthenticatedClassRouteRouteImport.update({
-  id: "/_class",
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any);
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
@@ -63,9 +43,19 @@ const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
   path: "/admin",
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any);
+const PublicIndexRoute = PublicIndexRouteImport.update({
+  id: "/",
+  path: "/",
+  getParentRoute: () => PublicRouteRoute,
+} as any);
 const PublicSplatRoute = PublicSplatRouteImport.update({
   id: "/$",
   path: "/$",
+  getParentRoute: () => PublicRouteRoute,
+} as any);
+const PublicLibraryRoute = PublicLibraryRouteImport.update({
+  id: "/library",
+  path: "/library",
   getParentRoute: () => PublicRouteRoute,
 } as any);
 const PublicLoginRoute = PublicLoginRouteImport.update({
@@ -77,11 +67,6 @@ const PublicUnauthorizedRoute = PublicUnauthorizedRouteImport.update({
   id: "/unauthorized",
   path: "/unauthorized",
   getParentRoute: () => PublicRouteRoute,
-} as any);
-const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
-  id: "/",
-  path: "/",
-  getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any);
 const AuthenticatedAppAccountRoute = AuthenticatedAppAccountRouteImport.update({
   id: "/account",
@@ -96,11 +81,6 @@ const AuthenticatedAppBillingRoute = AuthenticatedAppBillingRouteImport.update({
 const AuthenticatedAppFeedbackRoute = AuthenticatedAppFeedbackRouteImport.update({
   id: "/feedback",
   path: "/feedback",
-  getParentRoute: () => AuthenticatedAppRouteRoute,
-} as any);
-const AuthenticatedAppJoinRoute = AuthenticatedAppJoinRouteImport.update({
-  id: "/join",
-  path: "/join",
   getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any);
 const AuthenticatedAppSettingsRoute = AuthenticatedAppSettingsRouteImport.update({
@@ -123,223 +103,108 @@ const AuthenticatedAdminFeedbackRoute = AuthenticatedAdminFeedbackRouteImport.up
   path: "/feedback",
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any);
-const AuthenticatedClassClassClassIdRouteRoute =
-  AuthenticatedClassClassClassIdRouteRouteImport.update({
-    id: "/class/$classId",
-    path: "/class/$classId",
-    getParentRoute: () => AuthenticatedClassRouteRoute,
-  } as any);
-const AuthenticatedClassClassClassIdIndexRoute =
-  AuthenticatedClassClassClassIdIndexRouteImport.update({
-    id: "/",
-    path: "/",
-    getParentRoute: () => AuthenticatedClassClassClassIdRouteRoute,
-  } as any);
-const AuthenticatedClassClassClassIdAssistantTeachersRoute =
-  AuthenticatedClassClassClassIdAssistantTeachersRouteImport.update({
-    id: "/assistant-teachers",
-    path: "/assistant-teachers",
-    getParentRoute: () => AuthenticatedClassClassClassIdRouteRoute,
-  } as any);
-const AuthenticatedClassClassClassIdGuardiansRoute =
-  AuthenticatedClassClassClassIdGuardiansRouteImport.update({
-    id: "/guardians",
-    path: "/guardians",
-    getParentRoute: () => AuthenticatedClassClassClassIdRouteRoute,
-  } as any);
-const AuthenticatedClassClassClassIdInvitationsRoute =
-  AuthenticatedClassClassClassIdInvitationsRouteImport.update({
-    id: "/invitations",
-    path: "/invitations",
-    getParentRoute: () => AuthenticatedClassClassClassIdRouteRoute,
-  } as any);
-const AuthenticatedClassClassClassIdPermissionsRoute =
-  AuthenticatedClassClassClassIdPermissionsRouteImport.update({
-    id: "/permissions",
-    path: "/permissions",
-    getParentRoute: () => AuthenticatedClassClassClassIdRouteRoute,
-  } as any);
-const AuthenticatedClassClassClassIdSettingsRoute =
-  AuthenticatedClassClassClassIdSettingsRouteImport.update({
-    id: "/settings",
-    path: "/settings",
-    getParentRoute: () => AuthenticatedClassClassClassIdRouteRoute,
-  } as any);
-const AuthenticatedClassClassClassIdStudentsRoute =
-  AuthenticatedClassClassClassIdStudentsRouteImport.update({
-    id: "/students",
-    path: "/students",
-    getParentRoute: () => AuthenticatedClassClassClassIdRouteRoute,
-  } as any);
-const AuthenticatedClassClassClassIdTeachersRoute =
-  AuthenticatedClassClassClassIdTeachersRouteImport.update({
-    id: "/teachers",
-    path: "/teachers",
-    getParentRoute: () => AuthenticatedClassClassClassIdRouteRoute,
-  } as any);
 
 export interface FileRoutesByFullPath {
-  "/": typeof AuthenticatedAppIndexRoute;
-  "/join-display": typeof JoinDisplayRoute;
+  "/": typeof PublicIndexRoute;
   "/admin": typeof AuthenticatedAdminRouteRouteWithChildren;
   "/$": typeof PublicSplatRoute;
+  "/library": typeof PublicLibraryRoute;
   "/login": typeof PublicLoginRoute;
   "/unauthorized": typeof PublicUnauthorizedRoute;
   "/account": typeof AuthenticatedAppAccountRoute;
   "/billing": typeof AuthenticatedAppBillingRoute;
   "/feedback": typeof AuthenticatedAppFeedbackRoute;
-  "/join": typeof AuthenticatedAppJoinRoute;
   "/settings": typeof AuthenticatedAppSettingsRoute;
   "/ui": typeof AuthenticatedAppUiRoute;
   "/admin/feedback": typeof AuthenticatedAdminFeedbackRoute;
   "/admin/": typeof AuthenticatedAdminIndexRoute;
-  "/class/$classId": typeof AuthenticatedClassClassClassIdRouteRouteWithChildren;
-  "/class/$classId/assistant-teachers": typeof AuthenticatedClassClassClassIdAssistantTeachersRoute;
-  "/class/$classId/guardians": typeof AuthenticatedClassClassClassIdGuardiansRoute;
-  "/class/$classId/invitations": typeof AuthenticatedClassClassClassIdInvitationsRoute;
-  "/class/$classId/permissions": typeof AuthenticatedClassClassClassIdPermissionsRoute;
-  "/class/$classId/settings": typeof AuthenticatedClassClassClassIdSettingsRoute;
-  "/class/$classId/students": typeof AuthenticatedClassClassClassIdStudentsRoute;
-  "/class/$classId/teachers": typeof AuthenticatedClassClassClassIdTeachersRoute;
-  "/class/$classId/": typeof AuthenticatedClassClassClassIdIndexRoute;
 }
 export interface FileRoutesByTo {
-  "/": typeof AuthenticatedAppIndexRoute;
-  "/join-display": typeof JoinDisplayRoute;
+  "/": typeof PublicIndexRoute;
   "/$": typeof PublicSplatRoute;
+  "/library": typeof PublicLibraryRoute;
   "/login": typeof PublicLoginRoute;
   "/unauthorized": typeof PublicUnauthorizedRoute;
   "/account": typeof AuthenticatedAppAccountRoute;
   "/billing": typeof AuthenticatedAppBillingRoute;
   "/feedback": typeof AuthenticatedAppFeedbackRoute;
-  "/join": typeof AuthenticatedAppJoinRoute;
   "/settings": typeof AuthenticatedAppSettingsRoute;
   "/ui": typeof AuthenticatedAppUiRoute;
   "/admin/feedback": typeof AuthenticatedAdminFeedbackRoute;
   "/admin": typeof AuthenticatedAdminIndexRoute;
-  "/class/$classId/assistant-teachers": typeof AuthenticatedClassClassClassIdAssistantTeachersRoute;
-  "/class/$classId/guardians": typeof AuthenticatedClassClassClassIdGuardiansRoute;
-  "/class/$classId/invitations": typeof AuthenticatedClassClassClassIdInvitationsRoute;
-  "/class/$classId/permissions": typeof AuthenticatedClassClassClassIdPermissionsRoute;
-  "/class/$classId/settings": typeof AuthenticatedClassClassClassIdSettingsRoute;
-  "/class/$classId/students": typeof AuthenticatedClassClassClassIdStudentsRoute;
-  "/class/$classId/teachers": typeof AuthenticatedClassClassClassIdTeachersRoute;
-  "/class/$classId": typeof AuthenticatedClassClassClassIdIndexRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   "/_authenticated": typeof AuthenticatedRouteRouteWithChildren;
   "/_public": typeof PublicRouteRouteWithChildren;
-  "/join-display": typeof JoinDisplayRoute;
   "/_authenticated/_app": typeof AuthenticatedAppRouteRouteWithChildren;
-  "/_authenticated/_class": typeof AuthenticatedClassRouteRouteWithChildren;
   "/_authenticated/admin": typeof AuthenticatedAdminRouteRouteWithChildren;
   "/_public/$": typeof PublicSplatRoute;
+  "/_public/library": typeof PublicLibraryRoute;
   "/_public/login": typeof PublicLoginRoute;
   "/_public/unauthorized": typeof PublicUnauthorizedRoute;
+  "/_public/": typeof PublicIndexRoute;
   "/_authenticated/_app/account": typeof AuthenticatedAppAccountRoute;
   "/_authenticated/_app/billing": typeof AuthenticatedAppBillingRoute;
   "/_authenticated/_app/feedback": typeof AuthenticatedAppFeedbackRoute;
-  "/_authenticated/_app/join": typeof AuthenticatedAppJoinRoute;
   "/_authenticated/_app/settings": typeof AuthenticatedAppSettingsRoute;
   "/_authenticated/_app/ui": typeof AuthenticatedAppUiRoute;
   "/_authenticated/admin/feedback": typeof AuthenticatedAdminFeedbackRoute;
-  "/_authenticated/_app/": typeof AuthenticatedAppIndexRoute;
   "/_authenticated/admin/": typeof AuthenticatedAdminIndexRoute;
-  "/_authenticated/_class/class/$classId": typeof AuthenticatedClassClassClassIdRouteRouteWithChildren;
-  "/_authenticated/_class/class/$classId/assistant-teachers": typeof AuthenticatedClassClassClassIdAssistantTeachersRoute;
-  "/_authenticated/_class/class/$classId/guardians": typeof AuthenticatedClassClassClassIdGuardiansRoute;
-  "/_authenticated/_class/class/$classId/invitations": typeof AuthenticatedClassClassClassIdInvitationsRoute;
-  "/_authenticated/_class/class/$classId/permissions": typeof AuthenticatedClassClassClassIdPermissionsRoute;
-  "/_authenticated/_class/class/$classId/settings": typeof AuthenticatedClassClassClassIdSettingsRoute;
-  "/_authenticated/_class/class/$classId/students": typeof AuthenticatedClassClassClassIdStudentsRoute;
-  "/_authenticated/_class/class/$classId/teachers": typeof AuthenticatedClassClassClassIdTeachersRoute;
-  "/_authenticated/_class/class/$classId/": typeof AuthenticatedClassClassClassIdIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
   fullPaths:
     | "/"
-    | "/join-display"
     | "/admin"
     | "/$"
+    | "/library"
     | "/login"
     | "/unauthorized"
     | "/account"
     | "/billing"
     | "/feedback"
-    | "/join"
     | "/settings"
     | "/ui"
     | "/admin/feedback"
-    | "/admin/"
-    | "/class/$classId"
-    | "/class/$classId/assistant-teachers"
-    | "/class/$classId/guardians"
-    | "/class/$classId/invitations"
-    | "/class/$classId/permissions"
-    | "/class/$classId/settings"
-    | "/class/$classId/students"
-    | "/class/$classId/teachers"
-    | "/class/$classId/";
+    | "/admin/";
   fileRoutesByTo: FileRoutesByTo;
   to:
     | "/"
-    | "/join-display"
     | "/$"
+    | "/library"
     | "/login"
     | "/unauthorized"
     | "/account"
     | "/billing"
     | "/feedback"
-    | "/join"
     | "/settings"
     | "/ui"
     | "/admin/feedback"
-    | "/admin"
-    | "/class/$classId/assistant-teachers"
-    | "/class/$classId/guardians"
-    | "/class/$classId/invitations"
-    | "/class/$classId/permissions"
-    | "/class/$classId/settings"
-    | "/class/$classId/students"
-    | "/class/$classId/teachers"
-    | "/class/$classId";
+    | "/admin";
   id:
     | "__root__"
     | "/_authenticated"
     | "/_public"
-    | "/join-display"
     | "/_authenticated/_app"
-    | "/_authenticated/_class"
     | "/_authenticated/admin"
     | "/_public/$"
+    | "/_public/library"
     | "/_public/login"
     | "/_public/unauthorized"
+    | "/_public/"
     | "/_authenticated/_app/account"
     | "/_authenticated/_app/billing"
     | "/_authenticated/_app/feedback"
-    | "/_authenticated/_app/join"
     | "/_authenticated/_app/settings"
     | "/_authenticated/_app/ui"
     | "/_authenticated/admin/feedback"
-    | "/_authenticated/_app/"
-    | "/_authenticated/admin/"
-    | "/_authenticated/_class/class/$classId"
-    | "/_authenticated/_class/class/$classId/assistant-teachers"
-    | "/_authenticated/_class/class/$classId/guardians"
-    | "/_authenticated/_class/class/$classId/invitations"
-    | "/_authenticated/_class/class/$classId/permissions"
-    | "/_authenticated/_class/class/$classId/settings"
-    | "/_authenticated/_class/class/$classId/students"
-    | "/_authenticated/_class/class/$classId/teachers"
-    | "/_authenticated/_class/class/$classId/";
+    | "/_authenticated/admin/";
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren;
   PublicRouteRoute: typeof PublicRouteRouteWithChildren;
-  JoinDisplayRoute: typeof JoinDisplayRoute;
 }
 
 declare module "@tanstack/react-router" {
@@ -358,25 +223,11 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof PublicRouteRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    "/join-display": {
-      id: "/join-display";
-      path: "/join-display";
-      fullPath: "/join-display";
-      preLoaderRoute: typeof JoinDisplayRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
     "/_authenticated/_app": {
       id: "/_authenticated/_app";
       path: "";
       fullPath: "/";
       preLoaderRoute: typeof AuthenticatedAppRouteRouteImport;
-      parentRoute: typeof AuthenticatedRouteRoute;
-    };
-    "/_authenticated/_class": {
-      id: "/_authenticated/_class";
-      path: "";
-      fullPath: "/";
-      preLoaderRoute: typeof AuthenticatedClassRouteRouteImport;
       parentRoute: typeof AuthenticatedRouteRoute;
     };
     "/_authenticated/admin": {
@@ -386,11 +237,25 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport;
       parentRoute: typeof AuthenticatedRouteRoute;
     };
+    "/_public/": {
+      id: "/_public/";
+      path: "/";
+      fullPath: "/";
+      preLoaderRoute: typeof PublicIndexRouteImport;
+      parentRoute: typeof PublicRouteRoute;
+    };
     "/_public/$": {
       id: "/_public/$";
       path: "/$";
       fullPath: "/$";
       preLoaderRoute: typeof PublicSplatRouteImport;
+      parentRoute: typeof PublicRouteRoute;
+    };
+    "/_public/library": {
+      id: "/_public/library";
+      path: "/library";
+      fullPath: "/library";
+      preLoaderRoute: typeof PublicLibraryRouteImport;
       parentRoute: typeof PublicRouteRoute;
     };
     "/_public/login": {
@@ -406,13 +271,6 @@ declare module "@tanstack/react-router" {
       fullPath: "/unauthorized";
       preLoaderRoute: typeof PublicUnauthorizedRouteImport;
       parentRoute: typeof PublicRouteRoute;
-    };
-    "/_authenticated/_app/": {
-      id: "/_authenticated/_app/";
-      path: "/";
-      fullPath: "/";
-      preLoaderRoute: typeof AuthenticatedAppIndexRouteImport;
-      parentRoute: typeof AuthenticatedAppRouteRoute;
     };
     "/_authenticated/_app/account": {
       id: "/_authenticated/_app/account";
@@ -433,13 +291,6 @@ declare module "@tanstack/react-router" {
       path: "/feedback";
       fullPath: "/feedback";
       preLoaderRoute: typeof AuthenticatedAppFeedbackRouteImport;
-      parentRoute: typeof AuthenticatedAppRouteRoute;
-    };
-    "/_authenticated/_app/join": {
-      id: "/_authenticated/_app/join";
-      path: "/join";
-      fullPath: "/join";
-      preLoaderRoute: typeof AuthenticatedAppJoinRouteImport;
       parentRoute: typeof AuthenticatedAppRouteRoute;
     };
     "/_authenticated/_app/settings": {
@@ -470,69 +321,6 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthenticatedAdminFeedbackRouteImport;
       parentRoute: typeof AuthenticatedAdminRouteRoute;
     };
-    "/_authenticated/_class/class/$classId": {
-      id: "/_authenticated/_class/class/$classId";
-      path: "/class/$classId";
-      fullPath: "/class/$classId";
-      preLoaderRoute: typeof AuthenticatedClassClassClassIdRouteRouteImport;
-      parentRoute: typeof AuthenticatedClassRouteRoute;
-    };
-    "/_authenticated/_class/class/$classId/": {
-      id: "/_authenticated/_class/class/$classId/";
-      path: "/";
-      fullPath: "/class/$classId/";
-      preLoaderRoute: typeof AuthenticatedClassClassClassIdIndexRouteImport;
-      parentRoute: typeof AuthenticatedClassClassClassIdRouteRoute;
-    };
-    "/_authenticated/_class/class/$classId/assistant-teachers": {
-      id: "/_authenticated/_class/class/$classId/assistant-teachers";
-      path: "/assistant-teachers";
-      fullPath: "/class/$classId/assistant-teachers";
-      preLoaderRoute: typeof AuthenticatedClassClassClassIdAssistantTeachersRouteImport;
-      parentRoute: typeof AuthenticatedClassClassClassIdRouteRoute;
-    };
-    "/_authenticated/_class/class/$classId/guardians": {
-      id: "/_authenticated/_class/class/$classId/guardians";
-      path: "/guardians";
-      fullPath: "/class/$classId/guardians";
-      preLoaderRoute: typeof AuthenticatedClassClassClassIdGuardiansRouteImport;
-      parentRoute: typeof AuthenticatedClassClassClassIdRouteRoute;
-    };
-    "/_authenticated/_class/class/$classId/invitations": {
-      id: "/_authenticated/_class/class/$classId/invitations";
-      path: "/invitations";
-      fullPath: "/class/$classId/invitations";
-      preLoaderRoute: typeof AuthenticatedClassClassClassIdInvitationsRouteImport;
-      parentRoute: typeof AuthenticatedClassClassClassIdRouteRoute;
-    };
-    "/_authenticated/_class/class/$classId/permissions": {
-      id: "/_authenticated/_class/class/$classId/permissions";
-      path: "/permissions";
-      fullPath: "/class/$classId/permissions";
-      preLoaderRoute: typeof AuthenticatedClassClassClassIdPermissionsRouteImport;
-      parentRoute: typeof AuthenticatedClassClassClassIdRouteRoute;
-    };
-    "/_authenticated/_class/class/$classId/settings": {
-      id: "/_authenticated/_class/class/$classId/settings";
-      path: "/settings";
-      fullPath: "/class/$classId/settings";
-      preLoaderRoute: typeof AuthenticatedClassClassClassIdSettingsRouteImport;
-      parentRoute: typeof AuthenticatedClassClassClassIdRouteRoute;
-    };
-    "/_authenticated/_class/class/$classId/students": {
-      id: "/_authenticated/_class/class/$classId/students";
-      path: "/students";
-      fullPath: "/class/$classId/students";
-      preLoaderRoute: typeof AuthenticatedClassClassClassIdStudentsRouteImport;
-      parentRoute: typeof AuthenticatedClassClassClassIdRouteRoute;
-    };
-    "/_authenticated/_class/class/$classId/teachers": {
-      id: "/_authenticated/_class/class/$classId/teachers";
-      path: "/teachers";
-      fullPath: "/class/$classId/teachers";
-      preLoaderRoute: typeof AuthenticatedClassClassClassIdTeachersRouteImport;
-      parentRoute: typeof AuthenticatedClassClassClassIdRouteRoute;
-    };
   }
 }
 
@@ -540,65 +328,20 @@ interface AuthenticatedAppRouteRouteChildren {
   AuthenticatedAppAccountRoute: typeof AuthenticatedAppAccountRoute;
   AuthenticatedAppBillingRoute: typeof AuthenticatedAppBillingRoute;
   AuthenticatedAppFeedbackRoute: typeof AuthenticatedAppFeedbackRoute;
-  AuthenticatedAppJoinRoute: typeof AuthenticatedAppJoinRoute;
   AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute;
   AuthenticatedAppUiRoute: typeof AuthenticatedAppUiRoute;
-  AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute;
 }
 
 const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
   AuthenticatedAppAccountRoute: AuthenticatedAppAccountRoute,
   AuthenticatedAppBillingRoute: AuthenticatedAppBillingRoute,
   AuthenticatedAppFeedbackRoute: AuthenticatedAppFeedbackRoute,
-  AuthenticatedAppJoinRoute: AuthenticatedAppJoinRoute,
   AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
   AuthenticatedAppUiRoute: AuthenticatedAppUiRoute,
-  AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
 };
 
 const AuthenticatedAppRouteRouteWithChildren = AuthenticatedAppRouteRoute._addFileChildren(
   AuthenticatedAppRouteRouteChildren,
-);
-
-interface AuthenticatedClassClassClassIdRouteRouteChildren {
-  AuthenticatedClassClassClassIdAssistantTeachersRoute: typeof AuthenticatedClassClassClassIdAssistantTeachersRoute;
-  AuthenticatedClassClassClassIdGuardiansRoute: typeof AuthenticatedClassClassClassIdGuardiansRoute;
-  AuthenticatedClassClassClassIdInvitationsRoute: typeof AuthenticatedClassClassClassIdInvitationsRoute;
-  AuthenticatedClassClassClassIdPermissionsRoute: typeof AuthenticatedClassClassClassIdPermissionsRoute;
-  AuthenticatedClassClassClassIdSettingsRoute: typeof AuthenticatedClassClassClassIdSettingsRoute;
-  AuthenticatedClassClassClassIdStudentsRoute: typeof AuthenticatedClassClassClassIdStudentsRoute;
-  AuthenticatedClassClassClassIdTeachersRoute: typeof AuthenticatedClassClassClassIdTeachersRoute;
-  AuthenticatedClassClassClassIdIndexRoute: typeof AuthenticatedClassClassClassIdIndexRoute;
-}
-
-const AuthenticatedClassClassClassIdRouteRouteChildren: AuthenticatedClassClassClassIdRouteRouteChildren =
-  {
-    AuthenticatedClassClassClassIdAssistantTeachersRoute:
-      AuthenticatedClassClassClassIdAssistantTeachersRoute,
-    AuthenticatedClassClassClassIdGuardiansRoute: AuthenticatedClassClassClassIdGuardiansRoute,
-    AuthenticatedClassClassClassIdInvitationsRoute: AuthenticatedClassClassClassIdInvitationsRoute,
-    AuthenticatedClassClassClassIdPermissionsRoute: AuthenticatedClassClassClassIdPermissionsRoute,
-    AuthenticatedClassClassClassIdSettingsRoute: AuthenticatedClassClassClassIdSettingsRoute,
-    AuthenticatedClassClassClassIdStudentsRoute: AuthenticatedClassClassClassIdStudentsRoute,
-    AuthenticatedClassClassClassIdTeachersRoute: AuthenticatedClassClassClassIdTeachersRoute,
-    AuthenticatedClassClassClassIdIndexRoute: AuthenticatedClassClassClassIdIndexRoute,
-  };
-
-const AuthenticatedClassClassClassIdRouteRouteWithChildren =
-  AuthenticatedClassClassClassIdRouteRoute._addFileChildren(
-    AuthenticatedClassClassClassIdRouteRouteChildren,
-  );
-
-interface AuthenticatedClassRouteRouteChildren {
-  AuthenticatedClassClassClassIdRouteRoute: typeof AuthenticatedClassClassClassIdRouteRouteWithChildren;
-}
-
-const AuthenticatedClassRouteRouteChildren: AuthenticatedClassRouteRouteChildren = {
-  AuthenticatedClassClassClassIdRouteRoute: AuthenticatedClassClassClassIdRouteRouteWithChildren,
-};
-
-const AuthenticatedClassRouteRouteWithChildren = AuthenticatedClassRouteRoute._addFileChildren(
-  AuthenticatedClassRouteRouteChildren,
 );
 
 interface AuthenticatedAdminRouteRouteChildren {
@@ -617,13 +360,11 @@ const AuthenticatedAdminRouteRouteWithChildren = AuthenticatedAdminRouteRoute._a
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRouteRoute: typeof AuthenticatedAppRouteRouteWithChildren;
-  AuthenticatedClassRouteRoute: typeof AuthenticatedClassRouteRouteWithChildren;
   AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren;
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRouteRoute: AuthenticatedAppRouteRouteWithChildren,
-  AuthenticatedClassRouteRoute: AuthenticatedClassRouteRouteWithChildren,
   AuthenticatedAdminRouteRoute: AuthenticatedAdminRouteRouteWithChildren,
 };
 
@@ -633,14 +374,18 @@ const AuthenticatedRouteRouteWithChildren = AuthenticatedRouteRoute._addFileChil
 
 interface PublicRouteRouteChildren {
   PublicSplatRoute: typeof PublicSplatRoute;
+  PublicLibraryRoute: typeof PublicLibraryRoute;
   PublicLoginRoute: typeof PublicLoginRoute;
   PublicUnauthorizedRoute: typeof PublicUnauthorizedRoute;
+  PublicIndexRoute: typeof PublicIndexRoute;
 }
 
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicSplatRoute: PublicSplatRoute,
+  PublicLibraryRoute: PublicLibraryRoute,
   PublicLoginRoute: PublicLoginRoute,
   PublicUnauthorizedRoute: PublicUnauthorizedRoute,
+  PublicIndexRoute: PublicIndexRoute,
 };
 
 const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(PublicRouteRouteChildren);
@@ -648,7 +393,6 @@ const PublicRouteRouteWithChildren = PublicRouteRoute._addFileChildren(PublicRou
 const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   PublicRouteRoute: PublicRouteRouteWithChildren,
-  JoinDisplayRoute: JoinDisplayRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

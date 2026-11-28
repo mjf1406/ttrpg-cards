@@ -20,6 +20,8 @@ const schema = defineSchema({
     isAnonymous: v.optional(v.boolean()),
     /** Personal `files` row used as the profile photo (self-host / Electron). */
     avatarFileId: v.optional(v.id("files")),
+    /** Cloud feedback admin, Polar sync, and the first self-host account. */
+    isAppAdmin: v.optional(v.boolean()),
   })
     .index("email", ["email"])
     .index("phone", ["phone"]),
@@ -27,63 +29,14 @@ const schema = defineSchema({
     userId: v.id("users"),
     language: languageValidator,
   }).index("by_userId", ["userId"]),
-  classes: defineTable({
-    ownerId: v.id("users"),
-    name: v.string(),
-    year: v.number(),
-    description: v.optional(v.string()),
-    icon: v.optional(v.string()),
-    /** Class-scoped image file shown on the dashboard. */
-    bannerFileId: v.optional(v.id("files")),
-    updatedAt: v.number(),
-    archivedAt: v.optional(v.number()),
-  }).index("by_owner", ["ownerId"]),
-  joinCodes: defineTable({
-    code: v.string(),
-    classId: v.id("classes"),
-    createdBy: v.id("users"),
-    role: v.union(
-      v.literal("teacher"),
-      v.literal("assistant_teacher"),
-      v.literal("student"),
-      v.literal("guardian"),
-    ),
-    expiresAt: v.number(),
-    maxUses: v.number(),
-    useCount: v.number(),
-    expirationJobId: v.optional(v.id("_scheduled_functions")),
-  })
-    .index("by_code", ["code"])
-    .index("by_class", ["classId"])
-    .index("by_creator", ["createdBy"]),
-  /**
-   * One card-less trial grant per normalized email.
-   * Survives account delete/recreate — never re-grant for the same emailKey.
-   */
-  trialGrants: defineTable({
-    emailKey: v.string(),
-    /** Cleared on account deletion; reattached on re-signup via emailKey. */
-    userId: v.optional(v.id("users")),
-    startedAt: v.number(),
-    endsAt: v.number(),
-    /** Set by the scheduled `markExpired` job when the trial lapses. */
-    expiredAt: v.optional(v.number()),
-    expirationJobId: v.optional(v.id("_scheduled_functions")),
-  })
-    .index("by_emailKey", ["emailKey"])
-    .index("by_userId", ["userId"])
-    .index("by_endsAt", ["endsAt"]),
   /**
    * Ownership registry for Convex storage blobs.
    * Only finalized uploads (validated MIME/size) get a row.
-   * Optional `classId` places the file in a class library (`files:read` for members;
-   * `files:create` for owner/teacher; uploader retains update/delete).
-   * Absent `classId` = personal / owner-only.
+   * Personal files: avatars and feedback images.
    */
   files: defineTable({
     storageId: v.id("_storage"),
     userId: v.id("users"),
-    classId: v.optional(v.id("classes")),
     name: v.string(),
     contentType: v.string(),
     size: v.number(),
@@ -91,22 +44,29 @@ const schema = defineSchema({
     createdAt: v.number(),
   })
     .index("by_userId", ["userId"])
-    .index("by_storageId", ["storageId"])
-    .index("by_classId", ["classId"]),
+    .index("by_storageId", ["storageId"]),
   /**
-   * Many-to-many guardian ↔ student links within a class.
-   * Cleared when either side leaves the guardian/student role.
+   * Saved card decks. `kind` is "spell" today so later card types can share this table.
+   * Appearance is JSON so layout options can grow without a migration for every knob.
    */
-  guardianStudentLinks: defineTable({
-    classId: v.id("classes"),
-    guardianUserId: v.id("users"),
-    studentUserId: v.id("users"),
-    createdAt: v.number(),
-    createdBy: v.id("users"),
+  decks: defineTable({
+    userId: v.id("users"),
+    kind: v.literal("spell"),
+    name: v.string(),
+    spellKeys: v.array(v.string()),
+    /** Custom spells this deck needs, so another device can print them. */
+    customs: v.array(v.any()),
+    appearanceJson: v.string(),
+    updatedAt: v.number(),
+  }).index("by_user", ["userId"]),
+  customSpells: defineTable({
+    userId: v.id("users"),
+    spellKey: v.string(),
+    spell: v.any(),
+    updatedAt: v.number(),
   })
-    .index("by_class_guardian", ["classId", "guardianUserId"])
-    .index("by_class_student", ["classId", "studentUserId"])
-    .index("by_class_guardian_student", ["classId", "guardianUserId", "studentUserId"]),
+    .index("by_user", ["userId"])
+    .index("by_user_key", ["userId", "spellKey"]),
   /**
    * Anonymous Free-card CTA clicks (cloud prod only). No user/IP fields.
    * Aggregated via @convex-dev/aggregate for range counts.

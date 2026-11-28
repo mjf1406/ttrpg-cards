@@ -17,11 +17,4 @@ crons.daily(
   internal.githubCloneSync.syncGithubClones,
 );
 
-crons.interval(
-  "expire overdue trial grants",
-  { minutes: 5 },
-  internal.trial.expireLapsedGrants,
-  {},
-);
-
 export default crons;

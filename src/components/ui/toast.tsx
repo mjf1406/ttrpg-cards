@@ -1,7 +1,9 @@
+"use client";
+
 import * as React from "react";
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
+import { cn } from "cn";
 
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { toast, useToastManager } from "@/components/ui/toast-manager";
 import {
@@ -40,7 +42,7 @@ function Toast({ className, ...props }: ToastPrimitive.Root.Props) {
     <ToastPrimitive.Root
       data-slot="toast"
       className={cn(
-        "group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-4xl border border-border bg-background text-foreground will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+        "group/toast pointer-events-auto absolute right-0 bottom-0 z-[calc(1000-var(--toast-index))] w-full origin-bottom rounded-md border bg-popover text-popover-foreground shadow-lg will-change-transform outline-none select-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
         "data-[type=success]:border-green-600 data-[type=success]:bg-[color-mix(in_oklab,var(--background)_80%,var(--color-green-500)_20%)] dark:data-[type=success]:border-green-400",
         "data-[type=warning]:border-amber-600 data-[type=warning]:bg-[color-mix(in_oklab,var(--background)_80%,var(--color-amber-500)_20%)] dark:data-[type=warning]:border-amber-400",
         "data-[type=tip]:border-orange-600 data-[type=tip]:bg-[color-mix(in_oklab,var(--background)_80%,var(--color-orange-500)_20%)] dark:data-[type=tip]:border-orange-400",
@@ -158,7 +160,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
   }
 
   if (type === "error") {
-    icon = <OctagonXIcon aria-hidden="true" />;
+    icon = <OctagonXIcon className="text-destructive" aria-hidden="true" />;
   }
 
   if (type === "loading") {
@@ -173,7 +175,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
     <span
       data-slot="toast-icon"
       className={cn(
-        "shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-6",
+        "shrink-0 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
         type === "success" && "text-green-700 dark:text-green-400",
         type === "warning" && "text-amber-700 dark:text-amber-400",
         type === "tip" && "text-orange-700 dark:text-orange-400",

@@ -32,17 +32,13 @@ describe("buildPlanSummary", () => {
     if (key === "summaryCancels") {
       return `${options?.plan} · cancels ${options?.date}`;
     }
-    if (key === "trialActive") {
-      return `Free trial — ${options?.count} day left`;
-    }
     const labels: Record<string, string> = {
       freeTitle: "Free",
+      freeSaveLine: "Free — lists stay in this browser",
       proLabel: "Pro",
-      trialLabel: "Trial",
       monthlyTitle: "Monthly",
       yearlyTitle: "Yearly",
       dateUnknown: "—",
-      trialExpiredTitle: "Your free trial has ended",
     };
     return labels[key] ?? key;
   };
@@ -60,7 +56,6 @@ describe("buildPlanSummary", () => {
 
   test("formats active renewal and cancellation", () => {
     const entitlement = deriveEntitlement({
-      trialEndsAt: null,
       subscriptionStatus: "active",
     });
 
@@ -95,44 +90,18 @@ describe("buildPlanSummary", () => {
     ).toContain("cancels");
   });
 
-  test("formats trial and expired states", () => {
-    const now = Date.UTC(2026, 6, 30);
-    const trialing = deriveEntitlement(
-      {
-        trialEndsAt: now + 2 * 24 * 60 * 60 * 1000,
-        subscriptionStatus: null,
-      },
-      now,
-    );
+  test("formats a signed-in user without a plan", () => {
+    const entitlement = deriveEntitlement({ subscriptionStatus: null });
     expect(
       buildPlanSummary({
-        entitlement: trialing,
-        subscription: null,
-        locale: "en",
-        t,
-      }),
-    ).toEqual({
-      compactLabel: "Trial",
-      line: "Free trial — 2 day left",
-    });
-
-    const expired = deriveEntitlement(
-      {
-        trialEndsAt: now - 1,
-        subscriptionStatus: null,
-      },
-      now,
-    );
-    expect(
-      buildPlanSummary({
-        entitlement: expired,
+        entitlement,
         subscription: null,
         locale: "en",
         t,
       }),
     ).toEqual({
       compactLabel: "Free",
-      line: "Your free trial has ended",
+      line: "Free — lists stay in this browser",
     });
   });
 });

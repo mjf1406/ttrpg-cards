@@ -1,0 +1,253 @@
+import { useConvexAuth } from "@convex-dev/auth/react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useEntitlement } from "@/hooks/billing/useEntitlement";
+import {
+  useDeck,
+  useDecks,
+  useDeleteDeck,
+  useRenameDeck,
+  type DeckSummary,
+} from "@/hooks/spells/useDecks";
+import { type CardAppearance } from "@/lib/spells/appearance";
+import { importSpellDocument } from "@/lib/spells/importSpells";
+import {
+  normalizeAppearance,
+  readWorkshop,
+  writeWorkshop,
+  type StoredList,
+} from "@/lib/spells/localStore";
+import { spellKey, type Spell } from "@/lib/spells/types";
+import { isSelfHosted } from "@/lib/selfHosted";
+import type { Id } from "../../../convex/_generated/dataModel";
+
+function mergeCustoms(current: Spell[], incoming: Spell[]): Spell[] {
+  const map = new Map(current.map((spell) => [spellKey(spell), spell]));
+  for (const spell of incoming) map.set(spellKey(spell), spell);
+  return [...map.values()];
+}
+
+export function LibraryPage() {
+  const { t } = useTranslation("spells");
+  const { t: tCommon } = useTranslation("common");
+  const navigate = useNavigate();
+  const { isAuthenticated, isLoading } = useConvexAuth();
+  const { entitlement, isPending: entitlementPending } = useEntitlement();
+  const canUseAccount = isSelfHosted() || entitlement?.status === "active";
+  const accountReady = isAuthenticated && canUseAccount && !entitlementPending;
+  const decks = useDecks(accountReady);
+  const [lists, setLists] = useState<StoredList[]>(() => readWorkshop().lists);
+  const [openingId, setOpeningId] = useState<Id<"decks"> | null>(null);
+  const opened = useDeck(openingId, accountReady);
+  const removeDeck = useDeleteDeck();
+  const renameDeck = useRenameDeck();
+  const [renameTarget, setRenameTarget] = useState<DeckSummary | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [renameInvalid, setRenameInvalid] = useState(false);
+
+  useEffect(() => {
+    if (!opened.data || !openingId) return;
+    const current = readWorkshop();
+    let appearance: CardAppearance;
+    try {
+      appearance = normalizeAppearance(JSON.parse(opened.data.appearanceJson));
+    } catch {
+      appearance = current.appearance;
+    }
+    writeWorkshop({
+      ...current,
+      keys: opened.data.spellKeys,
+      customs: mergeCustoms(current.customs, importSpellDocument(opened.data.customs)),
+      appearance,
+    });
+    setOpeningId(null);
+    void navigate({ to: "/" });
+  }, [navigate, opened.data, openingId]);
+
+  const openLocal = (list: StoredList) => {
+    const current = readWorkshop();
+    writeWorkshop({
+      ...current,
+      keys: list.keys,
+      customs: mergeCustoms(current.customs, list.customs),
+      appearance: list.appearance,
+    });
+    void navigate({ to: "/" });
+  };
+
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-4 py-8">
+      <header className="flex flex-col gap-1">
+        <h1 className="text-2xl font-semibold">{t("libraryTitle")}</h1>
+        <p className="text-sm text-muted-foreground">{t("libraryIntro")}</p>
+      </header>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-medium">{t("browserLists")}</h2>
+        {lists.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>{t("noLocalLists")}</EmptyTitle>
+              <EmptyDescription>{t("keptInBrowser")}</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {lists.map((list) => (
+              <li
+                key={list.name}
+                className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
+              >
+                <button type="button" className="text-left" onClick={() => openLocal(list)}>
+                  <span className="block text-sm font-medium">{list.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("spellCount", { count: list.keys.length })}
+                  </span>
+                </button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    const next = lists.filter((item) => item.name !== list.name);
+                    const current = readWorkshop();
+                    writeWorkshop({ ...current, lists: next });
+                    setLists(next);
+                  }}
+                >
+                  {t("deleteList")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-lg font-medium">{t("accountDecks")}</h2>
+        {isLoading || (isAuthenticated && entitlementPending && !isSelfHosted()) ? (
+          <p className="text-sm text-muted-foreground">{tCommon("loading")}</p>
+        ) : null}
+        {!isLoading && !isAuthenticated ? (
+          <p className="text-sm">
+            <Link to="/login" search={{ redirect: "/library" }} className="underline">
+              {t("signInToSave")}
+            </Link>
+          </p>
+        ) : null}
+        {!isLoading && isAuthenticated && !canUseAccount && !entitlementPending ? (
+          <p className="text-sm">
+            <Link to="/billing" className="underline">
+              {t("accountNeedsPlan")}
+            </Link>
+          </p>
+        ) : null}
+        {accountReady && decks.data && decks.data.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyTitle>{t("noAccountDecks")}</EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        ) : null}
+        {accountReady && decks.data && decks.data.length > 0 ? (
+          <ul className="flex flex-col gap-2">
+            {decks.data.map((deck) => (
+              <li
+                key={deck._id}
+                className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
+              >
+                <button type="button" className="text-left" onClick={() => setOpeningId(deck._id)}>
+                  <span className="block text-sm font-medium">{deck.name}</span>
+                  <span className="text-xs text-muted-foreground">
+                    {t("spellCount", { count: deck.spellCount })}
+                  </span>
+                </button>
+                <div className="flex gap-1">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setRenameTarget(deck);
+                      setRenameValue(deck.name);
+                      setRenameInvalid(false);
+                    }}
+                  >
+                    {t("rename")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => void removeDeck.mutateAsync({ deckId: deck._id })}
+                  >
+                    {t("deleteList")}
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      <Dialog
+        open={renameTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setRenameTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("rename")}</DialogTitle>
+          </DialogHeader>
+          <FieldGroup>
+            <Field data-invalid={renameInvalid || undefined}>
+              <FieldLabel>{t("listName")}</FieldLabel>
+              <Input
+                value={renameValue}
+                aria-invalid={renameInvalid}
+                onChange={(event) => {
+                  setRenameValue(event.target.value);
+                  setRenameInvalid(false);
+                }}
+              />
+            </Field>
+          </FieldGroup>
+          <DialogFooter>
+            <Button
+              type="button"
+              onClick={() => {
+                const target = renameTarget;
+                const name = renameValue.trim();
+                if (!target || !name) {
+                  setRenameInvalid(true);
+                  return;
+                }
+                setRenameTarget(null);
+                void renameDeck.mutateAsync({ deckId: target._id, name }).catch(() => {
+                  setRenameTarget(target);
+                  setRenameValue(name);
+                });
+              }}
+            >
+              {t("save")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </main>
+  );
+}

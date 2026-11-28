@@ -8,23 +8,15 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from "../_generated/server.js";
-import { authz } from "../authz.js";
-import type { AppPermission } from "./authzModel.js";
 import { requireAuthUserId } from "./auth.js";
 
-type AdminPermission = Extract<AppPermission, `admin:${string}`>;
-
 /**
- * Require the signed-in user to hold a global unscoped admin permission
- * (Query / Mutation context).
+ * Require the signed-in user to be an app admin (Query / Mutation context).
  */
-export async function requireAppAdmin(
-  ctx: QueryCtx | MutationCtx,
-  permission: AdminPermission = "admin:manageUsers",
-): Promise<Id<"users">> {
+export async function requireAppAdmin(ctx: QueryCtx | MutationCtx): Promise<Id<"users">> {
   const userId = await requireAuthUserId(ctx);
-  const allowed = await authz.can(ctx, userId, permission);
-  if (!allowed) {
+  const user = await ctx.db.get("users", userId);
+  if (!user?.isAppAdmin) {
     throw new ConvexError({
       code: "FORBIDDEN",
       message: "Admin access required",
@@ -34,13 +26,9 @@ export async function requireAppAdmin(
 }
 
 /**
- * Require the signed-in user to hold a global unscoped admin permission
- * (Action context). Defaults to Polar `admin:syncProducts` for backward compat.
+ * Require the signed-in user to be an app admin (Action context).
  */
-export async function requireAdmin(
-  ctx: ActionCtx,
-  permission: AdminPermission = "admin:syncProducts",
-): Promise<{ userId: string; email: string }> {
+export async function requireAdmin(ctx: ActionCtx): Promise<{ userId: string; email: string }> {
   const user = await ctx.runQuery(api.users.currentUser, {});
   if (!user?.email) {
     throw new ConvexError({
@@ -48,8 +36,7 @@ export async function requireAdmin(
       message: "Not authenticated",
     });
   }
-  const allowed = await authz.can(ctx, user._id, permission);
-  if (!allowed) {
+  if (!user.isAppAdmin) {
     throw new ConvexError({
       code: "FORBIDDEN",
       message: "Admin access required",
@@ -59,7 +46,7 @@ export async function requireAdmin(
 }
 
 /**
- * One-time seeder: grant the global `app_admin` role to a user.
+ * One-time seeder: mark a user as an app admin.
  * PowerShell: `bunx convex run lib/admin:grantAppAdmin '{\"userId\":\"...\"}'`
  * bash/zsh: `bunx convex run lib/admin:grantAppAdmin '{"userId":"..."}'`
  */
@@ -76,7 +63,7 @@ export const grantAppAdmin = internalMutation({
         message: "User not found",
       });
     }
-    await authz.assignRole(ctx, args.userId, "app_admin");
+    await ctx.db.patch("users", args.userId, { isAppAdmin: true });
     return null;
   },
 });
