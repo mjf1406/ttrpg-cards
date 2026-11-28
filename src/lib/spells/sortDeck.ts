@@ -1,3 +1,4 @@
+import { compareText, sortKnownKeys } from "@/lib/cards/sort";
 import type { Spell } from "@/lib/spells/types";
 
 export const DECK_SORTS = [
@@ -18,28 +19,16 @@ export function sortDeckKeys(
   schoolName: (school: string) => string,
   locale: string,
 ): string[] {
-  const known: string[] = [];
-  const missing: string[] = [];
-  for (const key of keys) {
-    if (byKey.has(key)) known.push(key);
-    else missing.push(key);
-  }
-  const text = (left: string, right: string) =>
-    left.localeCompare(right, locale, { numeric: true, sensitivity: "base" });
   const descending = mode.endsWith("-desc");
-  known.sort((leftKey, rightKey) => {
-    const left = byKey.get(leftKey);
-    const right = byKey.get(rightKey);
-    if (!left || !right) return 0;
+  return sortKnownKeys(keys, byKey, (left, right) => {
     const primary = mode.startsWith("level")
       ? left.level - right.level
       : mode.startsWith("name")
-        ? text(left.name, right.name)
-        : text(schoolName(left.school), schoolName(right.school));
+        ? compareText(left.name, right.name, locale)
+        : compareText(schoolName(left.school), schoolName(right.school), locale);
     if (primary !== 0) return descending ? -primary : primary;
-    const byName = text(left.name, right.name);
+    const byName = compareText(left.name, right.name, locale);
     if (byName !== 0) return byName;
     return left.level - right.level;
   });
-  return [...known, ...missing];
 }

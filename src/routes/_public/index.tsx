@@ -1,28 +1,18 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { z } from "zod";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { APP_CONFIG } from "@/config/app";
-import { SpellWorkshop } from "@/features/spells/SpellWorkshop";
-
-const workshopSearchSchema = z.object({
-  s: z.string().optional(),
-  size: z.string().optional(),
-  font: z.string().optional(),
-  face: z.string().optional(),
-  color: z.string().optional(),
-  long: z.string().optional(),
-  backs: z.string().optional(),
-});
+import { LandingPage } from "@/features/home/LandingPage";
+import { hasWorkshopSearch, workshopSearchSchema } from "@/lib/spells/workshopSearch";
 
 export const Route = createFileRoute("/_public/")({
   validateSearch: workshopSearchSchema,
+  beforeLoad: ({ search }) => {
+    if (hasWorkshopSearch(search)) {
+      throw redirect({ to: "/spells", search, replace: true });
+    }
+  },
   head: () => ({
     meta: [{ title: APP_CONFIG.name }],
   }),
-  component: WorkshopRoute,
+  component: LandingPage,
 });
-
-function WorkshopRoute() {
-  const search = Route.useSearch();
-  return <SpellWorkshop search={search} />;
-}

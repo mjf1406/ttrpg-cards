@@ -14,7 +14,7 @@ import {
 import type { Spell } from "@/lib/spells/types";
 import { levelLabel, schoolLabel } from "@/features/spells/spellLabels";
 
-import "./cards.css";
+import "@/features/cards/cards.css";
 
 type SpellCardProps = {
   spell: Spell;

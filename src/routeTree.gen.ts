@@ -15,9 +15,13 @@ import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicSplatRouteImport } from './routes/_public/$'
+import { Route as PublicClassFeaturesRouteImport } from './routes/_public/class-features'
+import { Route as PublicItemsRouteImport } from './routes/_public/items'
 import { Route as PublicLibraryRouteImport } from './routes/_public/library'
 import { Route as PublicLoginRouteImport } from './routes/_public/login'
+import { Route as PublicSpellsRouteImport } from './routes/_public/spells'
 import { Route as PublicUnauthorizedRouteImport } from './routes/_public/unauthorized'
+import { Route as PublicWeaponsRouteImport } from './routes/_public/weapons'
 import { Route as AuthenticatedAppAccountRouteImport } from './routes/_authenticated/_app/account'
 import { Route as AuthenticatedAppBillingRouteImport } from './routes/_authenticated/_app/billing'
 import { Route as AuthenticatedAppFeedbackRouteImport } from './routes/_authenticated/_app/feedback'
@@ -53,6 +57,16 @@ const PublicSplatRoute = PublicSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => PublicRouteRoute,
 } as any)
+const PublicClassFeaturesRoute = PublicClassFeaturesRouteImport.update({
+  id: '/class-features',
+  path: '/class-features',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicItemsRoute = PublicItemsRouteImport.update({
+  id: '/items',
+  path: '/items',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
 const PublicLibraryRoute = PublicLibraryRouteImport.update({
   id: '/library',
   path: '/library',
@@ -63,9 +77,19 @@ const PublicLoginRoute = PublicLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => PublicRouteRoute,
 } as any)
+const PublicSpellsRoute = PublicSpellsRouteImport.update({
+  id: '/spells',
+  path: '/spells',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
 const PublicUnauthorizedRoute = PublicUnauthorizedRouteImport.update({
   id: '/unauthorized',
   path: '/unauthorized',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicWeaponsRoute = PublicWeaponsRouteImport.update({
+  id: '/weapons',
+  path: '/weapons',
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const AuthenticatedAppAccountRoute = AuthenticatedAppAccountRouteImport.update({
@@ -111,9 +135,13 @@ export interface FileRoutesByFullPath {
   '/': typeof PublicIndexRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/$': typeof PublicSplatRoute
+  '/class-features': typeof PublicClassFeaturesRoute
+  '/items': typeof PublicItemsRoute
   '/library': typeof PublicLibraryRoute
   '/login': typeof PublicLoginRoute
+  '/spells': typeof PublicSpellsRoute
   '/unauthorized': typeof PublicUnauthorizedRoute
+  '/weapons': typeof PublicWeaponsRoute
   '/account': typeof AuthenticatedAppAccountRoute
   '/billing': typeof AuthenticatedAppBillingRoute
   '/feedback': typeof AuthenticatedAppFeedbackRoute
@@ -125,9 +153,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
   '/$': typeof PublicSplatRoute
+  '/class-features': typeof PublicClassFeaturesRoute
+  '/items': typeof PublicItemsRoute
   '/library': typeof PublicLibraryRoute
   '/login': typeof PublicLoginRoute
+  '/spells': typeof PublicSpellsRoute
   '/unauthorized': typeof PublicUnauthorizedRoute
+  '/weapons': typeof PublicWeaponsRoute
   '/account': typeof AuthenticatedAppAccountRoute
   '/billing': typeof AuthenticatedAppBillingRoute
   '/feedback': typeof AuthenticatedAppFeedbackRoute
@@ -143,9 +175,13 @@ export interface FileRoutesById {
   '/_authenticated/_app': typeof AuthenticatedAppRouteRouteWithChildren
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/_public/$': typeof PublicSplatRoute
+  '/_public/class-features': typeof PublicClassFeaturesRoute
+  '/_public/items': typeof PublicItemsRoute
   '/_public/library': typeof PublicLibraryRoute
   '/_public/login': typeof PublicLoginRoute
+  '/_public/spells': typeof PublicSpellsRoute
   '/_public/unauthorized': typeof PublicUnauthorizedRoute
+  '/_public/weapons': typeof PublicWeaponsRoute
   '/_public/': typeof PublicIndexRoute
   '/_authenticated/_app/account': typeof AuthenticatedAppAccountRoute
   '/_authenticated/_app/billing': typeof AuthenticatedAppBillingRoute
@@ -161,9 +197,13 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/$'
+    | '/class-features'
+    | '/items'
     | '/library'
     | '/login'
+    | '/spells'
     | '/unauthorized'
+    | '/weapons'
     | '/account'
     | '/billing'
     | '/feedback'
@@ -175,9 +215,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/$'
+    | '/class-features'
+    | '/items'
     | '/library'
     | '/login'
+    | '/spells'
     | '/unauthorized'
+    | '/weapons'
     | '/account'
     | '/billing'
     | '/feedback'
@@ -192,9 +236,13 @@ export interface FileRouteTypes {
     | '/_authenticated/_app'
     | '/_authenticated/admin'
     | '/_public/$'
+    | '/_public/class-features'
+    | '/_public/items'
     | '/_public/library'
     | '/_public/login'
+    | '/_public/spells'
     | '/_public/unauthorized'
+    | '/_public/weapons'
     | '/_public/'
     | '/_authenticated/_app/account'
     | '/_authenticated/_app/billing'
@@ -254,6 +302,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicSplatRouteImport
       parentRoute: typeof PublicRouteRoute
     }
+    '/_public/class-features': {
+      id: '/_public/class-features'
+      path: '/class-features'
+      fullPath: '/class-features'
+      preLoaderRoute: typeof PublicClassFeaturesRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/items': {
+      id: '/_public/items'
+      path: '/items'
+      fullPath: '/items'
+      preLoaderRoute: typeof PublicItemsRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
     '/_public/library': {
       id: '/_public/library'
       path: '/library'
@@ -268,11 +330,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicLoginRouteImport
       parentRoute: typeof PublicRouteRoute
     }
+    '/_public/spells': {
+      id: '/_public/spells'
+      path: '/spells'
+      fullPath: '/spells'
+      preLoaderRoute: typeof PublicSpellsRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
     '/_public/unauthorized': {
       id: '/_public/unauthorized'
       path: '/unauthorized'
       fullPath: '/unauthorized'
       preLoaderRoute: typeof PublicUnauthorizedRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/weapons': {
+      id: '/_public/weapons'
+      path: '/weapons'
+      fullPath: '/weapons'
+      preLoaderRoute: typeof PublicWeaponsRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/_authenticated/_app/account': {
@@ -379,17 +455,25 @@ const AuthenticatedRouteRouteWithChildren =
 
 interface PublicRouteRouteChildren {
   PublicSplatRoute: typeof PublicSplatRoute
+  PublicClassFeaturesRoute: typeof PublicClassFeaturesRoute
+  PublicItemsRoute: typeof PublicItemsRoute
   PublicLibraryRoute: typeof PublicLibraryRoute
   PublicLoginRoute: typeof PublicLoginRoute
+  PublicSpellsRoute: typeof PublicSpellsRoute
   PublicUnauthorizedRoute: typeof PublicUnauthorizedRoute
+  PublicWeaponsRoute: typeof PublicWeaponsRoute
   PublicIndexRoute: typeof PublicIndexRoute
 }
 
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicSplatRoute: PublicSplatRoute,
+  PublicClassFeaturesRoute: PublicClassFeaturesRoute,
+  PublicItemsRoute: PublicItemsRoute,
   PublicLibraryRoute: PublicLibraryRoute,
   PublicLoginRoute: PublicLoginRoute,
+  PublicSpellsRoute: PublicSpellsRoute,
   PublicUnauthorizedRoute: PublicUnauthorizedRoute,
+  PublicWeaponsRoute: PublicWeaponsRoute,
   PublicIndexRoute: PublicIndexRoute,
 }
 

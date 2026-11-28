@@ -10,6 +10,7 @@ import { parseSpells } from "./srd/spells.ts";
 
 const PDF = process.argv[2] ?? "C:\\Users\\mfitz\\Downloads\\SRD_CC_v5.2.1.pdf";
 const OUT = path.resolve(import.meta.dir, "../public/jsons");
+const SRC_JSON = path.resolve(import.meta.dir, "../src/jsons");
 
 const LICENSE = {
   title: "System Reference Document 5.2.1",
@@ -20,8 +21,8 @@ const LICENSE = {
   source: "https://www.dndbeyond.com/srd",
 };
 
-function writeJson(file: string, value: unknown) {
-  return writeFile(path.join(OUT, file), `${JSON.stringify(value, null, 2)}\n`);
+function writeJson(dir: string, file: string, value: unknown) {
+  return writeFile(path.join(dir, file), `${JSON.stringify(value, null, 2)}\n`);
 }
 
 function furniture(value: unknown): number {
@@ -48,12 +49,13 @@ const monsterResult = parseMonsters(monsters);
 const featResult = parseFeats(feats);
 
 await mkdir(OUT, { recursive: true });
-await writeJson("license.json", LICENSE);
-await writeJson("spells.json", spellResult.spells);
-await writeJson("magic-items.json", itemResult.items);
-await writeJson("classes.json", classResult.classes);
-await writeJson("monsters.json", monsterResult.monsters);
-await writeJson("feats.json", featResult.feats);
+await mkdir(SRC_JSON, { recursive: true });
+await writeJson(OUT, "license.json", LICENSE);
+await writeJson(OUT, "spells.json", spellResult.spells);
+await writeJson(SRC_JSON, "magic-items.json", itemResult.items);
+await writeJson(SRC_JSON, "classes.json", classResult.classes);
+await writeJson(OUT, "monsters.json", monsterResult.monsters);
+await writeJson(OUT, "feats.json", featResult.feats);
 
 const subclassCount = classResult.classes.reduce((sum, item) => sum + item.subclasses.length, 0);
 const counts = {

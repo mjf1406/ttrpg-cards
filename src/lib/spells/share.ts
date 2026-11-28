@@ -115,7 +115,7 @@ export function sharePath(encodedNames: string, appearance: CardAppearance): str
   const params = appearanceShareParams(appearance);
   params.set("s", encodedNames);
   const query = params.toString();
-  return query ? `/?${query}` : "/";
+  return query ? `/spells?${query}` : "/spells";
 }
 
 export function spellsToExport(spells: readonly Spell[]): string {

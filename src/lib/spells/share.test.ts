@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import { defaultAppearance } from "@/lib/spells/appearance";
-import { decodeShareNames, encodeShareNames } from "@/lib/spells/share";
+import { decodeShareNames, encodeShareNames, sharePath } from "@/lib/spells/share";
 import { spellKey } from "@/lib/spells/types";
 
 describe("share links", () => {
@@ -18,5 +18,11 @@ describe("share links", () => {
 
   test("default appearance is not required to encode names", () => {
     expect(defaultAppearance().size).toBe("poker");
+  });
+
+  test("share links open the spells page", () => {
+    const path = sharePath("abc", defaultAppearance());
+    expect(path.startsWith("/spells?")).toBe(true);
+    expect(path).toContain("s=abc");
   });
 });

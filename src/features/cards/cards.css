@@ -220,8 +220,29 @@
   white-space: normal;
 }
 
-.spell-copy :is(p, ul, ol) {
+.spell-copy :is(p, ul, ol, table) {
   margin: 0 0 0.04in;
+}
+
+.spell-copy table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+
+.spell-copy caption {
+  caption-side: top;
+  padding: 0 0 0.02in;
+  font-weight: 700;
+  text-align: left;
+}
+
+.spell-copy th,
+.spell-copy td {
+  border: 1px solid #d6d3d1;
+  padding: 0.01in 0.02in;
+  text-align: left;
+  vertical-align: top;
 }
 
 .spell-copy ul,

@@ -3,18 +3,20 @@ import { ConvexError, v } from "convex/values";
 import { entitledMutation, entitledQuery } from "./lib/customFunctions.js";
 import { rateLimiter } from "./lib/rateLimiter.js";
 
+const deckKind = v.union(v.literal("spell"), v.literal("weapon"), v.literal("classFeature"));
+
 const deckSummaryValidator = v.object({
   _id: v.id("decks"),
   name: v.string(),
-  kind: v.literal("spell"),
-  spellCount: v.number(),
+  kind: deckKind,
+  cardCount: v.number(),
   updatedAt: v.number(),
 });
 
 const deckValidator = v.object({
   _id: v.id("decks"),
   name: v.string(),
-  kind: v.literal("spell"),
+  kind: deckKind,
   spellKeys: v.array(v.string()),
   customs: v.array(v.any()),
   appearanceJson: v.string(),
@@ -45,7 +47,7 @@ export const list = entitledQuery({
         _id: deck._id,
         name: deck.name,
         kind: deck.kind,
-        spellCount: deck.spellKeys.length,
+        cardCount: deck.spellKeys.length,
         updatedAt: deck.updatedAt,
       }))
       .sort((a, b) => b.updatedAt - a.updatedAt);
@@ -74,6 +76,7 @@ export const save = entitledMutation({
   args: {
     deckId: v.optional(v.id("decks")),
     name: v.string(),
+    kind: deckKind,
     spellKeys: v.array(v.string()),
     customs: v.array(v.any()),
     appearanceJson: v.string(),
@@ -85,7 +88,7 @@ export const save = entitledMutation({
     if (args.spellKeys.length > MAX_SPELLS) {
       throw new ConvexError({
         code: "INVALID_ARGUMENT",
-        message: "This deck has too many spells to save.",
+        message: "This deck has too many cards to save.",
       });
     }
     const updatedAt = Date.now();
@@ -96,6 +99,7 @@ export const save = entitledMutation({
       }
       await ctx.db.patch("decks", args.deckId, {
         name,
+        kind: args.kind,
         spellKeys: args.spellKeys,
         customs: args.customs,
         appearanceJson: args.appearanceJson,
@@ -105,7 +109,7 @@ export const save = entitledMutation({
     }
     return await ctx.db.insert("decks", {
       userId: ctx.userId,
-      kind: "spell",
+      kind: args.kind,
       name,
       spellKeys: args.spellKeys,
       customs: args.customs,

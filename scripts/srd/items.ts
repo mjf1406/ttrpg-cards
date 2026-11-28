@@ -1,3 +1,4 @@
+import { assembleTable } from "../../src/lib/cards/assembleTable.ts";
 import type { FlowLine } from "./lines.ts";
 import {
   entryBlocks,
@@ -40,35 +41,97 @@ function typeContinues(text: string): boolean {
   return /[,:(]$/.test(text) || /\bVery$/.test(text) || parenDepth(text) > 0;
 }
 
-function rowsOf(lines: FlowLine[]): { rows: string[][]; raw: string[] } {
-  const rows: string[][] = [];
-  const raw: string[] = [];
-  for (const line of lines) {
-    if (
-      line.cells &&
-      line.cells.length >= 2 &&
-      !/^(Spell|Level|Bonus)$/.test(line.cells[0]?.text ?? "")
-    ) {
-      rows.push(line.cells.map((cell) => cell.text));
-    } else raw.push(line.text);
-  }
-  return { rows, raw };
+function tableFrom(name: string, lines: FlowLine[]): TableData {
+  return assembleTable(name, lines);
 }
 
-function tableFrom(name: string, lines: FlowLine[]): TableData {
-  const built = rowsOf(lines);
-  const width = Math.max(0, ...built.rows.map((row) => row.length));
-  const header = built.rows[0]?.every((cell) => !/^\d+$/.test(cell)) ? built.rows[0] : undefined;
-  const data = header ? built.rows.slice(1) : built.rows;
-  return {
-    name,
-    columns:
-      header && header.length === width
-        ? header
-        : Array.from({ length: width }, (_, index) => `col${index + 1}`),
-    rows: data,
-    raw: built.raw.length > 0 ? joinParts(built.raw) : undefined,
+const ABILITY_RE = /^(?:Str|Dex|Con|Int|Wis|Cha)\b/;
+const STAT_START_RE =
+  /^(?:AC|HP|Speed|Skills|Senses|Languages|CR|Immunities|Resistances|Vulnerabilities|Gear)\b/;
+const SIZE_RE = /^(?:Tiny|Small|Medium|Large|Huge|Gargantuan)\b/;
+
+function isAbilityLine(text: string): boolean {
+  return ABILITY_RE.test(text.trim());
+}
+
+function formatAbilities(text: string): string {
+  const found = [...text.matchAll(/(Str|Dex|Con|Int|Wis|Cha)\s+(\d+)\s+([+−-]\d+)\s+([+−-]\d+)/g)];
+  if (found.length === 0) return text.trim();
+  return found.map((match) => `${match[1]} ${match[2]} (${match[3]}, save ${match[4]})`).join(", ");
+}
+
+function sentence(text: string): string {
+  const trimmed = text.trim();
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+function asBody(source: FlowLine, text: string, lead: string | null, indent: boolean): FlowLine {
+  return { ...source, role: "body", text, boldLead: lead, indent, cells: null };
+}
+
+/** A creature stat block beside an item. The ability grid is not a data table. */
+function takeStatBlock(
+  lines: FlowLine[],
+  index: number,
+): { lines: FlowLine[]; next: number } | null {
+  const heading = lines[index];
+  if (!heading || heading.role !== "heading") return null;
+  const ahead = lines.slice(index + 1, index + 8);
+  if (!ahead.some((line) => /^AC \d/.test(line.text.trim()))) return null;
+
+  const name = heading.text.trim();
+  let cursor = index + 1;
+  const statLines: FlowLine[] = [];
+  while (cursor < lines.length) {
+    const next = lines[cursor];
+    if (!next) break;
+    if (next.role === "name" || next.role === "heading") break;
+    if (next.role === "body" && next.boldLead && !isAbilityLine(next.text)) break;
+    statLines.push(next);
+    cursor += 1;
+  }
+
+  const bits: string[] = [];
+  let open = "";
+  const flushBit = () => {
+    if (open.trim()) bits.push(sentence(open));
+    open = "";
   };
+  for (const line of statLines) {
+    const text = line.text.trim();
+    if (/^(?:MOD(?:\s+SAVE)?)(?:\s+MOD(?:\s+SAVE)?)*$/i.test(text)) continue;
+    if (isAbilityLine(text)) {
+      flushBit();
+      bits.push(sentence(formatAbilities(text)));
+      continue;
+    }
+    const starts = STAT_START_RE.test(text) || SIZE_RE.test(text);
+    if (starts || !open) {
+      flushBit();
+      open = text;
+    } else open = joinParts([open, text]);
+  }
+  flushBit();
+
+  const [first, ...rest] = bits;
+  const built: FlowLine[] = [];
+  if (first) built.push(asBody(heading, `${name}. ${first}`, name, false));
+  for (const bit of rest) built.push(asBody(heading, bit, null, true));
+
+  while (
+    cursor < lines.length &&
+    lines[cursor]?.role === "name" &&
+    NOT_ITEM.has(lines[cursor]?.text.trim() ?? "")
+  ) {
+    cursor += 1;
+    while (cursor < lines.length) {
+      const next = lines[cursor];
+      if (!next || next.role === "name" || next.role === "heading") break;
+      built.push(asBody(next, next.text, next.boldLead, next.indent));
+      cursor += 1;
+    }
+  }
+  return { lines: built, next: cursor };
 }
 
 export function parseMagicItems(lines: FlowLine[]): {
@@ -121,6 +184,13 @@ export function parseMagicItems(lines: FlowLine[]): {
     };
     while (index < lines.length && lines[index]?.role !== "name") {
       const next = lines[index]!;
+      const stat = takeStatBlock(lines, index);
+      if (stat) {
+        flushPending();
+        body.push(...stat.lines);
+        index = stat.next;
+        continue;
+      }
       if (next.role === "subhead") {
         flushPending();
         pendingTitle = next.text.trim();

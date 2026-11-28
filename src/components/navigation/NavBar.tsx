@@ -23,7 +23,9 @@ import { useIsAppAdmin } from "@/hooks/admin/useIsAppAdmin";
 import { isSelfHosted } from "@/lib/selfHosted";
 
 const BASE_NAV_LINKS = [
-  { to: "/", labelKey: "workshop" },
+  { to: "/spells", labelKey: "navSpells" },
+  { to: "/items", labelKey: "navWeapons" },
+  { to: "/class-features", labelKey: "navClassFeatures" },
   { to: "/library", labelKey: "library" },
   { to: "/account", labelKey: "account" },
   { to: "/billing", labelKey: "billing" },
@@ -54,21 +56,27 @@ export function Navbar() {
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-border bg-background pt-[env(safe-area-inset-top)]">
-      <div className="relative mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-8">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 sm:px-6">
         <Link
           to="/"
           className="flex shrink-0 items-center outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <Logo />
         </Link>
-        <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-4 md:flex">
+        <nav className="hidden min-w-0 flex-1 items-center justify-center gap-3 md:flex">
           {navLinks.map(({ to, labelKey }) => (
-            <Link key={to} to={to} className={desktopLinkClassName}>
+            <Link
+              key={to}
+              to={to}
+              className={desktopLinkClassName}
+              activeOptions={{ exact: true }}
+              activeProps={{ className: `${desktopLinkClassName} text-foreground` }}
+            >
               {t(labelKey)}
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger render={<Button variant="ghost" size="icon" className="md:hidden" />}>
               <MenuIcon />
@@ -84,6 +92,8 @@ export function Navbar() {
                     key={to}
                     to={to}
                     className={mobileLinkClassName}
+                    activeOptions={{ exact: true }}
+                    activeProps={{ className: `${mobileLinkClassName} text-foreground` }}
                     onClick={() => setMobileOpen(false)}
                   >
                     {t(labelKey)}

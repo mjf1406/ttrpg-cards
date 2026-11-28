@@ -9,7 +9,11 @@ export const Route = createFileRoute("/_public")({
 
 function PublicLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const onWorkshop = pathname === "/";
+  const onWorkshop =
+    pathname === "/spells" ||
+    pathname === "/items" ||
+    pathname === "/weapons" ||
+    pathname === "/class-features";
 
   return (
     <div>

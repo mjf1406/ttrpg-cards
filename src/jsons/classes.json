@@ -1282,14 +1282,13 @@
             "tables": [
               {
                 "name": "Life Domain Spells",
-                "columns": ["Cleric", "Prepared Spells"],
+                "columns": ["Cleric Level", "Prepared Spells"],
                 "rows": [
-                  ["3", "Aid, Bless, Cure Wounds,"],
+                  ["3", "Aid, Bless, Cure Wounds, Lesser Restoration"],
                   ["5", "Mass Healing Word, Revivify"],
                   ["7", "Aura of Life, Death Ward"],
                   ["9", "Greater Restoration, Mass Cure Wounds"]
-                ],
-                "raw": "Level Lesser Restoration"
+                ]
               }
             ]
           },
@@ -1727,9 +1726,8 @@
         "tables": [
           {
             "name": "Beast Shapes",
-            "columns": ["Druid", "Known", "Max", "Fly"],
+            "columns": ["Druid Level", "Known Forms", "Max CR", "Fly Speed"],
             "rows": [
-              ["Level", "Forms", "CR", "Speed"],
               ["2", "4", "1/4", "No"],
               ["4", "6", "1/2", "No"],
               ["8", "8", "1", "Yes"]
@@ -1909,11 +1907,13 @@
             "tables": [
               {
                 "name": "Nature’s Ward",
-                "columns": ["Land Type", "Resistance", "Land Type", "Resistance"],
-                "rows": [
-                  ["Arid", "Fire", "Temperate", "Lightning"],
-                  ["Polar", "Cold", "Tropical", "Poison"]
-                ]
+                "columns": [
+                  "Land Type Arid Polar",
+                  "Resistance Fire Cold",
+                  "Land Type Temperate Tropical",
+                  "Resistance Lightning Poison"
+                ],
+                "rows": []
               }
             ]
           },
@@ -3151,13 +3151,12 @@
                 "name": "Oath of Devotion Spells",
                 "columns": ["Paladin Level", "Spells"],
                 "rows": [
-                  ["3", "Protection from Evil and Good,"],
+                  ["3", "Protection from Evil and Good, Shield of Faith"],
                   ["5", "Aid, Zone of Truth"],
                   ["9", "Beacon of Hope, Dispel Magic"],
-                  ["13", "Freedom of Movement,"],
+                  ["13", "Freedom of Movement, Guardian of Faith"],
                   ["17", "Commune, Flame Strike"]
-                ],
-                "raw": "Shield of Faith Guardian of Faith"
+                ]
               }
             ]
           },
@@ -4358,14 +4357,13 @@
         "tables": [
           {
             "name": "Creating Spell Slots",
-            "columns": ["Spell Slot", "Sorcery Point", "Min. Sorcerer"],
+            "columns": ["Spell Slot Level", "Sorcery Point", "Cost", "Min. Sorcerer", "Level"],
             "rows": [
-              ["Level", "Cost", "Level"],
-              ["1", "2", "2"],
-              ["2", "3", "3"],
-              ["3", "5", "5"],
-              ["4", "6", "7"],
-              ["5", "7", "9"]
+              ["1", "", "2", "", "2"],
+              ["2", "", "3", "", "3"],
+              ["3", "", "5", "", "5"],
+              ["4", "", "6", "", "7"],
+              ["5", "", "7", "", "9"]
             ]
           }
         ]
@@ -4442,14 +4440,13 @@
             "tables": [
               {
                 "name": "Draconic Spells",
-                "columns": ["Level", "Spells"],
+                "columns": ["Sorcerer Level", "Spells"],
                 "rows": [
-                  ["3", "Alter Self, Chromatic Orb, Command,"],
+                  ["3", "Alter Self, Chromatic Orb, Command, Dragon’s Breath"],
                   ["5", "Fear, Fly"],
                   ["7", "Arcane Eye, Charm Monster"],
                   ["9", "Legend Lore, Summon Dragon"]
-                ],
-                "raw": "Sorcerer Dragon’s Breath"
+                ]
               }
             ]
           },
@@ -5131,12 +5128,11 @@
                 "name": "Fiend Spells",
                 "columns": ["Warlock Level", "Spells"],
                 "rows": [
-                  ["3", "Burning Hands, Command,"],
+                  ["3", "Burning Hands, Command, Scorching Ray, Suggestion"],
                   ["5", "Fireball, Stinking Cloud"],
                   ["7", "Fire Shield, Wall of Fire"],
                   ["9", "Geas, Insect Plague"]
-                ],
-                "raw": "Scorching Ray, Suggestion"
+                ]
               }
             ]
           },

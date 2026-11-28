@@ -14,6 +14,10 @@ export type FlowLine = {
   boldLead: string | null;
   /** Pieces split by a wide gap. Null when the line is one phrase. */
   cells: LineCell[] | null;
+  /** Left edge of the first glyph on the line. */
+  x: number;
+  /** Baseline of the line. Higher values are higher on the page. */
+  y: number;
 };
 
 type Span = {
@@ -92,7 +96,7 @@ type BuiltLine = {
   size: number;
   text: string;
   boldLead: string | null;
-  cells: string[] | null;
+  cells: LineCell[] | null;
   column: "left" | "right" | "full";
 };
 
@@ -313,6 +317,8 @@ export async function extractLines(pdfPath: string): Promise<FlowLine[]> {
         indent: line.x > base + 6,
         boldLead: line.boldLead,
         cells: line.cells,
+        x: Number(line.x.toFixed(1)),
+        y: Number(line.y.toFixed(1)),
       });
     }
   }

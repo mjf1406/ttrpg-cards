@@ -1,44 +1,18 @@
+import { isRecord } from "@/lib/cards/appearance";
+import {
+  createWorkshopStore,
+  type StoredList as StoredListOf,
+  type StoredPreset as StoredPresetOf,
+  type WorkshopSnapshot as WorkshopSnapshotOf,
+} from "@/lib/cards/store";
 import { defaultAppearance, isCardFont, type CardAppearance } from "@/lib/spells/appearance";
 import { normalizeSpell } from "@/lib/spells/catalog";
-import { normalizePrintPaper, type PrintPaperChoice } from "@/lib/spells/pages";
 import type { Spell } from "@/lib/spells/types";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
 
-export type StoredList = {
-  name: string;
-  keys: string[];
-  customs: Spell[];
-  appearance: CardAppearance;
-};
-
-export type StoredPreset = {
-  name: string;
-  appearance: CardAppearance;
-  print: PrintPaperChoice;
-};
-
-export type WorkshopSnapshot = {
-  keys: string[];
-  appearance: CardAppearance;
-  lists: StoredList[];
-  presets: StoredPreset[];
-  customs: Spell[];
-  /** Null means the bundled SRD catalogs. */
-  catalog: Spell[] | null;
-};
-
-const EMPTY: WorkshopSnapshot = {
-  keys: [],
-  appearance: defaultAppearance(),
-  lists: [],
-  presets: [],
-  customs: [],
-  catalog: null,
-};
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
+export type StoredList = StoredListOf<Spell, CardAppearance>;
+export type StoredPreset = StoredPresetOf<CardAppearance>;
+export type WorkshopSnapshot = WorkshopSnapshotOf<Spell, CardAppearance>;
 
 function readSpells(value: unknown): Spell[] {
   if (!Array.isArray(value)) return [];
@@ -71,73 +45,23 @@ export function normalizeAppearance(value: unknown): CardAppearance {
   } as CardAppearance;
 }
 
-function readPresets(value: unknown): StoredPreset[] {
-  if (!Array.isArray(value)) return [];
-  const presets: StoredPreset[] = [];
-  for (const entry of value) {
-    if (!isRecord(entry) || typeof entry.name !== "string" || !entry.name.trim()) continue;
-    presets.push({
-      name: entry.name.trim(),
-      appearance: normalizeAppearance(entry.appearance),
-      print: normalizePrintPaper(entry.print),
-    });
-  }
-  return presets;
-}
-
-function readLists(value: unknown): StoredList[] {
-  if (!Array.isArray(value)) return [];
-  const lists: StoredList[] = [];
-  for (const entry of value) {
-    if (!isRecord(entry) || typeof entry.name !== "string" || !entry.name.trim()) continue;
-    lists.push({
-      name: entry.name.trim(),
-      keys: Array.isArray(entry.keys)
-        ? entry.keys.filter((key): key is string => typeof key === "string")
-        : [],
-      customs: readSpells(entry.customs),
-      appearance: normalizeAppearance(entry.appearance),
-    });
-  }
-  return lists;
-}
+const store = createWorkshopStore<Spell, CardAppearance>({
+  storageKey: STORAGE_KEYS.spellWorkshop,
+  emptyAppearance: defaultAppearance,
+  normalizeAppearance,
+  readItems: readSpells,
+});
 
 export function emptyWorkshop(): WorkshopSnapshot {
-  return {
-    keys: [],
-    appearance: defaultAppearance(),
-    lists: [],
-    presets: [],
-    customs: [],
-    catalog: null,
-  };
+  return store.empty();
 }
 
 export function readWorkshop(): WorkshopSnapshot {
-  if (typeof localStorage === "undefined") return emptyWorkshop();
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.spellWorkshop);
-    if (!raw) return emptyWorkshop();
-    const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed)) return emptyWorkshop();
-    return {
-      keys: Array.isArray(parsed.keys)
-        ? parsed.keys.filter((key): key is string => typeof key === "string")
-        : [],
-      appearance: normalizeAppearance(parsed.appearance),
-      lists: readLists(parsed.lists),
-      presets: readPresets(parsed.presets),
-      customs: readSpells(parsed.customs),
-      catalog:
-        parsed.catalog === null || parsed.catalog === undefined ? null : readSpells(parsed.catalog),
-    };
-  } catch {
-    return emptyWorkshop();
-  }
+  return store.read();
 }
 
 export function writeWorkshop(snapshot: WorkshopSnapshot): void {
-  localStorage.setItem(STORAGE_KEYS.spellWorkshop, JSON.stringify(snapshot));
+  store.write(snapshot);
 }
 
-export const EMPTY_WORKSHOP = EMPTY;
+export const EMPTY_WORKSHOP = store.empty();

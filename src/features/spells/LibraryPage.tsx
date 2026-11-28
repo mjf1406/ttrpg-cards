@@ -22,18 +22,25 @@ import {
   useRenameDeck,
   type DeckSummary,
 } from "@/hooks/spells/useDecks";
-import { type CardAppearance } from "@/lib/spells/appearance";
+import { CARD_KIND_ROUTES, isCardKind, type CardKind } from "@/lib/cards/kind";
+import { readClassFeatures } from "@/lib/classFeatures/catalog";
+import { normalizeFeatureAppearance } from "@/lib/classFeatures/appearance";
+import { readFeatureWorkshop, writeFeatureWorkshop } from "@/lib/classFeatures/localStore";
 import { importSpellDocument } from "@/lib/spells/importSpells";
-import {
-  normalizeAppearance,
-  readWorkshop,
-  writeWorkshop,
-  type StoredList,
-} from "@/lib/spells/localStore";
+import { normalizeAppearance, readWorkshop, writeWorkshop } from "@/lib/spells/localStore";
 import { spellKey, type Spell } from "@/lib/spells/types";
+import { normalizeWeaponAppearance } from "@/lib/weapons/appearance";
+import { readWeapons } from "@/lib/weapons/catalog";
+import { readWeaponWorkshop, writeWeaponWorkshop } from "@/lib/weapons/localStore";
 import { isAccountSignInEnabled } from "@/lib/auth/accountSignIn";
 import { isSelfHosted } from "@/lib/selfHosted";
 import type { Id } from "../../../convex/_generated/dataModel";
+
+type LocalRow = {
+  kind: CardKind;
+  name: string;
+  count: number;
+};
 
 function mergeCustoms(current: Spell[], incoming: Spell[]): Spell[] {
   const map = new Map(current.map((spell) => [spellKey(spell), spell]));
@@ -41,8 +48,41 @@ function mergeCustoms(current: Spell[], incoming: Spell[]): Spell[] {
   return [...map.values()];
 }
 
+function parseAppearance<T>(raw: string, fallback: T, normalize: (value: unknown) => T): T {
+  try {
+    return normalize(JSON.parse(raw));
+  } catch {
+    return fallback;
+  }
+}
+
+function localRows(): LocalRow[] {
+  return [
+    ...readWorkshop().lists.map((list) => ({
+      kind: "spell" as const,
+      name: list.name,
+      count: list.keys.length,
+    })),
+    ...readWeaponWorkshop().lists.map((list) => ({
+      kind: "weapon" as const,
+      name: list.name,
+      count: list.keys.length,
+    })),
+    ...readFeatureWorkshop().lists.map((list) => ({
+      kind: "classFeature" as const,
+      name: list.name,
+      count: list.keys.length,
+    })),
+  ];
+}
+
 export function LibraryPage() {
-  const { t } = useTranslation("spells");
+  const { t } = useTranslation("cards");
+  const kindLabel = {
+    spell: t("kindSpell"),
+    weapon: t("kindWeapon"),
+    classFeature: t("kindClassFeature"),
+  } as const;
   const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -51,7 +91,7 @@ export function LibraryPage() {
   const showAccountDecks = isAccountSignInEnabled() || isAuthenticated;
   const accountReady = isAuthenticated && canUseAccount && !entitlementPending;
   const decks = useDecks(accountReady);
-  const [lists, setLists] = useState<StoredList[]>(() => readWorkshop().lists);
+  const [lists, setLists] = useState<LocalRow[]>(localRows);
   const [openingId, setOpeningId] = useState<Id<"decks"> | null>(null);
   const opened = useDeck(openingId, accountReady);
   const removeDeck = useDeleteDeck();
@@ -62,32 +102,84 @@ export function LibraryPage() {
 
   useEffect(() => {
     if (!opened.data || !openingId) return;
-    const current = readWorkshop();
-    let appearance: CardAppearance;
-    try {
-      appearance = normalizeAppearance(JSON.parse(opened.data.appearanceJson));
-    } catch {
-      appearance = current.appearance;
+    const kind = isCardKind(opened.data.kind) ? opened.data.kind : "spell";
+    if (kind === "weapon") {
+      const current = readWeaponWorkshop();
+      const appearance = parseAppearance(
+        opened.data.appearanceJson,
+        current.appearance,
+        normalizeWeaponAppearance,
+      );
+      writeWeaponWorkshop({
+        ...current,
+        keys: opened.data.spellKeys,
+        customs: readWeapons(opened.data.customs),
+        appearance,
+      });
+    } else if (kind === "classFeature") {
+      const current = readFeatureWorkshop();
+      const appearance = parseAppearance(
+        opened.data.appearanceJson,
+        current.appearance,
+        normalizeFeatureAppearance,
+      );
+      writeFeatureWorkshop({
+        ...current,
+        keys: opened.data.spellKeys,
+        customs: readClassFeatures(opened.data.customs),
+        appearance,
+      });
+    } else {
+      const current = readWorkshop();
+      const appearance = parseAppearance(
+        opened.data.appearanceJson,
+        current.appearance,
+        normalizeAppearance,
+      );
+      writeWorkshop({
+        ...current,
+        keys: opened.data.spellKeys,
+        customs: mergeCustoms(current.customs, importSpellDocument(opened.data.customs)),
+        appearance,
+      });
     }
-    writeWorkshop({
-      ...current,
-      keys: opened.data.spellKeys,
-      customs: mergeCustoms(current.customs, importSpellDocument(opened.data.customs)),
-      appearance,
-    });
     setOpeningId(null);
-    void navigate({ to: "/" });
+    void navigate({ to: CARD_KIND_ROUTES[kind] });
   }, [navigate, opened.data, openingId]);
 
-  const openLocal = (list: StoredList) => {
-    const current = readWorkshop();
-    writeWorkshop({
-      ...current,
-      keys: list.keys,
-      customs: mergeCustoms(current.customs, list.customs),
-      appearance: list.appearance,
-    });
-    void navigate({ to: "/" });
+  const openLocal = (row: LocalRow) => {
+    if (row.kind === "weapon") {
+      const current = readWeaponWorkshop();
+      const list = current.lists.find((item) => item.name === row.name);
+      if (!list) return;
+      writeWeaponWorkshop({
+        ...current,
+        keys: list.keys,
+        customs: list.customs,
+        appearance: list.appearance,
+      });
+    } else if (row.kind === "classFeature") {
+      const current = readFeatureWorkshop();
+      const list = current.lists.find((item) => item.name === row.name);
+      if (!list) return;
+      writeFeatureWorkshop({
+        ...current,
+        keys: list.keys,
+        customs: list.customs,
+        appearance: list.appearance,
+      });
+    } else {
+      const current = readWorkshop();
+      const list = current.lists.find((item) => item.name === row.name);
+      if (!list) return;
+      writeWorkshop({
+        ...current,
+        keys: list.keys,
+        customs: mergeCustoms(current.customs, list.customs),
+        appearance: list.appearance,
+      });
+    }
+    void navigate({ to: CARD_KIND_ROUTES[row.kind] });
   };
 
   return (
@@ -110,13 +202,13 @@ export function LibraryPage() {
           <ul className="flex flex-col gap-2">
             {lists.map((list) => (
               <li
-                key={list.name}
+                key={`${list.kind}-${list.name}`}
                 className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2"
               >
                 <button type="button" className="text-left" onClick={() => openLocal(list)}>
                   <span className="block text-sm font-medium">{list.name}</span>
                   <span className="text-xs text-muted-foreground">
-                    {t("spellCount", { count: list.keys.length })}
+                    {kindLabel[list.kind]} · {t("cardCount", { count: list.count })}
                   </span>
                 </button>
                 <Button
@@ -124,10 +216,26 @@ export function LibraryPage() {
                   variant="ghost"
                   size="sm"
                   onClick={() => {
-                    const next = lists.filter((item) => item.name !== list.name);
-                    const current = readWorkshop();
-                    writeWorkshop({ ...current, lists: next });
-                    setLists(next);
+                    if (list.kind === "weapon") {
+                      const current = readWeaponWorkshop();
+                      writeWeaponWorkshop({
+                        ...current,
+                        lists: current.lists.filter((item) => item.name !== list.name),
+                      });
+                    } else if (list.kind === "classFeature") {
+                      const current = readFeatureWorkshop();
+                      writeFeatureWorkshop({
+                        ...current,
+                        lists: current.lists.filter((item) => item.name !== list.name),
+                      });
+                    } else {
+                      const current = readWorkshop();
+                      writeWorkshop({
+                        ...current,
+                        lists: current.lists.filter((item) => item.name !== list.name),
+                      });
+                    }
+                    setLists(localRows());
                   }}
                 >
                   {t("deleteList")}
@@ -179,7 +287,7 @@ export function LibraryPage() {
                   >
                     <span className="block text-sm font-medium">{deck.name}</span>
                     <span className="text-xs text-muted-foreground">
-                      {t("spellCount", { count: deck.spellCount })}
+                      {kindLabel[deck.kind]} · {t("cardCount", { count: deck.cardCount })}
                     </span>
                   </button>
                   <div className="flex gap-1">

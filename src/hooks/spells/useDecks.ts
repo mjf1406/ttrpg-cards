@@ -7,13 +7,14 @@ import { toast } from "@/components/ui/toast-manager";
 import { useAuthedQuery } from "@/hooks/useAuthedQuery";
 import { useOptimisticMutation } from "@/hooks/useOptimisticMutation";
 import { messageFromError } from "@/lib/errors/convexError";
+import type { CardKind } from "@/lib/cards/kind";
 import { FIVE_MINUTES } from "@/lib/queryCache";
 
 export type DeckSummary = {
   _id: Id<"decks">;
   name: string;
-  kind: "spell";
-  spellCount: number;
+  kind: CardKind;
+  cardCount: number;
   updatedAt: number;
 };
 
@@ -38,6 +39,7 @@ export function useDeck(deckId: Id<"decks"> | null, enabled: boolean) {
 type SaveDeckArgs = {
   deckId?: Id<"decks">;
   name: string;
+  kind: CardKind;
   spellKeys: string[];
   customs: unknown[];
   appearanceJson: string;
@@ -57,8 +59,8 @@ export function useSaveDeck() {
         const summary: DeckSummary = {
           _id: (args.deckId ?? `optimistic-${args.name}`) as Id<"decks">,
           name: args.name,
-          kind: "spell",
-          spellCount: args.spellKeys.length,
+          kind: args.kind,
+          cardCount: args.spellKeys.length,
           updatedAt: now,
         };
         if (!old) return [summary];

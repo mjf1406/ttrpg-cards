@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
   language: appStorageKey("language"),
   theme: appStorageKey("ui-theme"),
   spellWorkshop: appStorageKey("spell-workshop"),
+  weaponWorkshop: appStorageKey("weapon-workshop"),
+  classFeatureWorkshop: appStorageKey("class-feature-workshop"),
   printPaper: appStorageKey("print-paper"),
   selfHostUpdateDismissed: appStorageKey("self-host-update-dismissed"),
   /** sessionStorage: hide banner for this version until the tab session ends. */

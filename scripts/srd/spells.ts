@@ -1,3 +1,4 @@
+import { assembleTable } from "../../src/lib/cards/assembleTable.ts";
 import type { FlowLine } from "./lines.ts";
 import { entryBlocks, joinParts, paragraphs, splitHigher, uniqueId } from "./text.ts";
 
@@ -113,25 +114,29 @@ export function parseSpells(lines: FlowLine[]): { spells: SpellRecord[]; problem
     }
     const body: FlowLine[] = [];
     const tables: SpellRecord["tables"] = [];
-    let tableRows: string[][] = [];
+    const notes: string[] = [];
+    let tableLines: FlowLine[] = [];
     const flushTable = () => {
-      if (tableRows.length === 0) return;
-      const width = Math.max(...tableRows.map((row) => row.length));
-      tables.push({
-        name: "",
-        columns: Array.from({ length: width }, (_, cell) => `col${cell + 1}`),
-        rows: tableRows,
-      });
-      tableRows = [];
+      if (tableLines.length === 0) return;
+      const table = assembleTable("", tableLines);
+      if (table.columns.length > 0 || table.rows.length > 0) {
+        tables.push({ name: table.name, columns: table.columns, rows: table.rows });
+      }
+      if (table.raw) notes.push(table.raw);
+      tableLines = [];
     };
     while (
       index < lines.length &&
       !(lines[index]?.role === "name" && !NOT_SPELL.has(lines[index]?.text.trim() ?? ""))
     ) {
       const line = lines[index]!;
-      if (line.role === "small" && line.cells && line.cells.length >= 2) {
-        tableRows.push(line.cells.map((cell) => cell.text));
-      } else {
+      const openTable = tableLines.length > 0;
+      const tableLine =
+        line.role === "small" &&
+        !line.boldLead &&
+        ((line.cells && line.cells.length >= 2) || openTable);
+      if (tableLine) tableLines.push(line);
+      else {
         flushTable();
         if (line.role === "body" || line.role === "small" || line.role === "name") body.push(line);
       }
@@ -144,6 +149,7 @@ export function parseSpells(lines: FlowLine[]): { spells: SpellRecord[]; problem
     }
     const built = entryBlocks(paragraphs(body));
     const higher = splitHigher(built.entries);
+    const description = [built.description, ...notes].filter((part) => part.trim()).join("\n\n");
     const castingTime = stats["Casting Time"] ?? "";
     const duration = stats.Duration ?? "";
     if (!castingTime || !stats.Range || !stats.Components || !duration) {
@@ -162,7 +168,7 @@ export function parseSpells(lines: FlowLine[]): { spells: SpellRecord[]; problem
       range: stats.Range ?? "",
       components: stats.Components ?? "",
       duration,
-      description: built.description,
+      description,
       atHigherLevels: higher.atHigherLevels,
       classes: header.classes,
       subclasses: [],

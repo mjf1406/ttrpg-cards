@@ -46,15 +46,16 @@ const schema = defineSchema({
     .index("by_userId", ["userId"])
     .index("by_storageId", ["storageId"]),
   /**
-   * Saved card decks. `kind` is "spell" today so later card types can share this table.
+   * Saved card decks. `kind` selects the builder.
+   * `spellKeys` stores card keys for every kind so older decks still load.
    * Appearance is JSON so layout options can grow without a migration for every knob.
    */
   decks: defineTable({
     userId: v.id("users"),
-    kind: v.literal("spell"),
+    kind: v.union(v.literal("spell"), v.literal("weapon"), v.literal("classFeature")),
     name: v.string(),
     spellKeys: v.array(v.string()),
-    /** Custom spells this deck needs, so another device can print them. */
+    /** Custom cards this deck needs, so another device can print them. */
     customs: v.array(v.any()),
     appearanceJson: v.string(),
     updatedAt: v.number(),

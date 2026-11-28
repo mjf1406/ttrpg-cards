@@ -1,3 +1,4 @@
+import { assembleTable } from "../../src/lib/cards/assembleTable.ts";
 import type { FlowLine, LineCell } from "./lines.ts";
 import {
   entryBlocks,
@@ -156,18 +157,7 @@ function featureFrom(open: OpenFeature): ClassFeature {
 }
 
 function tableData(name: string, lines: FlowLine[]): TableData {
-  const rows = lines
-    .filter((line) => line.cells && line.cells.length >= 2)
-    .map((line) => line.cells!.map((cell) => cell.text));
-  const raw = lines.filter((line) => !line.cells || line.cells.length < 2).map((line) => line.text);
-  const width = Math.max(0, ...rows.map((row) => row.length));
-  const header = rows[0]?.every((cell) => !/^\d+$/.test(cell)) ? rows[0] : undefined;
-  return {
-    name,
-    columns: header ?? Array.from({ length: width }, (_, index) => `col${index + 1}`),
-    rows: header ? rows.slice(1) : rows,
-    raw: raw.length > 0 ? joinParts(raw) : undefined,
-  };
+  return assembleTable(name, lines);
 }
 
 function continuationRow(cells: LineCell[]): ProgressionRow | null {

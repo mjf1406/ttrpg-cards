@@ -1,0 +1,274 @@
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import { cn } from "cn";
+
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import {
+  BACK_FONTS,
+  CARD_FONTS,
+  CARD_FONT_STACK,
+  CARD_SIZE_IDS,
+  ORNAMENTS,
+  OVERFLOW_MODES,
+  resetSizeOverrides,
+  type OverflowMode,
+  type SharedAppearance,
+} from "@/lib/cards/appearance";
+import { CardSizeOption } from "@/features/cards/CardSizeOption";
+
+type AppearanceBase = SharedAppearance & { colorMode: string };
+
+export function ChoiceField<T extends string>({
+  label,
+  value,
+  options,
+  optionLabel,
+  optionContent,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  value: T;
+  options: readonly T[];
+  optionLabel: (option: T) => string;
+  optionContent?: (option: T) => ReactNode;
+  onChange: (option: T) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Field data-disabled={disabled || undefined}>
+      <FieldLabel>{label}</FieldLabel>
+      <ToggleGroup
+        variant="outline"
+        size="sm"
+        spacing={1}
+        disabled={disabled}
+        className="w-full max-w-full min-w-0 flex-wrap"
+        value={[value]}
+        onValueChange={(next) => {
+          const picked = next[next.length - 1];
+          if (picked) onChange(picked as T);
+        }}
+      >
+        {options.map((option) => {
+          const content = optionContent?.(option);
+          return (
+            <ToggleGroupItem
+              key={option}
+              value={option}
+              disabled={disabled}
+              className={content ? "h-auto py-1.5 whitespace-normal" : undefined}
+            >
+              {content ?? optionLabel(option)}
+            </ToggleGroupItem>
+          );
+        })}
+      </ToggleGroup>
+    </Field>
+  );
+}
+
+export function SwitchRow({
+  label,
+  checked,
+  onCheckedChange,
+  disabled = false,
+}: {
+  label: string;
+  checked: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <Field orientation="horizontal" data-disabled={disabled || undefined}>
+      <FieldLabel>{label}</FieldLabel>
+      <Switch checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
+    </Field>
+  );
+}
+
+export function SharedAppearanceFields<A extends AppearanceBase>({
+  appearance,
+  onChange,
+  colorModes,
+  colorModeLabel,
+  overflowLabel,
+  backInfoLabel,
+  backDetailLabel,
+  extra,
+}: {
+  appearance: A;
+  onChange: (appearance: A) => void;
+  colorModes: readonly string[];
+  colorModeLabel: (mode: string) => string;
+  overflowLabel: string;
+  backInfoLabel?: string;
+  backDetailLabel: string;
+  extra?: ReactNode;
+}) {
+  const { t } = useTranslation("cards");
+  const back = appearance.back;
+
+  return (
+    <div className="h-full overflow-y-auto">
+      <FieldGroup className="px-4 py-4 pb-8">
+        <ChoiceField
+          label={t("cardSize")}
+          value={appearance.size}
+          options={CARD_SIZE_IDS}
+          optionLabel={(option) => t(`size_${option}`)}
+          optionContent={(option) => <CardSizeOption id={option} />}
+          onChange={(size) => onChange({ ...appearance, size })}
+        />
+        <ChoiceField
+          label={t("cardFont")}
+          value={appearance.font}
+          options={CARD_FONTS}
+          optionLabel={(option) => t(`font_${option}`)}
+          optionContent={(option) => (
+            <span style={{ fontFamily: CARD_FONT_STACK[option] }}>{t(`font_${option}`)}</span>
+          )}
+          onChange={(font) => onChange({ ...appearance, font })}
+        />
+        <p className="text-xs text-muted-foreground">{t("cardFontHint")}</p>
+        <ChoiceField
+          label={t("fontSize")}
+          value={appearance.fontSize}
+          options={["small", "medium", "large"] as const}
+          optionLabel={(option) => t(`font_${option}`)}
+          onChange={(fontSize) => onChange(resetSizeOverrides({ ...appearance, fontSize }))}
+        />
+        <p className="text-xs text-muted-foreground">{t("fontPresetResets")}</p>
+        <ChoiceField
+          label={t("colors")}
+          value={appearance.colorMode}
+          options={colorModes}
+          optionLabel={colorModeLabel}
+          onChange={(colorMode) => onChange({ ...appearance, colorMode })}
+        />
+        <ChoiceField
+          label={overflowLabel}
+          value={appearance.overflow}
+          options={OVERFLOW_MODES}
+          optionLabel={(option: OverflowMode) => t(option)}
+          onChange={(overflow) => onChange({ ...appearance, overflow })}
+        />
+        {appearance.colorMode === "mono" ? (
+          <Field>
+            <FieldLabel>{t("monoColor")}</FieldLabel>
+            <Input
+              type="color"
+              value={appearance.monoColor}
+              onChange={(event) => onChange({ ...appearance, monoColor: event.target.value })}
+            />
+          </Field>
+        ) : null}
+        {extra}
+        <FieldSet className="gap-4 border-t pt-4">
+          <FieldLegend>{t("cardBacks")}</FieldLegend>
+          <p className="text-xs text-muted-foreground">{t("backsPreviewHint")}</p>
+          <SwitchRow
+            label={t("printBacks")}
+            checked={back.enabled}
+            onCheckedChange={(enabled) => onChange({ ...appearance, back: { ...back, enabled } })}
+          />
+          <div className={cn("flex flex-col gap-4", !back.enabled && "opacity-40 **:opacity-100!")}>
+            <SwitchRow
+              label={t("backName")}
+              checked={back.showName}
+              disabled={!back.enabled}
+              onCheckedChange={(showName) =>
+                onChange({ ...appearance, back: { ...back, showName } })
+              }
+            />
+            <SwitchRow
+              label={backInfoLabel ?? t("backInfo")}
+              checked={back.showInfo}
+              disabled={!back.enabled}
+              onCheckedChange={(showInfo) =>
+                onChange({ ...appearance, back: { ...back, showInfo } })
+              }
+            />
+            <SwitchRow
+              label={backDetailLabel}
+              checked={back.showClass}
+              disabled={!back.enabled}
+              onCheckedChange={(showClass) =>
+                onChange({ ...appearance, back: { ...back, showClass } })
+              }
+            />
+            <ChoiceField
+              label={t("ornament")}
+              value={back.ornament}
+              options={ORNAMENTS}
+              disabled={!back.enabled}
+              optionLabel={(option) => t(`ornament_${option}`)}
+              onChange={(ornament) => onChange({ ...appearance, back: { ...back, ornament } })}
+            />
+            {back.ornament === "custom" ? (
+              <Field>
+                <FieldLabel>{t("customOrnament")}</FieldLabel>
+                <Input
+                  value={back.customOrnament}
+                  disabled={!back.enabled}
+                  onChange={(event) =>
+                    onChange({
+                      ...appearance,
+                      back: { ...back, customOrnament: event.target.value },
+                    })
+                  }
+                />
+              </Field>
+            ) : null}
+            <ChoiceField
+              label={t("backFont")}
+              value={back.font}
+              options={BACK_FONTS}
+              disabled={!back.enabled}
+              optionLabel={(option) => option}
+              onChange={(font) => onChange({ ...appearance, back: { ...back, font } })}
+            />
+            <SwitchRow
+              label={t("bold")}
+              checked={back.bold}
+              disabled={!back.enabled}
+              onCheckedChange={(bold) => onChange({ ...appearance, back: { ...back, bold } })}
+            />
+            <SwitchRow
+              label={t("italic")}
+              checked={back.italic}
+              disabled={!back.enabled}
+              onCheckedChange={(italic) => onChange({ ...appearance, back: { ...back, italic } })}
+            />
+            <Field>
+              <FieldLabel>{t("ornamentSize")}</FieldLabel>
+              <Slider
+                min={12}
+                max={64}
+                disabled={!back.enabled}
+                value={[back.ornamentSize]}
+                onValueChange={(value) => {
+                  const next = Array.isArray(value) ? value[0] : value;
+                  if (next === undefined) return;
+                  onChange({ ...appearance, back: { ...back, ornamentSize: next } });
+                }}
+              />
+            </Field>
+            <ChoiceField
+              label={t("flipEdge")}
+              value={back.flip}
+              options={["long", "short"] as const}
+              disabled={!back.enabled}
+              optionLabel={(option) => t(`flip_${option}`)}
+              onChange={(flip) => onChange({ ...appearance, back: { ...back, flip } })}
+            />
+          </div>
+        </FieldSet>
+      </FieldGroup>
+    </div>
+  );
+}
