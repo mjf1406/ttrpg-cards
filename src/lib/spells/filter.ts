@@ -19,8 +19,8 @@ export function defaultFilters(): SpellFilters {
     subclass: "",
     levels: [...ALL_SPELL_LEVELS],
     school: "",
-    edition: "",
-    source: "",
+    edition: "2024",
+    source: "SRD",
   };
 }
 

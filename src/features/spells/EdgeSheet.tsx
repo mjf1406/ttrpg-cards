@@ -4,70 +4,85 @@ import { ChevronLeftIcon, ChevronRightIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "cn";
 
-type EdgeSheetProps = {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  side: "left" | "right";
+export type EdgePanel = {
+  id: string;
   label: string;
-  closeLabel: string;
   children: ReactNode;
+  tabClassName?: string;
+};
+
+type EdgeSheetProps = {
+  openId: string | null;
+  onOpenId: (id: string | null) => void;
+  side: "left" | "right";
+  closeLabel: string;
+  panels: EdgePanel[];
   className?: string;
 };
 
 export function EdgeSheet({
-  open,
-  onOpenChange,
+  openId,
+  onOpenId,
   side,
-  label,
   closeLabel,
-  children,
+  panels,
   className,
 }: EdgeSheetProps) {
   const titleId = useId();
   const panelId = useId();
+  const open = openId !== null;
+  const active = panels.find((panel) => panel.id === openId) ?? panels[0];
 
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) onOpenChange(false);
+      if (event.key === "Escape" && !event.defaultPrevented) onOpenId(null);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, onOpenChange]);
+  }, [open, onOpenId]);
 
-  const closed =
-    side === "right" ? (
-      <ChevronLeftIcon aria-hidden="true" />
-    ) : (
-      <ChevronRightIcon aria-hidden="true" />
-    );
-  const opened =
-    side === "right" ? (
-      <ChevronRightIcon aria-hidden="true" />
-    ) : (
-      <ChevronLeftIcon aria-hidden="true" />
-    );
-
-  const tab = (
-    <button
-      type="button"
-      aria-expanded={open}
-      aria-controls={panelId}
-      onClick={() => onOpenChange(!open)}
-      className={cn(
-        "pointer-events-auto flex w-[2.25rem] shrink-0 flex-col items-center justify-center gap-2 self-start border bg-primary px-1 py-3 text-primary-foreground shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-        side === "right" ? "mt-3 rounded-l-md border-r-0" : "mt-3 rounded-r-md border-l-0",
-      )}
-    >
-      {open ? opened : closed}
-      <span
-        className="text-xs font-medium tracking-wide"
-        style={{ writingMode: side === "right" ? "vertical-rl" : "vertical-lr" }}
-      >
-        {label}
-      </span>
-    </button>
+  const tabs = (
+    <div className="flex w-[2.25rem] shrink-0 flex-col gap-2 self-start pt-3">
+      {panels.map((panel) => {
+        const selected = openId === panel.id;
+        return (
+          <button
+            key={panel.id}
+            type="button"
+            aria-expanded={selected}
+            aria-controls={panelId}
+            onClick={() => onOpenId(selected ? null : panel.id)}
+            className={cn(
+              "pointer-events-auto flex w-full shrink-0 flex-col items-center justify-center gap-2 border bg-primary px-1 py-3 text-primary-foreground shadow-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              side === "right" ? "rounded-l-md border-r-0" : "rounded-r-md border-l-0",
+              panel.tabClassName,
+            )}
+          >
+            {side === "right" ? (
+              selected ? (
+                <ChevronRightIcon aria-hidden="true" />
+              ) : (
+                <ChevronLeftIcon aria-hidden="true" />
+              )
+            ) : selected ? (
+              <ChevronLeftIcon aria-hidden="true" />
+            ) : (
+              <ChevronRightIcon aria-hidden="true" />
+            )}
+            <span
+              className="text-xs font-medium tracking-wide whitespace-nowrap"
+              style={{ writingMode: side === "right" ? "vertical-rl" : "vertical-lr" }}
+            >
+              {panel.label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
+
+  if (!active) return null;
 
   return (
     <>
@@ -77,7 +92,7 @@ export function EdgeSheet({
           tabIndex={-1}
           aria-label={closeLabel}
           className={cn("no-print absolute inset-0 z-30 bg-black/10", className)}
-          onClick={() => onOpenChange(false)}
+          onClick={() => onOpenId(null)}
         />
       ) : null}
       <div
@@ -92,7 +107,7 @@ export function EdgeSheet({
           className,
         )}
       >
-        {side === "right" ? tab : null}
+        {side === "right" ? tabs : null}
         <div
           id={panelId}
           role="dialog"
@@ -106,21 +121,21 @@ export function EdgeSheet({
         >
           <div className="flex shrink-0 items-center justify-between gap-2 border-b px-4 py-3">
             <h2 id={titleId} className="font-heading text-sm font-medium text-foreground">
-              {label}
+              {active.label}
             </h2>
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
               aria-label={closeLabel}
-              onClick={() => onOpenChange(false)}
+              onClick={() => onOpenId(null)}
             >
               <XIcon />
             </Button>
           </div>
-          <div className="min-h-0 flex-1 overflow-hidden">{children}</div>
+          <div className="min-h-0 flex-1 overflow-hidden">{active.children}</div>
         </div>
-        {side === "left" ? tab : null}
+        {side === "left" ? tabs : null}
       </div>
     </>
   );

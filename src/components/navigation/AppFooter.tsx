@@ -122,7 +122,7 @@ function SidebarFooter({ className }: { className?: string }) {
   ];
 
   return (
-    <footer className={cn("shrink-0 border-t bg-background px-3 py-2", className)}>
+    <footer className={cn("no-print shrink-0 border-t bg-background px-3 py-2", className)}>
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-2">
           <a
@@ -178,7 +178,7 @@ export function AppFooter({ className, variant = "page" }: AppFooterProps) {
   }
 
   return (
-    <footer className={cn("mt-64 shrink-0 border-t bg-background", className)}>
+    <footer className={cn("no-print mt-64 shrink-0 border-t bg-background", className)}>
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-10 sm:px-8">
         <FooterBrand />
         <Separator />

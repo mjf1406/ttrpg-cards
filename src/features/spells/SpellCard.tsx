@@ -81,7 +81,6 @@ export function SpellCard({
         : (CARD_FONT_STACK[appearance.font] ?? CARD_FONT_STACK.serif),
     fontWeight: face === "back" && appearance.back.bold ? 700 : undefined,
     fontStyle: face === "back" && appearance.back.italic ? "italic" : undefined,
-    background: appearance.colorMode === "bw" && face === "front" ? "#ffffff" : undefined,
     color: appearance.colorMode === "bw" && face === "front" ? "#111111" : undefined,
   } as CSSProperties;
 
@@ -103,58 +102,51 @@ export function SpellCard({
     );
   }
 
-  const tags = [spell.concentration ? t("concShort") : "", spell.ritual ? t("ritual") : ""].filter(
-    Boolean,
-  );
   const schoolName = schoolLabel(spell.school, t);
   const schoolText = layout.showLevel ? schoolName : `${levelLabel(spell.level, t)} ${schoolName}`;
+  const schoolOnBody = layout.showSchool || spell.ritual;
+  const hasMarks = spell.concentration || spell.ritual;
+  const cardClass = appearance.colorMode === "bw" ? "spell-card spell-card-bw" : "spell-card";
+  const headerClass = [
+    "spell-card-header",
+    parts > 1 ? "has-part" : "",
+    hasMarks ? "has-marks" : "",
+    spell.ritual ? "has-ritual" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
-    <article className="spell-card" style={style}>
-      <header className="spell-card-header">
+    <article className={cardClass} style={style}>
+      <header className={headerClass}>
         <div className="spell-card-title-row">
           {layout.showName ? (
             <h3 className="spell-card-name">{spell.name}</h3>
           ) : (
             <span className="spell-card-name" />
           )}
-          <span className="spell-level-group">
-            {layout.showLevel ? <span className="spell-level">{spell.level}</span> : null}
-            {parts > 1 ? (
-              <span className="spell-part">
-                {part}/{parts}
-              </span>
-            ) : null}
-          </span>
         </div>
-        {layout.showSchool || tags.length > 0 ? (
-          <div className="spell-school-line">
-            {layout.showSchool ? (
-              <span className="spell-school-name">
-                {schoolText}
-                {layout.tagPosition === "inline" ? ` · ${tags.join(" · ")}` : ""}
-              </span>
-            ) : (
-              <span />
-            )}
-            {layout.tagPosition === "right"
-              ? tags.map((tag) => (
-                  <span key={tag} className="spell-tag">
-                    {tag}
-                  </span>
-                ))
-              : null}
-          </div>
+        <div className={schoolOnBody ? "spell-school-line is-on-body" : "spell-school-line"}>
+          {layout.showSchool ? <span className="spell-school-name">{schoolText}</span> : null}
+        </div>
+        {parts > 1 ? (
+          <span className="spell-part">
+            {part}/{parts}
+          </span>
         ) : null}
-        {layout.tagPosition === "own" && tags.length > 0 ? (
-          <div className="flex gap-1">
-            {tags.map((tag) => (
-              <span key={tag} className="spell-tag">
-                {tag}
-              </span>
-            ))}
-          </div>
+        {spell.concentration ? (
+          <span className="spell-mark spell-mark-conc" title={t("concentration")}>
+            {t("concMark")}
+          </span>
         ) : null}
+        {spell.ritual ? (
+          <span className="spell-mark-ritual">
+            <span className="spell-mark" title={t("ritual")}>
+              {t("ritualMark")}
+            </span>
+          </span>
+        ) : null}
+        {layout.showLevel ? <span className="spell-level">{spell.level}</span> : null}
       </header>
       <div className="spell-card-body">
         {part > 1 ? <p className="spell-continued">{t("continued")}</p> : null}
@@ -180,7 +172,9 @@ export function SpellCard({
         ) : null}
         {layout.showDescription ? (
           <div
-            className={appearance.overflow === "truncate" ? "spell-copy truncate" : "spell-copy"}
+            className={
+              appearance.overflow === "truncate" ? "spell-copy spell-copy-clip" : "spell-copy"
+            }
             dangerouslySetInnerHTML={{ __html: bodyHtml }}
           />
         ) : null}

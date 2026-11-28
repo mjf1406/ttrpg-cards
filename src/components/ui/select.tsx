@@ -5,13 +5,101 @@ import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "cn";
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react";
 
-const Select = SelectPrimitive.Root;
+type SelectWidthContextValue = {
+  width: number | null;
+  setWidth: (width: number) => void;
+};
+
+const SelectWidthContext = React.createContext<SelectWidthContextValue | null>(null);
+
+function hasExplicitWidth(className: string | undefined): boolean {
+  if (!className) return false;
+  return /(?:^|\s)(?:[\w:/.-]*:)?!?w-(?!fit\b)/.test(className);
+}
+
+function collectSelectItemContents(node: React.ReactNode): React.ReactNode[] {
+  const contents: React.ReactNode[] = [];
+  const walk = (current: React.ReactNode) => {
+    React.Children.forEach(current, (child) => {
+      if (!React.isValidElement(child)) return;
+      if (child.type === SelectItem) {
+        contents.push((child.props as { children?: React.ReactNode }).children);
+        return;
+      }
+      const nested = (child.props as { children?: React.ReactNode }).children;
+      if (nested != null) walk(nested);
+    });
+  };
+  walk(node);
+  return contents;
+}
+
+function Select<Value, Multiple extends boolean | undefined = false>(
+  props: SelectPrimitive.Root.Props<Value, Multiple>,
+) {
+  const [width, setWidthState] = React.useState<number | null>(null);
+  const setWidth = React.useCallback((next: number) => {
+    setWidthState((current) => (current === next ? current : next));
+  }, []);
+  const contextValue = React.useMemo(() => ({ width, setWidth }), [width, setWidth]);
+
+  return (
+    <SelectWidthContext.Provider value={contextValue}>
+      <SelectPrimitive.Root {...props} />
+    </SelectWidthContext.Provider>
+  );
+}
+
+function SelectOptionSizer({ children }: { children: React.ReactNode }) {
+  const context = React.useContext(SelectWidthContext);
+  const sizerRef = React.useRef<HTMLDivElement>(null);
+  const contents = collectSelectItemContents(children);
+
+  React.useLayoutEffect(() => {
+    const node = sizerRef.current;
+    if (!node || !context) return;
+
+    const measure = () => {
+      const next = Math.ceil(node.getBoundingClientRect().width);
+      if (next > 0) context.setWidth(next);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    let cancelled = false;
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) measure();
+    });
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+    };
+  }, [context, contents]);
+
+  if (!context || contents.length === 0) return null;
+
+  return (
+    <div className="relative h-0 w-0 overflow-hidden" aria-hidden>
+      <div ref={sizerRef} className="absolute top-0 left-0 w-max border border-transparent">
+        {contents.map((content, index) => (
+          <div
+            key={index}
+            className="flex w-max items-center gap-2 py-1 pl-2 pr-7 text-xs/relaxed whitespace-nowrap"
+          >
+            {content}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (
     <SelectPrimitive.Group
       data-slot="select-group"
-      className={cn("scroll-my-1 p-1", className)}
+      className={cn("scroll-my-1 py-1", className)}
       {...props}
     />
   );
@@ -31,14 +119,33 @@ function SelectTrigger({
   className,
   size = "default",
   children,
+  style,
   ...props
 }: SelectPrimitive.Trigger.Props & {
   size?: "sm" | "default";
 }) {
+  const optionWidth = React.useContext(SelectWidthContext)?.width ?? null;
+  const styleObject = typeof style === "function" ? undefined : style;
+  const lockWidth =
+    optionWidth != null &&
+    typeof className !== "function" &&
+    typeof style !== "function" &&
+    !hasExplicitWidth(typeof className === "string" ? className : undefined) &&
+    styleObject?.width == null &&
+    styleObject?.minWidth == null;
+
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
+      style={
+        typeof style === "function"
+          ? style
+          : {
+              ...(lockWidth ? { minWidth: optionWidth } : null),
+              ...styleObject,
+            }
+      }
       className={cn(
         "flex w-fit items-center justify-between gap-1.5 rounded-md border border-input bg-input/20 px-2 py-1.5 text-xs/relaxed whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-7 data-[size=sm]:h-6 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className,
@@ -61,37 +168,50 @@ function SelectContent({
   align = "center",
   alignOffset = 0,
   alignItemWithTrigger = true,
+  style,
   ...props
 }: SelectPrimitive.Popup.Props &
   Pick<
     SelectPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
   >) {
+  const optionWidth = React.useContext(SelectWidthContext)?.width ?? null;
+
   return (
-    <SelectPrimitive.Portal>
-      <SelectPrimitive.Positioner
-        side={side}
-        sideOffset={sideOffset}
-        align={align}
-        alignOffset={alignOffset}
-        alignItemWithTrigger={alignItemWithTrigger}
-        className="isolate z-50"
-      >
-        <SelectPrimitive.Popup
-          data-slot="select-content"
-          data-align-trigger={alignItemWithTrigger}
-          className={cn(
-            "relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-            className,
-          )}
-          {...props}
+    <>
+      <SelectOptionSizer>{children}</SelectOptionSizer>
+      <SelectPrimitive.Portal>
+        <SelectPrimitive.Positioner
+          side={side}
+          sideOffset={sideOffset}
+          align={align}
+          alignOffset={alignOffset}
+          alignItemWithTrigger={alignItemWithTrigger}
+          className="isolate z-50"
         >
-          <SelectScrollUpButton />
-          <SelectPrimitive.List>{children}</SelectPrimitive.List>
-          <SelectScrollDownButton />
-        </SelectPrimitive.Popup>
-      </SelectPrimitive.Positioner>
-    </SelectPrimitive.Portal>
+          <SelectPrimitive.Popup
+            data-slot="select-content"
+            data-align-trigger={alignItemWithTrigger}
+            style={{
+              minWidth:
+                optionWidth != null
+                  ? `max(${optionWidth}px, var(--anchor-width))`
+                  : "var(--anchor-width)",
+              ...style,
+            }}
+            className={cn(
+              "relative isolate z-50 max-h-(--available-height) w-max max-w-(--available-width) origin-(--transform-origin) overflow-x-hidden overflow-y-auto rounded-lg bg-popover text-popover-foreground shadow-md ring-1 ring-foreground/10 duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=inline-end]:slide-in-from-left-2 data-[side=inline-start]:slide-in-from-right-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+              className,
+            )}
+            {...props}
+          >
+            <SelectScrollUpButton />
+            <SelectPrimitive.List>{children}</SelectPrimitive.List>
+            <SelectScrollDownButton />
+          </SelectPrimitive.Popup>
+        </SelectPrimitive.Positioner>
+      </SelectPrimitive.Portal>
+    </>
   );
 }
 
@@ -110,7 +230,7 @@ function SelectItem({ className, children, ...props }: SelectPrimitive.Item.Prop
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        "relative flex min-h-7 w-full cursor-default items-center gap-2 rounded-md px-2 py-1 text-xs/relaxed outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        "relative flex min-h-7 w-full cursor-default items-center gap-2 rounded-md py-1 pl-2 pr-7 text-xs/relaxed outline-hidden select-none focus:bg-accent focus:text-accent-foreground not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className,
       )}
       {...props}

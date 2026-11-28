@@ -28,7 +28,7 @@ export function SpellFaces({ spell, appearance, children }: SpellFacesProps) {
     if (!probe) return;
     let cancelled = false;
     const measure = () => {
-      if (cancelled) return;
+      if (cancelled || probe.clientHeight < 1) return;
       const next = sliceSpell(
         spell,
         (html) => {
@@ -51,7 +51,7 @@ export function SpellFaces({ spell, appearance, children }: SpellFacesProps) {
       <div
         ref={probeRef}
         aria-hidden
-        className="spell-copy pointer-events-none absolute -left-[10000px] overflow-hidden"
+        className="spell-copy spell-measure pointer-events-none absolute -left-[10000px] overflow-hidden"
         style={{
           width: `calc(${size.widthIn}in - 0.16in)`,
           height: `calc(${size.heightIn}in - 1.2in)`,

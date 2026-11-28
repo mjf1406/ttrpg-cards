@@ -3,8 +3,8 @@ import { Trans } from "react-i18next";
 
 import { cn } from "@/lib/utils";
 
-/** SRD 5.1, the source of the bundled 2014 spell text. */
-export const SRD_DOCUMENT_URL = "https://media.wizards.com/2016/downloads/DND/SRD-OGL_V5.1.pdf";
+/** D&D Beyond Systems Reference Document. */
+export const SRD_DOCUMENT_URL = "https://www.dndbeyond.com/srd";
 
 /** Creative Commons Attribution 4.0, the license named in the spell notice. */
 export const CC_BY_4_URL = "https://creativecommons.org/licenses/by/4.0/";

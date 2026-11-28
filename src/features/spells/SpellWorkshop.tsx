@@ -2,15 +2,25 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "@convex-dev/auth/react";
 import { PrinterIcon, SaveIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 
 import { AppFooter } from "@/components/navigation/AppFooter";
 import { Button } from "@/components/ui/button";
-import { AppearanceSheet } from "@/features/spells/AppearanceSheet";
+import { AppearanceFields, CardSizeOption } from "@/features/spells/AppearanceSheet";
 import { EdgeSheet } from "@/features/spells/EdgeSheet";
-import { CustomSpellDialog } from "@/features/spells/CustomSpellDialog";
+import { CustomSpellCredenza } from "@/features/spells/CustomSpellCredenza";
 import { SpellAttribution } from "@/features/spells/SpellAttribution";
 import { SpellCard } from "@/features/spells/SpellCard";
 import { levelLabel, schoolLabel } from "@/features/spells/spellLabels";
@@ -27,6 +37,8 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -48,16 +60,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast-manager";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useEntitlement } from "@/hooks/billing/useEntitlement";
+import { LANGUAGE_OPTIONS } from "@/lib/languages";
 import { useSaveDeck } from "@/hooks/spells/useDecks";
 import { useSpellFilter } from "@/hooks/spells/useSpellFilter";
 import { bundledSpells, spellMap } from "@/lib/spells/catalog";
-import { CARD_SIZES, type CardAppearance } from "@/lib/spells/appearance";
+import {
+  CARD_FONTS,
+  CARD_FONT_STACK,
+  CARD_SIZE_IDS,
+  CARD_SIZES,
+  COLOR_MODES,
+  FONT_SIZE_IDS,
+  OVERFLOW_MODES,
+  resetLayoutSizes,
+  type CardAppearance,
+} from "@/lib/spells/appearance";
 import {
   ALL_SPELL_LEVELS,
   defaultFilters,
@@ -71,9 +93,22 @@ import {
   readWorkshop,
   writeWorkshop,
   type StoredList,
+  type StoredPreset,
   type WorkshopSnapshot,
 } from "@/lib/spells/localStore";
-import { cardsPerPage, mirrorPage, paginate } from "@/lib/spells/pages";
+import {
+  fillPage,
+  fitGrid,
+  mirrorPage,
+  paginate,
+  paperBox,
+  isPaperId,
+  readPrintPaper,
+  writePrintPaper,
+  PAPER_IDS,
+  type PaperId,
+} from "@/lib/spells/pages";
+import type { SpellSlice } from "@/lib/spells/sliceSpell";
 import {
   applyAppearanceParams,
   decodeShareNames,
@@ -81,6 +116,7 @@ import {
   sharePath,
   spellsToExport,
 } from "@/lib/spells/share";
+import { DECK_SORTS, sortDeckKeys, type DeckSort } from "@/lib/spells/sortDeck";
 import { SPELL_CLASSES, SPELL_SCHOOLS, spellKey, type Spell } from "@/lib/spells/types";
 import { isAccountSignInEnabled } from "@/lib/auth/accountSignIn";
 import { isSelfHosted } from "@/lib/selfHosted";
@@ -105,7 +141,7 @@ function upsertSpell(spells: Spell[], spell: Spell): Spell[] {
 }
 
 export function SpellWorkshop({ search }: SpellWorkshopProps) {
-  const { t } = useTranslation("spells");
+  const { t, i18n } = useTranslation("spells");
   const navigate = useNavigate();
   const { isAuthenticated } = useConvexAuth();
   const { entitlement } = useEntitlement();
@@ -115,9 +151,15 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
 
   const [snapshot, setSnapshot] = useState<WorkshopSnapshot>(() => readWorkshop());
   const [filters, setFilters] = useState<SpellFilters>(() => defaultFilters());
+  const [deckSort, setDeckSort] = useState<DeckSort | null>(null);
+  const [browseSort, setBrowseSort] = useState<DeckSort | null>(null);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [previewFace, setPreviewFace] = useState<"front" | "back">("front");
+  const [printPaper, setPrintPaper] = useState(readPrintPaper);
+  const [presetOpen, setPresetOpen] = useState(false);
+  const [presetName, setPresetName] = useState("");
+  const [presetInvalid, setPresetInvalid] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [saveOpen, setSaveOpen] = useState(false);
   const [loadOpen, setLoadOpen] = useState(false);
@@ -135,6 +177,19 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
   useEffect(() => {
     writeWorkshop(snapshot);
   }, [snapshot]);
+
+  useEffect(() => {
+    writePrintPaper(printPaper);
+  }, [printPaper]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 64rem)");
+    const onChange = () => {
+      if (media.matches) setDeckSheet(false);
+    };
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     const font = snapshot.appearance.back.font;
@@ -179,6 +234,22 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
   }, [search, t]);
 
   const shown = useSpellFilter(catalog, filters);
+  const sortLocale =
+    LANGUAGE_OPTIONS.find((option) => option.value === i18n.language)?.htmlLang ?? i18n.language;
+  const sortedShown = useMemo(() => {
+    if (!browseSort) return shown;
+    const spellsByKey = new Map(shown.map((spell) => [spellKey(spell), spell]));
+    return sortDeckKeys(
+      shown.map((spell) => spellKey(spell)),
+      spellsByKey,
+      browseSort,
+      (school) => schoolLabel(school, t),
+      sortLocale,
+    ).flatMap((key) => {
+      const spell = spellsByKey.get(key);
+      return spell ? [spell] : [];
+    });
+  }, [browseSort, shown, sortLocale, t]);
   const subclasses = useMemo(
     () => subclassOptions(catalog, filters.className),
     [catalog, filters.className],
@@ -211,6 +282,11 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
   };
 
   const printBacks = snapshot.appearance.back.enabled;
+  const printGrid = fitGrid(
+    CARD_SIZES[snapshot.appearance.size],
+    paperBox(printPaper.paperId, printPaper.orientation),
+  );
+  const paperOptions = PAPER_IDS.map((id) => ({ value: id, label: t(`paper_${id}`) }));
 
   const addKeys = (keys: string[]) => {
     setSnapshot((current) => {
@@ -231,8 +307,29 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
     document.getElementById(`deck-card-${index}`)?.scrollIntoView({ block: "nearest" });
   };
 
+  useEffect(() => {
+    if (!deckSort) return;
+    setSnapshot((current) => {
+      const next = sortDeckKeys(
+        current.keys,
+        byKey,
+        deckSort,
+        (school) => schoolLabel(school, t),
+        sortLocale,
+      );
+      if (
+        next.length === current.keys.length &&
+        next.every((key, index) => key === current.keys[index])
+      ) {
+        return current;
+      }
+      return { ...current, keys: next };
+    });
+  }, [byKey, deckSort, snapshot.keys, sortLocale, t]);
+
   const reorderDeck = (from: number, to: number) => {
     if (!Number.isInteger(from) || from === to) return;
+    setDeckSort(null);
     setSnapshot((current) => {
       const keys = [...current.keys];
       const [moved] = keys.splice(from, 1);
@@ -267,6 +364,33 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
     setListName("");
     setNameInvalid(false);
     setSaveOpen(false);
+  };
+
+  const savePreset = () => {
+    const name = presetName.trim();
+    if (!name) {
+      setPresetInvalid(true);
+      return;
+    }
+    const entry: StoredPreset = {
+      name,
+      appearance: structuredClone(snapshot.appearance),
+      print: { ...printPaper },
+    };
+    const existing = snapshot.presets.findIndex((item) => item.name === name);
+    const presets =
+      existing >= 0
+        ? snapshot.presets.map((item, index) => (index === existing ? entry : item))
+        : [...snapshot.presets, entry];
+    update({ presets });
+    setPresetName("");
+    setPresetInvalid(false);
+  };
+
+  const applyPreset = (preset: StoredPreset) => {
+    setAppearance(structuredClone(preset.appearance));
+    setPrintPaper({ ...preset.print });
+    setPresetOpen(false);
   };
 
   const loadLocalList = (list: StoredList) => {
@@ -414,8 +538,9 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
           </InputGroupAddon>
         ) : null}
       </InputGroup>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-end gap-2">
         <FilterSelect
+          showLabel
           label={t("filterClass")}
           value={filters.className || "all"}
           onChange={(className) =>
@@ -431,17 +556,10 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
           ]}
         />
         <FilterSelect
-          label={t("filterSchool")}
-          value={filters.school || "all"}
-          onChange={(school) => setFilters({ ...filters, school: school === "all" ? "" : school })}
-          options={[
-            { value: "all", label: t("allSchools") },
-            ...SPELL_SCHOOLS.map((name) => ({ value: name, label: t(`school_${name}`) })),
-          ]}
-        />
-        <FilterSelect
+          showLabel
+          disabled={!filters.className}
           label={t("subclass")}
-          value={filters.subclass || "all"}
+          value={filters.className ? filters.subclass || "all" : "all"}
           onChange={(subclass) =>
             setFilters({ ...filters, subclass: subclass === "all" ? "" : subclass })
           }
@@ -451,6 +569,17 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
           ]}
         />
         <FilterSelect
+          showLabel
+          label={t("filterSchool")}
+          value={filters.school || "all"}
+          onChange={(school) => setFilters({ ...filters, school: school === "all" ? "" : school })}
+          options={[
+            { value: "all", label: t("allSchools") },
+            ...SPELL_SCHOOLS.map((name) => ({ value: name, label: t(`school_${name}`) })),
+          ]}
+        />
+        <FilterSelect
+          showLabel
           label={t("edition")}
           value={filters.edition || "all"}
           onChange={(edition) =>
@@ -467,6 +596,7 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
           ]}
         />
         <FilterSelect
+          showLabel
           label={t("source")}
           value={filters.source || "all"}
           onChange={(source) => setFilters({ ...filters, source: source === "all" ? "" : source })}
@@ -512,24 +642,26 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
           ))}
         </ToggleGroup>
       </div>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          {t("resultsCount", { count: shown.length })}
+          {t("resultsCount", { count: sortedShown.length })}
         </p>
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          onClick={() => addKeys(shown.map((spell) => spellKey(spell)))}
-        >
-          {t("addShown")}
-        </Button>
+        <div className="flex items-center gap-2">
+          <SortDeckMenu value={browseSort} onSort={setBrowseSort} />
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => addKeys(sortedShown.map((spell) => spellKey(spell)))}
+          >
+            {t("addShown")}
+          </Button>
+        </div>
       </div>
       <SpellResultList
-        spells={shown}
+        spells={sortedShown}
         onPick={(key) => {
           addKeys([key]);
-          setBrowserSheet(false);
         }}
       />
     </div>
@@ -537,72 +669,141 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden print:h-auto print:overflow-visible">
-      <div className="no-print flex flex-wrap items-center gap-2 border-b px-3 py-2">
-        <Button type="button" onClick={() => window.print()} disabled={deckSpells.length === 0}>
-          <PrinterIcon data-icon="inline-start" />
-          {t("print")}
-        </Button>
-        <Button type="button" variant="secondary" onClick={() => setSaveOpen(true)}>
+      <div className="no-print flex flex-wrap items-stretch gap-2 border-b px-3 py-2">
+        <div className="flex self-stretch">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button type="button" variant="outline" className="h-auto self-stretch" />}
+            >
+              {t("libraryMenu")}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => setLoadOpen(true)}>
+                  {t("loadBrowser")}
+                </DropdownMenuItem>
+                {showSaveAccount ? (
+                  <DropdownMenuItem onClick={() => setAccountOpen(true)}>
+                    {t("saveAccount")}
+                  </DropdownMenuItem>
+                ) : null}
+                <DropdownMenuItem onClick={() => void navigate({ to: "/library" })}>
+                  {t("openLibrary")}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => void onShare()}>{t("shareLink")}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void onCopyText()}>
+                  {t("copyText")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setPasteOpen(true)}>
+                  {t("pasteList")}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    const blob = new Blob([spellsToExport(deckSpells)], {
+                      type: "application/json",
+                    });
+                    const url = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = url;
+                    link.download = "spells.json";
+                    link.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                >
+                  {t("exportJson")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => importRef.current?.click()}>
+                  {t("importJson")}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => fileRef.current?.click()}>
+                  {t("loadSpellFile")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => update({ catalog: null })}>
+                  {t("revertSrd")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setCustomOpen(true)}>
+                  {t("customSpells")}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        <FilterSelect
+          showLabel
+          label={t("cardSize")}
+          value={snapshot.appearance.size}
+          contentClassName="w-max min-w-36"
+          onChange={(next) => {
+            if (!isListed(next, CARD_SIZE_IDS)) return;
+            setAppearance({ ...snapshot.appearance, size: next });
+          }}
+          options={CARD_SIZE_IDS.map((id) => ({
+            value: id,
+            label: t(`size_${id}`),
+            content: <CardSizeOption id={id} align="start" />,
+          }))}
+        />
+        <FilterSelect
+          showLabel
+          label={t("cardFont")}
+          value={snapshot.appearance.font}
+          triggerStyle={{ fontFamily: CARD_FONT_STACK[snapshot.appearance.font] }}
+          onChange={(next) => {
+            if (!isListed(next, CARD_FONTS)) return;
+            setAppearance({ ...snapshot.appearance, font: next });
+          }}
+          options={CARD_FONTS.map((id) => ({
+            value: id,
+            label: t(`font_${id}`),
+            content: <span style={{ fontFamily: CARD_FONT_STACK[id] }}>{t(`font_${id}`)}</span>,
+          }))}
+        />
+        <FilterSelect
+          showLabel
+          label={t("fontSize")}
+          value={snapshot.appearance.fontSize}
+          onChange={(next) => {
+            if (!isListed(next, FONT_SIZE_IDS)) return;
+            setAppearance(resetLayoutSizes({ ...snapshot.appearance, fontSize: next }));
+          }}
+          options={FONT_SIZE_IDS.map((id) => ({ value: id, label: t(`font_${id}`) }))}
+        />
+        <FilterSelect
+          showLabel
+          label={t("colors")}
+          value={snapshot.appearance.colorMode}
+          onChange={(next) => {
+            if (!isListed(next, COLOR_MODES)) return;
+            setAppearance({ ...snapshot.appearance, colorMode: next });
+          }}
+          options={COLOR_MODES.map((id) => ({ value: id, label: t(`color_${id}`) }))}
+        />
+        <FilterSelect
+          showLabel
+          label={t("longSpells")}
+          value={snapshot.appearance.overflow}
+          onChange={(next) => {
+            if (!isListed(next, OVERFLOW_MODES)) return;
+            setAppearance({ ...snapshot.appearance, overflow: next });
+          }}
+          options={OVERFLOW_MODES.map((id) => ({ value: id, label: t(id) }))}
+        />
+        <Button
+          type="button"
+          variant="secondary"
+          className="self-end"
+          onClick={() => setSaveOpen(true)}
+        >
           <SaveIcon data-icon="inline-start" />
           {t("saveBrowser")}
         </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
-            {t("libraryMenu")}
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => setLoadOpen(true)}>
-                {t("loadBrowser")}
-              </DropdownMenuItem>
-              {showSaveAccount ? (
-                <DropdownMenuItem onClick={() => setAccountOpen(true)}>
-                  {t("saveAccount")}
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem onClick={() => void navigate({ to: "/library" })}>
-                {t("openLibrary")}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => void onShare()}>{t("shareLink")}</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => void onCopyText()}>{t("copyText")}</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setPasteOpen(true)}>
-                {t("pasteList")}
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => {
-                  const blob = new Blob([spellsToExport(deckSpells)], { type: "application/json" });
-                  const url = URL.createObjectURL(blob);
-                  const link = document.createElement("a");
-                  link.href = url;
-                  link.download = "spells.json";
-                  link.click();
-                  URL.revokeObjectURL(url);
-                }}
-              >
-                {t("exportJson")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => importRef.current?.click()}>
-                {t("importJson")}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem onClick={() => fileRef.current?.click()}>
-                {t("loadSpellFile")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => update({ catalog: null })}>
-                {t("revertSrd")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setCustomOpen(true)}>
-                {t("newSpell")}
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 self-end">
           <span className="text-sm text-muted-foreground">{t("previewFace")}</span>
           <ToggleGroup
             variant="outline"
@@ -647,21 +848,101 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
             />
           </div>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="lg:hidden"
-          onClick={() => setDeckSheet(true)}
-        >
-          {t("deckTitle", { count: deckSpells.length })}
-        </Button>
-        <p className="ml-auto text-sm text-muted-foreground">{t("keptInBrowser")}</p>
+        <div className="ml-auto flex items-stretch gap-2">
+          <div className="flex flex-wrap items-end gap-2">
+            <FilterSelect
+              showLabel
+              label={t("paperSize")}
+              value={printPaper.paperId}
+              options={paperOptions}
+              onChange={(next) => {
+                if (!isPaperId(next)) return;
+                setPrintPaper((current) => ({ ...current, paperId: next }));
+              }}
+            />
+            <div className="flex flex-col justify-end gap-1">
+              <span className="text-xs leading-none text-muted-foreground">
+                {t("paperOrientation")}
+              </span>
+              <ToggleGroup
+                variant="outline"
+                size="sm"
+                spacing={0}
+                aria-label={t("paperOrientation")}
+                value={[printPaper.orientation]}
+                onValueChange={(next) => {
+                  const picked = next[next.length - 1];
+                  if (picked === "portrait" || picked === "landscape") {
+                    setPrintPaper((current) => ({ ...current, orientation: picked }));
+                  }
+                }}
+              >
+                <ToggleGroupItem value="portrait">{t("paperPortrait")}</ToggleGroupItem>
+                <ToggleGroupItem value="landscape">{t("paperLandscape")}</ToggleGroupItem>
+              </ToggleGroup>
+            </div>
+            <p
+              className={cn(
+                "self-end text-sm",
+                printGrid.fits ? "text-muted-foreground" : "text-destructive",
+              )}
+            >
+              {printGrid.fits
+                ? t("cardsPerSheet", { count: printGrid.cols * printGrid.rows })
+                : t("paperTooSmall")}
+            </p>
+            <div className="flex items-center gap-2 self-end pb-1">
+              <Label
+                htmlFor="toolbar-cut-marks"
+                className="text-sm font-normal text-muted-foreground"
+              >
+                {t("cutMarks")}
+              </Label>
+              <Switch
+                id="toolbar-cut-marks"
+                checked={printPaper.cutMarks}
+                onCheckedChange={(cutMarks) =>
+                  setPrintPaper((current) => ({ ...current, cutMarks }))
+                }
+              />
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="self-end"
+              onClick={() => setPresetOpen(true)}
+            >
+              {t("presets")}
+            </Button>
+          </div>
+          <Button
+            type="button"
+            className="h-auto self-stretch"
+            onClick={() => window.print()}
+            disabled={deckSpells.length === 0}
+          >
+            <PrinterIcon data-icon="inline-start" />
+            {t("print")}
+          </Button>
+        </div>
+        {printBacks ? (
+          <p className="basis-full text-xs text-muted-foreground">
+            {t(snapshot.appearance.back.flip === "short" ? "duplexHintShort" : "duplexHintLong")}
+          </p>
+        ) : null}
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-x-clip">
-        <div className="no-print grid h-full min-h-0 lg:grid-cols-[20rem_minmax(0,1fr)_minmax(18rem,22rem)]">
+        <div className="no-print grid h-full min-h-0 lg:grid-cols-[26rem_minmax(0,1fr)_minmax(18rem,22rem)]">
           <aside className="hidden min-h-0 flex-col border-r p-3 lg:flex">{browser()}</aside>
           <section className="flex min-h-0 flex-col gap-3 p-3 pl-12 pr-12 lg:pl-3 lg:pr-3">
+            <div className="flex justify-end">
+              <SortDeckMenu
+                disabled={deckSpells.length < 2}
+                value={deckSort}
+                onSort={setDeckSort}
+              />
+            </div>
             {deckSpells.length === 0 ? (
               <Empty>
                 <EmptyHeader>
@@ -720,52 +1001,77 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
           </aside>
         </div>
         <EdgeSheet
-          open={browserSheet}
-          onOpenChange={(next) => {
-            setBrowserSheet(next);
-            if (next) setAppearanceOpen(false);
+          openId={browserSheet ? "browse" : null}
+          onOpenId={(id) => {
+            setBrowserSheet(id !== null);
+            if (id) {
+              setAppearanceOpen(false);
+              setDeckSheet(false);
+            }
           }}
           side="left"
-          label={t("browse")}
           closeLabel={t("close")}
           className="lg:hidden"
-        >
-          <div className="h-full min-h-0 p-3">{browser()}</div>
-        </EdgeSheet>
-        <AppearanceSheet
-          open={appearanceOpen}
-          onOpenChange={(next) => {
-            setAppearanceOpen(next);
-            if (next) setBrowserSheet(false);
+          panels={[
+            {
+              id: "browse",
+              label: t("browse"),
+              children: <div className="h-full min-h-0 p-3">{browser()}</div>,
+            },
+          ]}
+        />
+        <EdgeSheet
+          openId={deckSheet ? "deck" : appearanceOpen ? "appearance" : null}
+          onOpenId={(id) => {
+            setDeckSheet(id === "deck");
+            setAppearanceOpen(id === "appearance");
+            if (id) setBrowserSheet(false);
           }}
-          appearance={snapshot.appearance}
-          onChange={setAppearance}
+          side="right"
+          closeLabel={t("close")}
+          panels={[
+            {
+              id: "appearance",
+              label: t("appearance"),
+              children: (
+                <AppearanceFields appearance={snapshot.appearance} onChange={setAppearance} />
+              ),
+            },
+            {
+              id: "deck",
+              label: t("deckTitle", { count: deckSpells.length }),
+              tabClassName: "lg:hidden",
+              children: (
+                <div className="h-full min-h-0 overflow-hidden p-3">
+                  <DeckList
+                    spells={deckSpells}
+                    focusKey={focusKey}
+                    onFocus={showSpell}
+                    onClear={() => update({ keys: [] })}
+                    onRemove={removeSpell}
+                    onReorder={reorderDeck}
+                    showHeading={false}
+                  />
+                </div>
+              ),
+            },
+          ]}
         />
       </div>
 
-      <PrintDeck spells={deckSpells} appearance={snapshot.appearance} />
+      <PrintDeck
+        spells={deckSpells}
+        appearance={snapshot.appearance}
+        paperId={printPaper.paperId}
+        orientation={printPaper.orientation}
+        cutMarks={printPaper.cutMarks}
+      />
 
-      <Sheet open={deckSheet} onOpenChange={setDeckSheet}>
-        <SheetContent side="right" className="w-full sm:max-w-md">
-          <SheetHeader>
-            <SheetTitle>{t("deckTitle", { count: deckSpells.length })}</SheetTitle>
-          </SheetHeader>
-          <div className="min-h-0 flex-1 overflow-auto p-4">
-            <DeckList
-              spells={deckSpells}
-              focusKey={focusKey}
-              onFocus={showSpell}
-              onClear={() => update({ keys: [] })}
-              onRemove={removeSpell}
-              onReorder={reorderDeck}
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      <CustomSpellDialog
+      <CustomSpellCredenza
         open={customOpen}
         onOpenChange={setCustomOpen}
+        saved={snapshot.customs}
+        deckKeys={snapshot.keys}
         onCreate={(spell) => {
           const key = spellKey(spell);
           setSnapshot((current) => ({
@@ -774,6 +1080,16 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
             keys: current.keys.includes(key) ? current.keys : [...current.keys, key],
           }));
           setFocusKey(key);
+        }}
+        onAdd={(spell) => addKeys([spellKey(spell)])}
+        onRemove={(spell) => {
+          const key = spellKey(spell);
+          setSnapshot((current) => ({
+            ...current,
+            customs: current.customs.filter((item) => spellKey(item) !== key),
+            keys: current.keys.filter((item) => item !== key),
+          }));
+          setFocusKey((current) => (current === key ? null : current));
         }}
       />
 
@@ -832,6 +1148,65 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
                   >
                     {t("deleteList")}
                   </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={presetOpen} onOpenChange={setPresetOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("presets")}</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">{t("presetHint")}</p>
+          <form
+            className="flex flex-col gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              savePreset();
+            }}
+          >
+            <Field data-invalid={presetInvalid || undefined}>
+              <FieldLabel>{t("presetName")}</FieldLabel>
+              <Input
+                value={presetName}
+                aria-invalid={presetInvalid}
+                onChange={(event) => {
+                  setPresetName(event.target.value);
+                  setPresetInvalid(false);
+                }}
+              />
+            </Field>
+            <DialogFooter>
+              <Button type="submit">{t("savePreset")}</Button>
+            </DialogFooter>
+          </form>
+          {snapshot.presets.length === 0 ? (
+            <p className="text-sm text-muted-foreground">{t("noPresets")}</p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {snapshot.presets.map((preset) => (
+                <li key={preset.name} className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-sm">{preset.name}</span>
+                  <span className="flex shrink-0 items-center gap-1">
+                    <Button type="button" size="sm" onClick={() => applyPreset(preset)}>
+                      {t("usePreset")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        update({
+                          presets: snapshot.presets.filter((item) => item.name !== preset.name),
+                        })
+                      }
+                    >
+                      {t("deleteList")}
+                    </Button>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -942,6 +1317,65 @@ function SpellLine({ spell }: { spell: Spell }) {
   );
 }
 
+const SORT_GROUPS: DeckSort[][] = [
+  ["level-asc", "level-desc"],
+  ["name-asc", "name-desc"],
+  ["school-asc", "school-desc"],
+];
+
+const SORT_LABEL = {
+  "level-asc": "sortLevelAsc",
+  "level-desc": "sortLevelDesc",
+  "name-asc": "sortNameAsc",
+  "name-desc": "sortNameDesc",
+  "school-asc": "sortSchoolAsc",
+  "school-desc": "sortSchoolDesc",
+} as const;
+
+function isDeckSort(value: string): value is DeckSort {
+  return (DECK_SORTS as readonly string[]).includes(value);
+}
+
+function SortDeckMenu({
+  disabled = false,
+  value,
+  onSort,
+}: {
+  disabled?: boolean;
+  value: DeckSort | null;
+  onSort: (mode: DeckSort) => void;
+}) {
+  const { t } = useTranslation("spells");
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button type="button" variant="outline" size="sm" disabled={disabled} />}
+      >
+        {t("sortDeck")}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup
+          value={value ?? ""}
+          onValueChange={(next) => {
+            if (isDeckSort(next)) onSort(next);
+          }}
+        >
+          {SORT_GROUPS.map((group, index) => (
+            <Fragment key={group[0]}>
+              {index > 0 ? <DropdownMenuSeparator /> : null}
+              {group.map((mode) => (
+                <DropdownMenuRadioItem key={mode} value={mode} closeOnClick>
+                  {t(SORT_LABEL[mode])}
+                </DropdownMenuRadioItem>
+              ))}
+            </Fragment>
+          ))}
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function DeckList({
   spells,
   focusKey,
@@ -949,6 +1383,7 @@ function DeckList({
   onClear,
   onRemove,
   onReorder,
+  showHeading = true,
 }: {
   spells: Spell[];
   focusKey: string | null;
@@ -956,12 +1391,17 @@ function DeckList({
   onClear: () => void;
   onRemove: (key: string) => void;
   onReorder: (from: number, to: number) => void;
+  showHeading?: boolean;
 }) {
   const { t } = useTranslation("spells");
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-medium">{t("deckTitle", { count: spells.length })}</h2>
+      <div
+        className={cn("flex items-center gap-2", showHeading ? "justify-between" : "justify-end")}
+      >
+        {showHeading ? (
+          <h2 className="text-sm font-medium">{t("deckTitle", { count: spells.length })}</h2>
+        ) : null}
         <Button
           type="button"
           variant="ghost"
@@ -1018,28 +1458,61 @@ function FilterSelect({
   value,
   options,
   onChange,
+  contentClassName,
+  triggerStyle,
+  showLabel = false,
+  disabled = false,
 }: {
   label: string;
   value: string;
-  options: Array<{ value: string; label: string }>;
+  options: Array<{ value: string; label: string; content?: ReactNode }>;
   onChange: (value: string) => void;
+  contentClassName?: string;
+  triggerStyle?: CSSProperties;
+  showLabel?: boolean;
+  disabled?: boolean;
 }) {
-  return (
-    <Select items={options} value={value} onValueChange={(next) => onChange(next ?? "all")}>
-      <SelectTrigger size="sm" aria-label={label}>
-        <SelectValue />
+  const selected = options.find((option) => option.value === value);
+  const select = (
+    <Select
+      disabled={disabled}
+      items={options.map((option) => ({ value: option.value, label: option.label }))}
+      value={value}
+      onValueChange={(next) => {
+        if (next) onChange(next);
+      }}
+    >
+      <SelectTrigger size="sm" aria-label={label} disabled={disabled} style={triggerStyle}>
+        <SelectValue>{() => selected?.label ?? ""}</SelectValue>
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className={contentClassName}>
         <SelectGroup>
           {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
+            <SelectItem
+              key={option.value}
+              value={option.value}
+              className={option.content ? "h-auto py-1.5 pr-7" : undefined}
+            >
+              {option.content ?? option.label}
             </SelectItem>
           ))}
         </SelectGroup>
       </SelectContent>
     </Select>
   );
+  if (!showLabel) return select;
+  return (
+    <div className="flex flex-col justify-end gap-1">
+      <span className={cn("text-xs leading-none text-muted-foreground", disabled && "opacity-50")}>
+        {label}
+      </span>
+      {select}
+    </div>
+  );
+}
+
+function isListed<T extends string>(value: string, options: readonly T[]): value is T {
+  return (options as readonly string[]).includes(value);
 }
 
 function NameDialog({
@@ -1089,68 +1562,179 @@ function NameDialog({
   );
 }
 
-function PrintDeck({ spells, appearance }: { spells: Spell[]; appearance: CardAppearance }) {
-  const size = CARD_SIZES[appearance.size];
-  const perPage = cardsPerPage(appearance.size);
+type PrintCard = {
+  spell: Spell;
+  slice: SpellSlice;
+  part: number;
+  parts: number;
+};
+
+function sameSlices(left: SpellSlice[] | undefined, right: SpellSlice[]): boolean {
+  if (!left || left.length !== right.length) return false;
+  return left.every(
+    (item, index) =>
+      item.bodyHtml === right[index]?.bodyHtml && item.higherHtml === right[index]?.higherHtml,
+  );
+}
+
+function SliceReport({
+  id,
+  slices,
+  onSlices,
+}: {
+  id: string;
+  slices: SpellSlice[];
+  onSlices: (id: string, slices: SpellSlice[]) => void;
+}) {
+  useLayoutEffect(() => {
+    onSlices(id, slices);
+  }, [id, slices, onSlices]);
+  return null;
+}
+
+function PrintDeck({
+  spells,
+  appearance,
+  paperId,
+  orientation,
+  cutMarks,
+}: {
+  spells: Spell[];
+  appearance: CardAppearance;
+  paperId: PaperId;
+  orientation: "portrait" | "landscape";
+  cutMarks: boolean;
+}) {
+  const [reported, setReported] = useState<Record<string, SpellSlice[]>>({});
+  const onSlices = useCallback((id: string, slices: SpellSlice[]) => {
+    setReported((current) => {
+      if (sameSlices(current[id], slices)) return current;
+      return { ...current, [id]: slices };
+    });
+  }, []);
+
+  const card = CARD_SIZES[appearance.size];
+  const box = paperBox(paperId, orientation);
+  const grid = fitGrid(card, box);
+  const cards: PrintCard[] = [];
+  for (const spell of spells) {
+    const key = spellKey(spell);
+    const slices = reported[key] ?? [
+      { bodyHtml: spell.description, higherHtml: spell.atHigherLevels },
+    ];
+    slices.forEach((slice, index) => {
+      cards.push({ spell, slice, part: index + 1, parts: slices.length });
+    });
+  }
+
+  const duplex = appearance.back.enabled;
+  const fronts = paginate(cards, grid.cols * grid.rows);
+  const pageStyle: CSSProperties = {
+    width: `${grid.pageWidthIn}in`,
+    height: `${grid.pageHeightIn}in`,
+    padding: `${grid.marginIn}in`,
+    columnGap: `${grid.gapIn}in`,
+    rowGap: `${grid.gapIn}in`,
+    gridTemplateColumns: `repeat(${grid.cols}, ${card.widthIn}in)`,
+    gridAutoRows: `${card.heightIn}in`,
+  };
+
   return (
-    <div className="spell-print-sheet">
-      {spells.map((spell) => (
-        <SpellFaces key={spellKey(spell)} spell={spell} appearance={appearance}>
-          {(slices) => {
-            const fronts = slices.map((slice, index) => ({ slice, index }));
-            const pages = paginate(fronts, perPage);
-            return pages.flatMap((page, pageIndex) => {
-              const front = (
-                <section
-                  key={`${spellKey(spell)}-front-${pageIndex}`}
-                  className="spell-print-page"
-                  style={{ gridTemplateColumns: `repeat(${size.cols}, ${size.widthIn}in)` }}
-                >
-                  {page.map((item) => (
-                    <div key={item.index} className="spell-print-slot">
-                      <SpellCard
-                        spell={spell}
-                        appearance={appearance}
-                        bodyHtml={item.slice.bodyHtml}
-                        higherHtml={item.slice.higherHtml}
-                        part={item.index + 1}
-                        parts={slices.length}
-                      />
-                    </div>
-                  ))}
-                </section>
-              );
-              if (!appearance.back.enabled) return [front];
-              const backs = mirrorPage(page, size.cols, size.rows, appearance.back.flip);
-              return [
-                front,
-                <section
-                  key={`${spellKey(spell)}-back-${pageIndex}`}
-                  className="spell-print-page"
-                  style={{ gridTemplateColumns: `repeat(${size.cols}, ${size.widthIn}in)` }}
-                >
-                  {backs.map((item, slot) => (
-                    <div key={slot} className="spell-print-slot">
-                      {item ? (
-                        <SpellCard
-                          spell={spell}
-                          appearance={appearance}
-                          bodyHtml=""
-                          higherHtml=""
-                          face="back"
-                        />
-                      ) : null}
-                    </div>
-                  ))}
-                </section>,
-              ];
-            });
-          }}
-        </SpellFaces>
-      ))}
-      {spells.length > 0 ? (
-        <SpellAttribution className="spell-print-note text-xs text-[#333]" />
-      ) : null}
+    <div className="spell-print-sheet" aria-hidden="true">
+      <style>{`@media print { @page { size: ${box.pageCss}; margin: 0; } }`}</style>
+      {spells.map((spell) => {
+        const key = spellKey(spell);
+        return (
+          <SpellFaces key={key} spell={spell} appearance={appearance}>
+            {(slices) => <SliceReport id={key} slices={slices} onSlices={onSlices} />}
+          </SpellFaces>
+        );
+      })}
+      {fronts.flatMap((page, pageIndex) => {
+        const last = pageIndex === fronts.length - 1;
+        const sheets = [
+          <CardPrintPage
+            key={`front-${pageIndex}`}
+            items={fillPage(page, grid.cols, grid.rows)}
+            appearance={appearance}
+            face="front"
+            style={pageStyle}
+            cols={grid.cols}
+            rows={grid.rows}
+            cutMarks={cutMarks}
+            showNote={!duplex && last && spells.length > 0}
+          />,
+        ];
+        if (!duplex) return sheets;
+        sheets.push(
+          <CardPrintPage
+            key={`back-${pageIndex}`}
+            items={mirrorPage(page, grid.cols, grid.rows, appearance.back.flip)}
+            appearance={appearance}
+            face="back"
+            style={pageStyle}
+            cols={grid.cols}
+            rows={grid.rows}
+            cutMarks={cutMarks}
+            showNote={last && spells.length > 0}
+          />,
+        );
+        return sheets;
+      })}
     </div>
+  );
+}
+
+function CardPrintPage({
+  items,
+  appearance,
+  face,
+  style,
+  cols,
+  rows,
+  cutMarks,
+  showNote,
+}: {
+  items: Array<PrintCard | null>;
+  appearance: CardAppearance;
+  face: "front" | "back";
+  style: CSSProperties;
+  cols: number;
+  rows: number;
+  cutMarks: boolean;
+  showNote: boolean;
+}) {
+  return (
+    <section
+      className="spell-print-page"
+      data-face={face}
+      data-cols={cols}
+      data-rows={rows}
+      style={style}
+    >
+      {items.map((item, slot) => (
+        <div
+          key={item ? `${spellKey(item.spell)}-${item.part}` : `empty-${slot}`}
+          className={cn(
+            "spell-print-slot",
+            !item && "spell-print-slot-empty",
+            item && cutMarks && "spell-print-marks",
+          )}
+        >
+          {item ? (
+            <SpellCard
+              spell={item.spell}
+              appearance={appearance}
+              bodyHtml={face === "back" ? "" : item.slice.bodyHtml}
+              higherHtml={face === "back" ? "" : item.slice.higherHtml}
+              part={item.part}
+              parts={item.parts}
+              face={face}
+            />
+          ) : null}
+        </div>
+      ))}
+      {showNote ? <SpellAttribution className="spell-print-note text-[#333]!" /> : null}
+    </section>
   );
 }

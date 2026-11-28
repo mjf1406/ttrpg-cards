@@ -19,20 +19,18 @@ export type CardSizeSpec = {
   id: CardSizeId;
   widthIn: number;
   heightIn: number;
-  cols: number;
-  rows: number;
 };
 
 export const CARD_SIZES: Record<CardSizeId, CardSizeSpec> = {
-  poker: { id: "poker", widthIn: 2.5, heightIn: 3.5, cols: 3, rows: 3 },
-  bridge: { id: "bridge", widthIn: 2.25, heightIn: 3.5, cols: 3, rows: 3 },
-  max6: { id: "max6", widthIn: 2.6, heightIn: 5.25, cols: 3, rows: 2 },
-  max6w: { id: "max6w", widthIn: 4, heightIn: 3.4, cols: 2, rows: 3 },
-  tarot: { id: "tarot", widthIn: 2.75, heightIn: 4.75, cols: 2, rows: 2 },
-  a7: { id: "a7", widthIn: 2.9, heightIn: 4.1, cols: 2, rows: 2 },
-  index: { id: "index", widthIn: 3, heightIn: 5, cols: 2, rows: 2 },
-  max4: { id: "max4", widthIn: 4, heightIn: 5.25, cols: 2, rows: 2 },
-  large: { id: "large", widthIn: 4, heightIn: 6, cols: 2, rows: 1 },
+  poker: { id: "poker", widthIn: 2.5, heightIn: 3.5 },
+  bridge: { id: "bridge", widthIn: 2.25, heightIn: 3.5 },
+  max6: { id: "max6", widthIn: 2.6, heightIn: 5.25 },
+  max6w: { id: "max6w", widthIn: 4, heightIn: 3.4 },
+  tarot: { id: "tarot", widthIn: 2.75, heightIn: 4.75 },
+  a7: { id: "a7", widthIn: 2.9, heightIn: 4.1 },
+  index: { id: "index", widthIn: 3, heightIn: 5 },
+  max4: { id: "max4", widthIn: 4, heightIn: 5.25 },
+  large: { id: "large", widthIn: 4, heightIn: 6 },
 };
 
 export const FONT_SIZE_IDS = ["small", "medium", "large"] as const;

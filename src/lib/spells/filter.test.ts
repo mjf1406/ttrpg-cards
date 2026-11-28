@@ -31,6 +31,11 @@ function spell(overrides: Partial<Spell>): Spell {
 }
 
 describe("spell filters", () => {
+  test("starts on the 2024 SRD", () => {
+    expect(defaultFilters().edition).toBe("2024");
+    expect(defaultFilters().source).toBe("SRD");
+  });
+
   const spells = [
     spell({}),
     spell({

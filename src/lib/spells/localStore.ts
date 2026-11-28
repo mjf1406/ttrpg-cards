@@ -1,5 +1,6 @@
 import { defaultAppearance, isCardFont, type CardAppearance } from "@/lib/spells/appearance";
 import { normalizeSpell } from "@/lib/spells/catalog";
+import { normalizePrintPaper, type PrintPaperChoice } from "@/lib/spells/pages";
 import type { Spell } from "@/lib/spells/types";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
 
@@ -10,10 +11,17 @@ export type StoredList = {
   appearance: CardAppearance;
 };
 
+export type StoredPreset = {
+  name: string;
+  appearance: CardAppearance;
+  print: PrintPaperChoice;
+};
+
 export type WorkshopSnapshot = {
   keys: string[];
   appearance: CardAppearance;
   lists: StoredList[];
+  presets: StoredPreset[];
   customs: Spell[];
   /** Null means the bundled SRD catalogs. */
   catalog: Spell[] | null;
@@ -23,6 +31,7 @@ const EMPTY: WorkshopSnapshot = {
   keys: [],
   appearance: defaultAppearance(),
   lists: [],
+  presets: [],
   customs: [],
   catalog: null,
 };
@@ -62,6 +71,20 @@ export function normalizeAppearance(value: unknown): CardAppearance {
   } as CardAppearance;
 }
 
+function readPresets(value: unknown): StoredPreset[] {
+  if (!Array.isArray(value)) return [];
+  const presets: StoredPreset[] = [];
+  for (const entry of value) {
+    if (!isRecord(entry) || typeof entry.name !== "string" || !entry.name.trim()) continue;
+    presets.push({
+      name: entry.name.trim(),
+      appearance: normalizeAppearance(entry.appearance),
+      print: normalizePrintPaper(entry.print),
+    });
+  }
+  return presets;
+}
+
 function readLists(value: unknown): StoredList[] {
   if (!Array.isArray(value)) return [];
   const lists: StoredList[] = [];
@@ -84,6 +107,7 @@ export function emptyWorkshop(): WorkshopSnapshot {
     keys: [],
     appearance: defaultAppearance(),
     lists: [],
+    presets: [],
     customs: [],
     catalog: null,
   };
@@ -102,6 +126,7 @@ export function readWorkshop(): WorkshopSnapshot {
         : [],
       appearance: normalizeAppearance(parsed.appearance),
       lists: readLists(parsed.lists),
+      presets: readPresets(parsed.presets),
       customs: readSpells(parsed.customs),
       catalog:
         parsed.catalog === null || parsed.catalog === undefined ? null : readSpells(parsed.catalog),

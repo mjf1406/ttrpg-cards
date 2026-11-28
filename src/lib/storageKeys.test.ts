@@ -20,6 +20,7 @@ describe("storageKeys", () => {
     expect(STORAGE_KEYS.language).toBe(`${APP_CONFIG.slug}-language`);
     expect(STORAGE_KEYS.theme).toBe(`${APP_CONFIG.slug}-ui-theme`);
     expect(STORAGE_KEYS.spellWorkshop).toBe(`${APP_CONFIG.slug}-spell-workshop`);
+    expect(STORAGE_KEYS.printPaper).toBe(`${APP_CONFIG.slug}-print-paper`);
     expect(STORAGE_KEYS.selfHostUpdateDismissed).toBe(
       `${APP_CONFIG.slug}-self-host-update-dismissed`,
     );

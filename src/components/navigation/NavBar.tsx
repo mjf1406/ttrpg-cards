@@ -53,7 +53,7 @@ export function Navbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background pt-[env(safe-area-inset-top)]">
+    <header className="no-print sticky top-0 z-40 border-b border-border bg-background pt-[env(safe-area-inset-top)]">
       <div className="relative mx-auto flex h-14 w-full max-w-5xl items-center justify-between gap-4 px-4 sm:px-8">
         <Link
           to="/"
