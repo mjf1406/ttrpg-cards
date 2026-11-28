@@ -4,6 +4,7 @@ import { useConvexAuth } from "@convex-dev/auth/react";
 import { PrinterIcon, SaveIcon, SearchIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { cn } from "cn";
 
 import { AppFooter } from "@/components/navigation/AppFooter";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast-manager";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -200,6 +203,14 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
   const update = (patch: Partial<WorkshopSnapshot>) => {
     setSnapshot((current) => ({ ...current, ...patch }));
   };
+
+  const setAppearance = (appearance: CardAppearance) => {
+    const backsChanged = appearance.back.enabled !== snapshot.appearance.back.enabled;
+    update({ appearance });
+    if (backsChanged) setPreviewFace(appearance.back.enabled ? "back" : "front");
+  };
+
+  const printBacks = snapshot.appearance.back.enabled;
 
   const addKeys = (keys: string[]) => {
     setSnapshot((current) => {
@@ -601,12 +612,40 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
             value={[previewFace]}
             onValueChange={(next) => {
               const picked = next[next.length - 1];
+              if (picked === "back" && !printBacks) return;
               if (picked === "front" || picked === "back") setPreviewFace(picked);
             }}
           >
             <ToggleGroupItem value="front">{t("previewFronts")}</ToggleGroupItem>
-            <ToggleGroupItem value="back">{t("previewBacks")}</ToggleGroupItem>
+            <ToggleGroupItem
+              value="back"
+              disabled={!printBacks}
+              className={cn(
+                !printBacks &&
+                  "border-zinc-700 bg-black text-zinc-400 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-100 hover:border-zinc-700 hover:bg-black hover:text-zinc-400",
+              )}
+            >
+              {t("previewBacks")}
+            </ToggleGroupItem>
           </ToggleGroup>
+          <div className="flex items-center gap-2">
+            <Label
+              htmlFor="toolbar-print-backs"
+              className="text-sm font-normal text-muted-foreground"
+            >
+              {t("printBacks")}
+            </Label>
+            <Switch
+              id="toolbar-print-backs"
+              checked={printBacks}
+              onCheckedChange={(enabled) =>
+                setAppearance({
+                  ...snapshot.appearance,
+                  back: { ...snapshot.appearance.back, enabled },
+                })
+              }
+            />
+          </div>
         </div>
         <Button
           type="button"
@@ -700,11 +739,7 @@ export function SpellWorkshop({ search }: SpellWorkshopProps) {
             if (next) setBrowserSheet(false);
           }}
           appearance={snapshot.appearance}
-          onChange={(appearance) => {
-            const backsChanged = appearance.back.enabled !== snapshot.appearance.back.enabled;
-            update({ appearance });
-            if (backsChanged) setPreviewFace(appearance.back.enabled ? "back" : "front");
-          }}
+          onChange={setAppearance}
         />
       </div>
 
