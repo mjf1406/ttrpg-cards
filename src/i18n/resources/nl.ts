@@ -887,7 +887,7 @@ const nl = {
     scrollCustom: "Bestelling {{cost}}",
     scrollWork: "(VB + Int) × 10 {{gp}} per dag",
     scrollSources:
-      "Rolprijzen: <scribe>schrijven</scribe>, <value>twee keer de schrijfkosten</value>.",
+      "Rolprijzen: <scribe>schrijven</scribe>, <value>twee keer de schrijfkosten</value>. Huisregel: <prices>prijzen</prices>, <gold>goud per dag</gold>.",
     attribution:
       "Spreuktekst uit het <srd>D&D-systeemreferentiedocument</srd>, <cc>CC-BY-4.0</cc>.",
     shareLink: "Deellink kopiëren",

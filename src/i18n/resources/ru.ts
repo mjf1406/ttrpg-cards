@@ -883,7 +883,8 @@ const ru = {
     scrollService: "Услуга {{cost}}",
     scrollCustom: "Заказ {{cost}}",
     scrollWork: "(Вл + Инт) × 10 {{gp}} в день",
-    scrollSources: "Цены свитка: <scribe>запись</scribe>, <value>двойная стоимость записи</value>.",
+    scrollSources:
+      "Цены свитка: <scribe>запись</scribe>, <value>двойная стоимость записи</value>. Свой: <prices>цены</prices>, <gold>золото в день</gold>.",
     attribution: "Текст заклинаний из <srd>справочного документа D&D</srd>, <cc>CC-BY-4.0</cc>.",
     shareLink: "Копировать ссылку",
     shareCopied: "Ссылка скопирована",

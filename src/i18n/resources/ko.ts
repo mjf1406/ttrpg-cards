@@ -870,7 +870,8 @@ const ko = {
     scrollService: "서비스 {{cost}}",
     scrollCustom: "주문 제작 {{cost}}",
     scrollWork: "(숙련 + 지능) × 10 {{gp}} / 일",
-    scrollSources: "두루마리 가격: <scribe>필사</scribe>, <value>필사 비용의 두 배</value>.",
+    scrollSources:
+      "두루마리 가격: <scribe>필사</scribe>, <value>필사 비용의 두 배</value>. 자작: <prices>가격</prices>, <gold>하루 금화</gold>.",
     attribution: "주문 본문은 <srd>D&D 시스템 참조 문서</srd>(<cc>CC-BY-4.0</cc>)입니다.",
     shareLink: "공유 링크 복사",
     shareCopied: "공유 링크를 복사했습니다",

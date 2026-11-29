@@ -903,7 +903,7 @@ const fr = {
     scrollCustom: "Commande {{cost}}",
     scrollWork: "(Maî + Int) × 10 {{gp}} par jour",
     scrollSources:
-      "Prix du parchemin : <scribe>copie</scribe>, <value>deux fois le coût de copie</value>.",
+      "Prix du parchemin : <scribe>copie</scribe>, <value>deux fois le coût de copie</value>. Maison : <prices>prix</prices>, <gold>or par jour</gold>.",
     attribution:
       "Le texte des sorts vient du <srd>document de référence D&D</srd>, <cc>CC-BY-4.0</cc>.",
     shareLink: "Copier le lien",

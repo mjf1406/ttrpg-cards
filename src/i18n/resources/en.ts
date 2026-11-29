@@ -874,7 +874,7 @@ const en = {
     scrollCustom: "Custom {{cost}}",
     scrollWork: "(Prof + Int) × 10 {{gp}} per day",
     scrollSources:
-      "Scroll prices: <scribe>scribing</scribe>, <value>twice the scribe cost</value>.",
+      "Scroll prices: <scribe>scribing</scribe>, <value>twice the scribe cost</value>. Homebrew: <prices>prices</prices>, <gold>gold per day</gold>.",
     attribution:
       "Spell text from the <srd>D&D Systems Reference Document</srd>, <cc>CC-BY-4.0</cc>.",
     shareLink: "Copy share link",

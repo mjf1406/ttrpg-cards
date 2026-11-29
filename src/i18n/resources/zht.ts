@@ -858,7 +858,8 @@ const zht = {
     scrollService: "服務 {{cost}}",
     scrollCustom: "訂製 {{cost}}",
     scrollWork: "(熟練 + 智力) × 10 {{gp}} / 天",
-    scrollSources: "卷軸價格：<scribe>抄寫</scribe>，<value>抄寫費用的兩倍</value>。",
+    scrollSources:
+      "卷軸價格：<scribe>抄寫</scribe>，<value>抄寫費用的兩倍</value>。自定：<prices>價格</prices>，<gold>每日金幣</gold>。",
     attribution: "法術正文來自 <srd>D&D 系統參考文件</srd>，<cc>CC-BY-4.0</cc>。",
     shareLink: "複製分享連結",
     shareCopied: "已複製分享連結",

@@ -859,7 +859,8 @@ const th = {
     scrollService: "บริการ {{cost}}",
     scrollCustom: "สั่งทำ {{cost}}",
     scrollWork: "(ความชำนาญ + Int) × 10 {{gp}} ต่อวัน",
-    scrollSources: "ราคาม้วน: <scribe>การคัดลอก</scribe>, <value>สองเท่าของค่าคัดลอก</value>",
+    scrollSources:
+      "ราคาม้วน: <scribe>การคัดลอก</scribe>, <value>สองเท่าของค่าคัดลอก</value>. กำหนดเอง: <prices>ราคา</prices>, <gold>ทองต่อวัน</gold>",
     attribution: "ข้อความเวทมาจาก<srd>เอกสารอ้างอิงระบบ D&D</srd>, <cc>CC-BY-4.0</cc>",
     shareLink: "คัดลอกลิงก์แชร์",
     shareCopied: "คัดลอกลิงก์แชร์แล้ว",

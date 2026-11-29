@@ -883,7 +883,8 @@ const uk = {
     scrollService: "Послуга {{cost}}",
     scrollCustom: "Замовлення {{cost}}",
     scrollWork: "(Вл + Інт) × 10 {{gp}} на день",
-    scrollSources: "Ціни сувою: <scribe>запис</scribe>, <value>подвійна вартість запису</value>.",
+    scrollSources:
+      "Ціни сувою: <scribe>запис</scribe>, <value>подвійна вартість запису</value>. Свій: <prices>ціни</prices>, <gold>золото на день</gold>.",
     attribution: "Текст заклинань із <srd>довідкового документа D&D</srd>, <cc>CC-BY-4.0</cc>.",
     shareLink: "Копіювати посилання",
     shareCopied: "Посилання скопійовано",

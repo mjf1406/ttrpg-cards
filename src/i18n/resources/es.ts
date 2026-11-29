@@ -888,7 +888,7 @@ const es = {
     scrollCustom: "Encargo {{cost}}",
     scrollWork: "(Comp + Int) × 10 {{gp}} al día",
     scrollSources:
-      "Precios del pergamino: <scribe>copiado</scribe>, <value>el doble del coste de copiado</value>.",
+      "Precios del pergamino: <scribe>copiado</scribe>, <value>el doble del coste de copiado</value>. Casero: <prices>precios</prices>, <gold>oro por día</gold>.",
     attribution:
       "El texto de los conjuros procede del <srd>documento de referencia de D&D</srd>, <cc>CC-BY-4.0</cc>.",
     shareLink: "Copiar enlace",

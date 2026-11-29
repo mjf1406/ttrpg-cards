@@ -892,7 +892,7 @@ const de = {
     scrollCustom: "Auftrag {{cost}}",
     scrollWork: "(Üb + Int) × 10 {{gp}} pro Tag",
     scrollSources:
-      "Schriftrollenpreise: <scribe>Schreiben</scribe>, <value>doppelte Schreibkosten</value>.",
+      "Schriftrollenpreise: <scribe>Schreiben</scribe>, <value>doppelte Schreibkosten</value>. Hausregel: <prices>Preise</prices>, <gold>Gold pro Tag</gold>.",
     attribution: "Zaubertexte aus dem <srd>D&D-Systemreferenzdokument</srd>, <cc>CC-BY-4.0</cc>.",
     shareLink: "Link kopieren",
     shareCopied: "Link kopiert",

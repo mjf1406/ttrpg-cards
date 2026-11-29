@@ -881,7 +881,8 @@ const ja = {
     scrollService: "依頼 {{cost}}",
     scrollCustom: "特注 {{cost}}",
     scrollWork: "(習熟 + 知力) × 10 {{gp}} / 日",
-    scrollSources: "巻物の価格: <scribe>書写</scribe>、<value>書写費用の2倍</value>。",
+    scrollSources:
+      "巻物の価格: <scribe>書写</scribe>、<value>書写費用の2倍</value>。独自: <prices>価格</prices>、<gold>1日の金貨</gold>。",
     attribution:
       "呪文本文は <srd>D&D システム・リファレンス・ドキュメント</srd>（<cc>CC-BY-4.0</cc>）です。",
     shareLink: "共有リンクをコピー",

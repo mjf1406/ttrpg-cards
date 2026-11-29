@@ -17,6 +17,10 @@ export const RAW_PRICE_URL =
 export const HOMEBREW_PRICE_URL =
   "https://mikitz.github.io/homebrew-rules/?page=items#Item%20Price%20Adjustments";
 
+/** Homebrew crafting rate: gold per day. */
+export const HOMEBREW_GOLD_PER_DAY_URL =
+  "https://mikitz.github.io/homebrew-rules/?page=crafting#Crafting";
+
 /** Xanathar's scribe cost and time for a spell scroll. */
 export const SCRIBE_SCROLL_URL =
   "https://roll20.net/compendium/dnd5e/Rules:Scribing%20Spell%20Scrolls";
@@ -87,6 +91,8 @@ export function CardAttribution({
             components={{
               scribe: <LicenseLink href={SCRIBE_SCROLL_URL} />,
               value: <LicenseLink href={SCROLL_VALUE_URL} />,
+              prices: <LicenseLink href={HOMEBREW_PRICE_URL} />,
+              gold: <LicenseLink href={HOMEBREW_GOLD_PER_DAY_URL} />,
             }}
           />
         </>

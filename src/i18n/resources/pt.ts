@@ -882,7 +882,7 @@ const pt = {
     scrollCustom: "Encomenda {{cost}}",
     scrollWork: "(Prof + Int) × 10 {{gp}} por dia",
     scrollSources:
-      "Preços do pergaminho: <scribe>cópia</scribe>, <value>o dobro do custo de cópia</value>.",
+      "Preços do pergaminho: <scribe>cópia</scribe>, <value>o dobro do custo de cópia</value>. Caseiro: <prices>preços</prices>, <gold>ouro por dia</gold>.",
     attribution:
       "O texto das magias vem do <srd>documento de referência de D&D</srd>, <cc>CC-BY-4.0</cc>.",
     shareLink: "Copiar ligação",

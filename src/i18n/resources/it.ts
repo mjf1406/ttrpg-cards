@@ -891,7 +891,7 @@ const it = {
     scrollCustom: "Ordine {{cost}}",
     scrollWork: "(Comp + Int) × 10 {{gp}} al giorno",
     scrollSources:
-      "Prezzi della pergamena: <scribe>copia</scribe>, <value>il doppio del costo di copia</value>.",
+      "Prezzi della pergamena: <scribe>copia</scribe>, <value>il doppio del costo di copia</value>. Casa: <prices>prezzi</prices>, <gold>oro al giorno</gold>.",
     attribution:
       "Il testo degli incantesimi viene dal <srd>documento di riferimento di D&D</srd>, <cc>CC-BY-4.0</cc>.",
     shareLink: "Copia il link",
