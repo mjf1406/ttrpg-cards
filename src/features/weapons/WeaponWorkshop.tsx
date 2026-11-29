@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DeckWorkshop } from "@/features/cards/DeckWorkshop";
 import {
   ChoiceField,
@@ -104,29 +103,19 @@ export function WeaponWorkshop() {
       colorModes={WEAPON_COLOR_MODES}
       colorModeLabel={(mode) => t(`color_${mode}`)}
       overflowLabel={tCards("longCards")}
-      renderToolbar={(appearance, onChange) => (
-        <div className="flex flex-col justify-end gap-1">
-          <span className="text-xs leading-none text-muted-foreground">{t("priceMode")}</span>
-          <ToggleGroup
-            variant="outline"
-            size="sm"
-            spacing={0}
-            aria-label={t("priceMode")}
-            value={[appearance.priceMode]}
-            onValueChange={(next) => {
-              const picked = next[next.length - 1];
-              if (!isPriceMode(picked)) return;
-              onChange({ ...appearance, priceMode: picked });
-            }}
-          >
-            {PRICE_MODES.map((mode) => (
-              <ToggleGroupItem key={mode} value={mode}>
-                {t(`price_${mode}`)}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </div>
-      )}
+      toolbarChoices={(appearance, onChange) => [
+        {
+          id: "price-mode",
+          label: t("priceMode"),
+          value: appearance.priceMode,
+          description: t("priceModeHint"),
+          onChange: (next) => {
+            if (!isPriceMode(next)) return;
+            onChange({ ...appearance, priceMode: next });
+          },
+          options: PRICE_MODES.map((mode) => ({ value: mode, label: t(`price_${mode}`) })),
+        },
+      ]}
       emptyTitle={t("deckEmptyTitle")}
       emptyDescription={t("deckEmptyBody")}
       removeLabel={t("removeCard")}

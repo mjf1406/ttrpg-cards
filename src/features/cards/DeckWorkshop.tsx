@@ -1,6 +1,12 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "@convex-dev/auth/react";
-import { CircleQuestionMarkIcon, DownloadIcon, PrinterIcon, SaveIcon } from "lucide-react";
+import {
+  CircleQuestionMarkIcon,
+  DownloadIcon,
+  PrinterIcon,
+  SaveIcon,
+  Settings2Icon,
+} from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -30,6 +36,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -55,7 +62,14 @@ import { CardFaces } from "@/features/cards/CardFaces";
 import { DeckGrid, type DeckGridHandle } from "@/features/cards/DeckGrid";
 import { CardSizeOption } from "@/features/cards/CardSizeOption";
 import { EdgeSheet } from "@/features/cards/EdgeSheet";
-import { DeckList, FilterSelect, NameDialog, SortMenu } from "@/features/cards/workshopParts";
+import {
+  choiceLabel,
+  joinSummary,
+  useToolbarCompact,
+  type ToolbarChoice,
+} from "@/features/cards/toolbarChoices";
+import { ChoiceGroupMenu, ValueMenu } from "@/features/cards/toolbarMenus";
+import { DeckList, NameDialog, SortMenu } from "@/features/cards/workshopParts";
 import { useEntitlement } from "@/hooks/billing/useEntitlement";
 import { useSaveDeck } from "@/hooks/spells/useDecks";
 import { LANGUAGE_OPTIONS } from "@/lib/languages";
@@ -179,7 +193,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   renderCard,
   renderLine,
   renderAppearance,
-  renderToolbar,
+  toolbarChoices,
   renderMenuExtras,
   renderDialogs,
   emptyTitle,
@@ -219,7 +233,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   renderCard: (props: CardRenderProps<T, A>) => ReactNode;
   renderLine: (item: T) => ReactNode;
   renderAppearance: (appearance: A, onChange: (appearance: A) => void) => ReactNode;
-  renderToolbar?: (appearance: A, onChange: (appearance: A) => void) => ReactNode;
+  toolbarChoices?: (appearance: A, onChange: (appearance: A) => void) => ToolbarChoice[];
   renderMenuExtras?: (api: WorkshopApi<T, A>) => ReactNode;
   renderDialogs?: (api: WorkshopApi<T, A>) => ReactNode;
   emptyTitle: string;
@@ -378,6 +392,138 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   const paperLabel = `${t(`paper_${printPaper.paperId}`)}, ${t(
     printPaper.orientation === "landscape" ? "paperLandscape" : "paperPortrait",
   )}`;
+  const orientationLabel = t(
+    printPaper.orientation === "landscape" ? "paperLandscape" : "paperPortrait",
+  );
+  const sheetText = printGrid.fits
+    ? t("cardsPerSheet", { count: printGrid.cols * printGrid.rows })
+    : t("paperTooSmall");
+  const cardChoices: ToolbarChoice[] = [
+    {
+      id: "size",
+      label: t("cardSize"),
+      value: snapshot.appearance.size,
+      onChange: (next) => {
+        if (!isCardSize(next)) return;
+        setAppearance({ ...snapshot.appearance, size: next });
+      },
+      options: CARD_SIZE_IDS.map((id) => ({
+        value: id,
+        label: t(`size_${id}`),
+        content: <CardSizeOption id={id} align="start" />,
+      })),
+    },
+    {
+      id: "font",
+      label: t("cardFont"),
+      value: snapshot.appearance.font,
+      description: t("cardFontHint"),
+      buttonStyle: { fontFamily: CARD_FONT_STACK[snapshot.appearance.font] },
+      onChange: (next) => {
+        if (!isCardFont(next)) return;
+        setAppearance({ ...snapshot.appearance, font: next });
+      },
+      options: CARD_FONTS.map((id) => ({
+        value: id,
+        label: t(`font_${id}`),
+        content: <span style={{ fontFamily: CARD_FONT_STACK[id] }}>{t(`font_${id}`)}</span>,
+      })),
+    },
+    {
+      id: "fontSize",
+      label: t("fontSize"),
+      value: snapshot.appearance.fontSize,
+      description: t("fontPresetResets"),
+      onChange: (next) => {
+        if (!isFontSize(next)) return;
+        setAppearance(applyFontSize(snapshot.appearance, next));
+      },
+      options: FONT_SIZE_IDS.map((id) => ({ value: id, label: t(`font_${id}`) })),
+    },
+    {
+      id: "overflow",
+      label: overflowLabel,
+      value: snapshot.appearance.overflow,
+      description: t("overflowHint"),
+      onChange: (next) => {
+        if (!isOverflowMode(next)) return;
+        setAppearance({ ...snapshot.appearance, overflow: next });
+      },
+      options: ["truncate", "split"].map((id) => ({ value: id, label: t(id) })),
+    },
+    {
+      id: "colors",
+      label: t("colors"),
+      value: snapshot.appearance.colorMode,
+      onChange: (next) => {
+        if (!(colorModes as readonly string[]).includes(next)) return;
+        setAppearance({ ...snapshot.appearance, colorMode: next });
+      },
+      options: colorModes.map((id) => ({ value: id, label: colorModeLabel(id) })),
+    },
+    ...(toolbarChoices?.(snapshot.appearance, setAppearance) ?? []),
+  ];
+  const printChoices: ToolbarChoice[] = [
+    {
+      id: "paper",
+      label: t("paperSize"),
+      value: printPaper.paperId,
+      onChange: (next) => {
+        if (!isPaperId(next)) return;
+        setPrintPaper((current) => ({ ...current, paperId: next }));
+      },
+      options: paperOptions,
+    },
+    {
+      id: "orientation",
+      label: t("paperOrientation"),
+      value: printPaper.orientation,
+      onChange: (next) => {
+        if (next !== "portrait" && next !== "landscape") return;
+        setPrintPaper((current) => ({ ...current, orientation: next }));
+      },
+      options: [
+        { value: "portrait", label: t("paperPortrait") },
+        { value: "landscape", label: t("paperLandscape") },
+      ],
+    },
+  ];
+  const labeled = (id: string) => {
+    const choice = cardChoices.find((item) => item.id === id);
+    return choice ? choiceLabel(choice) : "";
+  };
+  const cardSummary = joinSummary([
+    labeled("size"),
+    labeled("fontSize"),
+    ...cardChoices
+      .filter(
+        (choice) =>
+          choice.id !== "size" &&
+          choice.id !== "font" &&
+          choice.id !== "fontSize" &&
+          choice.id !== "overflow" &&
+          choice.id !== "colors" &&
+          choice.value !== choice.options[0]?.value,
+      )
+      .map(choiceLabel),
+  ]);
+  const printSummary = joinSummary([
+    t(`paper_${printPaper.paperId}`),
+    orientationLabel,
+    printGrid.fits ? sheetText : "",
+  ]);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const toolbarMeasureKey = [
+    i18n.language,
+    ...cardChoices.map(choiceLabel),
+    ...printChoices.map(choiceLabel),
+    sheetText,
+    t("saveBrowser"),
+    t("previewBacks"),
+    t("cutMarks"),
+    t("presets"),
+  ].join("\u0000");
+  const toolbarCompact = useToolbarCompact(toolbarRef, toolbarMeasureKey);
 
   const openPdfPrint = () => {
     setPdfOpen(false);
@@ -662,13 +808,22 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden print:h-auto print:overflow-visible">
-      <div className="no-print flex flex-wrap items-stretch gap-2 border-b px-3 py-2">
-        <div className="flex self-stretch">
+      <div
+        ref={toolbarRef}
+        data-compact={toolbarCompact ? "true" : "false"}
+        className={cn(
+          "no-print flex w-full min-w-0 items-center gap-2 border-b px-3 py-2",
+          toolbarCompact ? "flex-wrap" : "flex-nowrap overflow-x-hidden",
+        )}
+      >
+        <div className="flex shrink-0">
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={<Button type="button" variant="outline" className="h-auto self-stretch" />}
+              render={
+                <Button type="button" variant="outline" size="icon" aria-label={t("libraryMenu")} />
+              }
             >
-              {t("libraryMenu")}
+              <Settings2Icon />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">
               <DropdownMenuGroup>
@@ -743,78 +898,33 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <FilterSelect
-          showLabel
-          label={t("cardSize")}
-          value={snapshot.appearance.size}
-          contentClassName="w-max min-w-36"
-          onChange={(next) => {
-            if (!isCardSize(next)) return;
-            setAppearance({ ...snapshot.appearance, size: next });
-          }}
-          options={CARD_SIZE_IDS.map((id) => ({
-            value: id,
-            label: t(`size_${id}`),
-            content: <CardSizeOption id={id} align="start" />,
-          }))}
-        />
-        <FilterSelect
-          showLabel
-          label={t("cardFont")}
-          value={snapshot.appearance.font}
-          triggerStyle={{ fontFamily: CARD_FONT_STACK[snapshot.appearance.font] }}
-          onChange={(next) => {
-            if (!isCardFont(next)) return;
-            setAppearance({ ...snapshot.appearance, font: next });
-          }}
-          options={CARD_FONTS.map((id) => ({
-            value: id,
-            label: t(`font_${id}`),
-            content: <span style={{ fontFamily: CARD_FONT_STACK[id] }}>{t(`font_${id}`)}</span>,
-          }))}
-        />
-        <FilterSelect
-          showLabel
-          label={t("fontSize")}
-          value={snapshot.appearance.fontSize}
-          onChange={(next) => {
-            if (!isFontSize(next)) return;
-            setAppearance(applyFontSize(snapshot.appearance, next));
-          }}
-          options={FONT_SIZE_IDS.map((id) => ({ value: id, label: t(`font_${id}`) }))}
-        />
-        <FilterSelect
-          showLabel
-          label={overflowLabel}
-          value={snapshot.appearance.overflow}
-          onChange={(next) => {
-            if (!isOverflowMode(next)) return;
-            setAppearance({ ...snapshot.appearance, overflow: next });
-          }}
-          options={["truncate", "split"].map((id) => ({ value: id, label: t(id) }))}
-        />
-        <FilterSelect
-          showLabel
-          label={t("colors")}
-          value={snapshot.appearance.colorMode}
-          onChange={(next) => {
-            if (!(colorModes as readonly string[]).includes(next)) return;
-            setAppearance({ ...snapshot.appearance, colorMode: next });
-          }}
-          options={colorModes.map((id) => ({ value: id, label: colorModeLabel(id) }))}
-        />
-        {renderToolbar?.(snapshot.appearance, setAppearance)}
+        <div
+          className={cn(
+            "flex items-center gap-2",
+            toolbarCompact ? "max-w-full flex-wrap" : "shrink-0 flex-nowrap",
+          )}
+        >
+          {toolbarCompact ? (
+            <ChoiceGroupMenu label={t("cardMenu")} summary={cardSummary} choices={cardChoices} />
+          ) : (
+            cardChoices.map((choice) => <ValueMenu key={choice.id} choice={choice} />)
+          )}
+        </div>
         <Button
           type="button"
           variant="secondary"
-          className="self-end"
+          className="shrink-0"
           onClick={() => setSaveOpen(true)}
         >
           <SaveIcon data-icon="inline-start" />
           {t("saveBrowser")}
         </Button>
-        <div className="flex flex-wrap items-center gap-2 self-end">
-          <span className="text-sm text-muted-foreground">{t("previewFace")}</span>
+        <div
+          className={cn(
+            "flex items-center gap-2",
+            toolbarCompact ? "max-w-full flex-wrap" : "shrink-0 flex-nowrap",
+          )}
+        >
           <ToggleGroup
             variant="outline"
             size="sm"
@@ -844,7 +954,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
               htmlFor="toolbar-print-backs"
               className="text-sm font-normal text-muted-foreground"
             >
-              {t("printBacks")}
+              {t("previewBacks")}
             </Label>
             <Popover>
               <PopoverTrigger
@@ -878,73 +988,83 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
             />
           </div>
         </div>
-        <div className="ml-auto flex items-stretch gap-2">
-          <div className="flex flex-wrap items-end gap-2">
-            <FilterSelect
-              showLabel
-              label={t("paperSize")}
-              value={printPaper.paperId}
-              options={paperOptions}
-              onChange={(next) => {
-                if (!isPaperId(next)) return;
-                setPrintPaper((current) => ({ ...current, paperId: next }));
-              }}
+        <div
+          className={cn(
+            "ml-auto flex items-center gap-2",
+            toolbarCompact ? "max-w-full flex-wrap" : "shrink-0 flex-nowrap",
+          )}
+        >
+          {toolbarCompact ? (
+            <ChoiceGroupMenu
+              label={t("printSetup")}
+              summary={printSummary}
+              summaryClassName={printGrid.fits ? undefined : "text-destructive"}
+              choices={printChoices}
+              footer={
+                <>
+                  <p
+                    className={cn(
+                      "px-2 py-1.5 text-xs",
+                      printGrid.fits ? "text-muted-foreground" : "text-destructive",
+                    )}
+                  >
+                    {sheetText}
+                  </p>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuCheckboxItem
+                      checked={printPaper.cutMarks}
+                      closeOnClick={false}
+                      onCheckedChange={(cutMarks) =>
+                        setPrintPaper((current) => ({ ...current, cutMarks }))
+                      }
+                    >
+                      {t("cutMarks")}
+                    </DropdownMenuCheckboxItem>
+                    <p className="px-2 py-1.5 text-xs text-muted-foreground">{t("cutMarksHint")}</p>
+                  </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    <DropdownMenuItem onClick={() => setPresetOpen(true)}>
+                      {t("presets")}
+                    </DropdownMenuItem>
+                  </DropdownMenuGroup>
+                </>
+              }
             />
-            <div className="flex flex-col justify-end gap-1">
-              <span className="text-xs leading-none text-muted-foreground">
-                {t("paperOrientation")}
-              </span>
-              <ToggleGroup
-                variant="outline"
-                size="sm"
-                spacing={0}
-                aria-label={t("paperOrientation")}
-                value={[printPaper.orientation]}
-                onValueChange={(next) => {
-                  const picked = next[next.length - 1];
-                  if (picked === "portrait" || picked === "landscape") {
-                    setPrintPaper((current) => ({ ...current, orientation: picked }));
+          ) : (
+            <>
+              {printChoices.map((choice) => (
+                <ValueMenu key={choice.id} choice={choice} />
+              ))}
+              <p
+                className={cn(
+                  "text-sm whitespace-nowrap",
+                  printGrid.fits ? "text-muted-foreground" : "text-destructive",
+                )}
+              >
+                {sheetText}
+              </p>
+              <div className="flex items-center gap-2">
+                <Label
+                  htmlFor="toolbar-cut-marks"
+                  className="text-sm font-normal text-muted-foreground"
+                >
+                  {t("cutMarks")}
+                </Label>
+                <Switch
+                  id="toolbar-cut-marks"
+                  checked={printPaper.cutMarks}
+                  onCheckedChange={(cutMarks) =>
+                    setPrintPaper((current) => ({ ...current, cutMarks }))
                   }
-                }}
-              >
-                <ToggleGroupItem value="portrait">{t("paperPortrait")}</ToggleGroupItem>
-                <ToggleGroupItem value="landscape">{t("paperLandscape")}</ToggleGroupItem>
-              </ToggleGroup>
-            </div>
-            <p
-              className={cn(
-                "self-end text-sm",
-                printGrid.fits ? "text-muted-foreground" : "text-destructive",
-              )}
-            >
-              {printGrid.fits
-                ? t("cardsPerSheet", { count: printGrid.cols * printGrid.rows })
-                : t("paperTooSmall")}
-            </p>
-            <div className="flex items-center gap-2 self-end pb-1">
-              <Label
-                htmlFor="toolbar-cut-marks"
-                className="text-sm font-normal text-muted-foreground"
-              >
-                {t("cutMarks")}
-              </Label>
-              <Switch
-                id="toolbar-cut-marks"
-                checked={printPaper.cutMarks}
-                onCheckedChange={(cutMarks) =>
-                  setPrintPaper((current) => ({ ...current, cutMarks }))
-                }
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              className="self-end"
-              onClick={() => setPresetOpen(true)}
-            >
-              {t("presets")}
-            </Button>
-          </div>
+                />
+              </div>
+              <Button type="button" variant="outline" onClick={() => setPresetOpen(true)}>
+                {t("presets")}
+              </Button>
+            </>
+          )}
           <Tooltip>
             <TooltipTrigger
               render={
@@ -952,7 +1072,6 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
                   type="button"
                   variant="default"
                   size="icon"
-                  className="self-end"
                   aria-label={t("print")}
                   onClick={() => window.print()}
                   disabled={deckItems.length === 0}
@@ -970,7 +1089,6 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
                   type="button"
                   variant="default"
                   size="icon"
-                  className="self-end"
                   aria-label={t("downloadMenu")}
                   disabled={deckItems.length === 0}
                 />
