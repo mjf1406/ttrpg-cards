@@ -47,4 +47,14 @@ describe("share links", () => {
     expect(next.customType.bodyPt).toBe(13);
     expect(next.customType.lineHeight).toBe(base.customType.lineHeight);
   });
+
+  test("scroll settings survive a share link", () => {
+    const base = defaultAppearance();
+    const appearance = { ...base, cardFace: "scroll" as const, scrollPrice: "homebrew" as const };
+    const next = applyAppearanceParams(base, appearanceShareParams(appearance));
+    expect(next.cardFace).toBe("scroll");
+    expect(next.scrollPrice).toBe("homebrew");
+    expect(appearanceShareParams(base).has("card")).toBe(false);
+    expect(appearanceShareParams(base).has("price")).toBe(false);
+  });
 });

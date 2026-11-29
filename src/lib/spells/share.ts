@@ -1,5 +1,6 @@
 import { customTypeFromNumbers } from "@/lib/cards/appearance";
 import { defaultAppearance, isCardFont, type CardAppearance } from "@/lib/spells/appearance";
+import { isCardFace, isScrollPrice } from "@/lib/spells/scrollPrice";
 import { parseSpellKey, spellKey, type Spell } from "@/lib/spells/types";
 
 const SHARE_SEPARATOR = "\n";
@@ -87,6 +88,8 @@ export function appearanceShareParams(appearance: CardAppearance): URLSearchPara
   if (appearance.colorMode !== defaults.colorMode) params.set("color", appearance.colorMode);
   if (appearance.overflow !== defaults.overflow) params.set("long", appearance.overflow);
   if (appearance.back.enabled) params.set("backs", "1");
+  if (appearance.cardFace !== defaults.cardFace) params.set("card", appearance.cardFace);
+  if (appearance.scrollPrice !== defaults.scrollPrice) params.set("price", appearance.scrollPrice);
   return params;
 }
 
@@ -141,6 +144,10 @@ export function applyAppearanceParams(
   }
   if (long === "truncate" || long === "split") next.overflow = long;
   if (params.get("backs") === "1") next.back.enabled = true;
+  const card = params.get("card");
+  if (isCardFace(card)) next.cardFace = card;
+  const price = params.get("price");
+  if (isScrollPrice(price)) next.scrollPrice = price;
   return next;
 }
 

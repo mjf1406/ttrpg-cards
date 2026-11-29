@@ -17,6 +17,14 @@ export const RAW_PRICE_URL =
 export const HOMEBREW_PRICE_URL =
   "https://mikitz.github.io/homebrew-rules/?page=items#Item%20Price%20Adjustments";
 
+/** Xanathar's scribe cost and time for a spell scroll. */
+export const SCRIBE_SCROLL_URL =
+  "https://roll20.net/compendium/dnd5e/Rules:Scribing%20Spell%20Scrolls";
+
+/** 2024 rule: a spell scroll's value is twice its scribe cost. */
+export const SCROLL_VALUE_URL =
+  "https://www.dndbeyond.com/sources/dnd/br-2024/equipment#ScribingSpellScrolls";
+
 function LicenseLink({
   href,
   children,
@@ -41,9 +49,11 @@ function LicenseLink({
 export function CardAttribution({
   className,
   showPriceSources = false,
+  showScrollSources = false,
 }: {
   className?: string;
   showPriceSources?: boolean;
+  showScrollSources?: boolean;
 }) {
   return (
     <p className={cn("text-xs text-muted-foreground", className)}>
@@ -64,6 +74,19 @@ export function CardAttribution({
             components={{
               raw: <LicenseLink href={RAW_PRICE_URL} />,
               homebrew: <LicenseLink href={HOMEBREW_PRICE_URL} />,
+            }}
+          />
+        </>
+      ) : null}
+      {showScrollSources ? (
+        <>
+          {" "}
+          <Trans
+            ns="spells"
+            i18nKey="scrollSources"
+            components={{
+              scribe: <LicenseLink href={SCRIBE_SCROLL_URL} />,
+              value: <LicenseLink href={SCROLL_VALUE_URL} />,
             }}
           />
         </>

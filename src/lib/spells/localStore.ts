@@ -6,6 +6,7 @@ import {
   type WorkshopSnapshot as WorkshopSnapshotOf,
 } from "@/lib/cards/store";
 import { defaultAppearance, type CardAppearance } from "@/lib/spells/appearance";
+import { isCardFace, isScrollPrice } from "@/lib/spells/scrollPrice";
 import { normalizeSpell } from "@/lib/spells/catalog";
 import type { Spell } from "@/lib/spells/types";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
@@ -39,6 +40,8 @@ export function normalizeAppearance(value: unknown): CardAppearance {
     scaleTogether: shared.scaleTogether,
     monoColor: shared.monoColor,
     overflow: shared.overflow,
+    cardFace: isCardFace(value.cardFace) ? value.cardFace : base.cardFace,
+    scrollPrice: isScrollPrice(value.scrollPrice) ? value.scrollPrice : base.scrollPrice,
     layout: { ...base.layout, ...(isRecord(value.layout) ? value.layout : {}) },
     back: { ...base.back, ...(isRecord(value.back) ? value.back : {}) },
     schoolColors: {

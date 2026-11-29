@@ -39,6 +39,7 @@ import {
   defaultSharedAppearance,
   defaultSizeOverrides,
 } from "@/lib/cards/appearance";
+import type { CardFaceMode, ScrollPriceMode } from "@/lib/spells/scrollPrice";
 
 export const COLOR_MODES = ["school", "level", "class", "mono", "greyscale", "bw"] as const;
 export type ColorMode = (typeof COLOR_MODES)[number];
@@ -108,6 +109,8 @@ export type CardAppearance = {
   fontSize: import("@/lib/cards/appearance").FontSizeId;
   customType: import("@/lib/cards/appearance").FontMetrics;
   scaleTogether: boolean;
+  cardFace: CardFaceMode;
+  scrollPrice: ScrollPriceMode;
   colorMode: ColorMode;
   classColor: SpellClassName | "";
   monoColor: string;
@@ -142,6 +145,8 @@ export function defaultAppearance(): CardAppearance {
     fontSize: shared.fontSize,
     customType: shared.customType,
     scaleTogether: shared.scaleTogether,
+    cardFace: "spell",
+    scrollPrice: "raw",
     colorMode: "school",
     classColor: "",
     monoColor: "#1f2937",

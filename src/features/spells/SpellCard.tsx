@@ -11,6 +11,12 @@ import {
   ornamentGlyph,
   type CardAppearance,
 } from "@/lib/spells/appearance";
+import {
+  homebrewScroll,
+  rarityMessageKey,
+  rawScroll,
+  type ScrollPriceMode,
+} from "@/lib/spells/scrollPrice";
 import type { Spell } from "@/lib/spells/types";
 import { levelLabel, schoolLabel } from "@/features/spells/spellLabels";
 
@@ -25,6 +31,63 @@ type SpellCardProps = {
   parts?: number;
   face?: "front" | "back";
 };
+
+function gpText(value: number, unit: string): string {
+  return `${value.toLocaleString("en-US")} ${unit}`;
+}
+
+function ScrollPrices({ level, mode }: { level: number; mode: ScrollPriceMode }) {
+  const { t } = useTranslation("spells");
+  const unit = t("priceGp");
+  if (mode === "raw") {
+    const row = rawScroll(level);
+    if (!row) return null;
+    const scribe =
+      row.scribeDays === 1
+        ? t("scrollScribeOne", { cost: gpText(row.scribeGp, unit) })
+        : t("scrollScribeMany", { cost: gpText(row.scribeGp, unit), count: row.scribeDays });
+    return (
+      <table className="spell-scroll-table spell-scroll-table-raw">
+        <colgroup>
+          <col />
+          <col />
+          <col />
+          <col />
+        </colgroup>
+        <tbody>
+          <tr>
+            <td>{t(rarityMessageKey(row.rarity))}</td>
+            <td>{t("scrollDc", { dc: row.saveDc })}</td>
+            <td>{t("scrollAttack", { bonus: row.attackBonus })}</td>
+            <td>{t("scrollValue", { cost: gpText(row.valueGp, unit) })}</td>
+          </tr>
+          <tr>
+            <td colSpan={4}>{scribe}</td>
+          </tr>
+        </tbody>
+      </table>
+    );
+  }
+  const row = homebrewScroll(level);
+  if (!row) return null;
+  return (
+    <table className="spell-scroll-table">
+      <tbody>
+        <tr>
+          <td>{t("scrollBuy", { cost: gpText(row.buyGp, unit) })}</td>
+          <td>{t("scrollMake", { cost: gpText(row.makeGp, unit) })}</td>
+        </tr>
+        <tr>
+          <td>{t("scrollService", { cost: gpText(row.serviceGp, unit) })}</td>
+          <td>{t("scrollCustom", { cost: gpText(row.customGp, unit) })}</td>
+        </tr>
+        <tr>
+          <td colSpan={2}>{t("scrollWork", { gp: unit })}</td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}
 
 function accent(spell: Spell, appearance: CardAppearance): string {
   if (appearance.colorMode === "bw") return "#111111";
@@ -187,9 +250,20 @@ export function SpellCard({
           </div>
         ) : null}
       </div>
-      <footer className="spell-card-footer">
-        <span>{layout.showClasses ? spell.classes.join(", ") : ""}</span>
-        <span>{layout.footerText || (layout.showSource ? spell.source : "")}</span>
+      <footer
+        className={
+          appearance.cardFace === "scroll"
+            ? "spell-card-footer spell-card-footer-scroll"
+            : "spell-card-footer"
+        }
+      >
+        <div className="spell-card-footer-line">
+          <span>{layout.showClasses ? spell.classes.join(", ") : ""}</span>
+          <span>{layout.footerText || (layout.showSource ? spell.source : "")}</span>
+        </div>
+        {appearance.cardFace === "scroll" ? (
+          <ScrollPrices level={spell.level} mode={appearance.scrollPrice} />
+        ) : null}
       </footer>
     </article>
   );

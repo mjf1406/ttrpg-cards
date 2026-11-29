@@ -12,6 +12,7 @@ import {
   type SizeOverrides,
 } from "@/lib/cards/appearance";
 import { sliceHtml, type CardSlice } from "@/lib/cards/slice";
+import { scrollDescriptionChromeIn, scrollFooterRows } from "@/lib/spells/scrollPrice";
 
 import "./cards.css";
 
@@ -23,6 +24,34 @@ type MeasuredAppearance = {
   overflow: OverflowMode;
   layout: SizeOverrides;
 };
+
+function scrollRows(appearance: MeasuredAppearance): number {
+  if (!("cardFace" in appearance) || appearance.cardFace !== "scroll") return 0;
+  return "scrollPrice" in appearance && appearance.scrollPrice === "homebrew"
+    ? scrollFooterRows("homebrew")
+    : scrollFooterRows("raw");
+}
+
+function shows(appearance: MeasuredAppearance, flag: "showStats" | "showHigher"): boolean {
+  const layout = appearance.layout as { showStats?: boolean; showHigher?: boolean };
+  return layout[flag] !== false;
+}
+
+function measureHigherIn(probe: HTMLDivElement, extraHtml: string, higherPt: number): number {
+  const previousClass = probe.className;
+  const previousSize = probe.style.fontSize;
+  const previousHeight = probe.style.height;
+  probe.className = "spell-higher spell-measure";
+  probe.style.fontSize = `${higherPt}pt`;
+  probe.style.height = "auto";
+  probe.innerHTML = `<p class="spell-higher-label">Higher</p><div>${extraHtml}</div>`;
+  const heightIn = probe.scrollHeight / 96;
+  probe.className = previousClass;
+  probe.style.fontSize = previousSize;
+  probe.style.height = previousHeight;
+  probe.innerHTML = "";
+  return heightIn;
+}
 
 type CardFacesProps = {
   bodyHtml: string;
@@ -36,13 +65,27 @@ export function CardFaces({ bodyHtml, extraHtml, appearance, children }: CardFac
   const [slices, setSlices] = useState<CardSlice[]>([{ bodyHtml, extraHtml }]);
   const size = CARD_SIZES[appearance.size];
   const metrics = metricsFor(appearance);
+  const rows = scrollRows(appearance);
 
   useLayoutEffect(() => {
     const probe = probeRef.current;
     if (!probe) return;
     let cancelled = false;
     const measure = () => {
-      if (cancelled || probe.clientHeight < 1) return;
+      if (cancelled) return;
+      const higherIn =
+        rows > 0 && extraHtml && shows(appearance, "showHigher")
+          ? measureHigherIn(probe, extraHtml, metrics.higherPt)
+          : 0;
+      const reserve =
+        rows > 0
+          ? Math.min(
+              scrollDescriptionChromeIn(metrics, rows, higherIn, shows(appearance, "showStats")),
+              size.heightIn - 0.4,
+            )
+          : 1.2;
+      probe.style.height = `calc(${size.heightIn}in - ${reserve}in)`;
+      if (probe.clientHeight < 1) return;
       const next = sliceHtml(
         bodyHtml,
         extraHtml,
@@ -59,7 +102,18 @@ export function CardFaces({ bodyHtml, extraHtml, appearance, children }: CardFac
     return () => {
       cancelled = true;
     };
-  }, [appearance, bodyHtml, extraHtml]);
+  }, [
+    appearance,
+    bodyHtml,
+    extraHtml,
+    metrics.bodyPt,
+    metrics.footerPt,
+    metrics.higherPt,
+    metrics.lineHeight,
+    metrics.statsPt,
+    rows,
+    size.heightIn,
+  ]);
 
   return (
     <>
@@ -69,7 +123,7 @@ export function CardFaces({ bodyHtml, extraHtml, appearance, children }: CardFac
         className="spell-copy spell-measure pointer-events-none absolute -left-[10000px] overflow-hidden"
         style={{
           width: `calc(${size.widthIn}in - 0.16in)`,
-          height: `calc(${size.heightIn}in - 1.2in)`,
+          height: `calc(${size.heightIn}in - ${rows > 0 ? scrollDescriptionChromeIn(metrics, rows, 0, shows(appearance, "showStats")) : 1.2}in)`,
           fontSize: `${metrics.bodyPt}pt`,
           lineHeight: metrics.lineHeight,
           fontFamily: CARD_FONT_STACK[appearance.font] ?? CARD_FONT_STACK.serif,

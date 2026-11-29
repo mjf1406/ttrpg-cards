@@ -117,6 +117,10 @@ type ShareConfig<A> = {
 
 type SortGroup = Array<{ id: string; label: string }>;
 
+function scrollSourcesOn(kind: string, appearance: object): boolean {
+  return kind === "spell" && "cardFace" in appearance && appearance.cardFace === "scroll";
+}
+
 function sameSlices(left: CardSlice[] | undefined, right: CardSlice[]): boolean {
   if (!left || left.length !== right.length) return false;
   return left.every(
@@ -903,6 +907,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
             <CardAttribution
               className="text-xs text-muted-foreground"
               showPriceSources={kind === "weapon"}
+              showScrollSources={scrollSourcesOn(kind, snapshot.appearance)}
             />
           </section>
           <aside className="hidden min-h-0 flex-col border-l lg:flex">
@@ -992,6 +997,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
         htmlFor={htmlFor}
         renderCard={renderCard}
         showPriceSources={kind === "weapon"}
+        showScrollSources={scrollSourcesOn(kind, snapshot.appearance)}
       />
 
       {renderDialogs?.(api)}
@@ -1192,6 +1198,7 @@ function PrintDeck<T, A extends DeckAppearance>({
   htmlFor,
   renderCard,
   showPriceSources = false,
+  showScrollSources = false,
 }: {
   items: readonly T[];
   appearance: A;
@@ -1202,6 +1209,7 @@ function PrintDeck<T, A extends DeckAppearance>({
   htmlFor: (item: T) => { bodyHtml: string; extraHtml: string };
   renderCard: (props: CardRenderProps<T, A>) => ReactNode;
   showPriceSources?: boolean;
+  showScrollSources?: boolean;
 }) {
   const [reported, setReported] = useState<Record<string, CardSlice[]>>({});
   const onSlices = useCallback((id: string, slices: CardSlice[]) => {
@@ -1265,6 +1273,7 @@ function PrintDeck<T, A extends DeckAppearance>({
             cutMarks={cutMarks}
             showNote={!duplex && last && items.length > 0}
             showPriceSources={showPriceSources}
+            showScrollSources={showScrollSources}
             keyOf={keyOf}
             renderCard={renderCard}
           />,
@@ -1280,6 +1289,7 @@ function PrintDeck<T, A extends DeckAppearance>({
             cutMarks={cutMarks}
             showNote={last && items.length > 0}
             showPriceSources={showPriceSources}
+            showScrollSources={showScrollSources}
             keyOf={keyOf}
             renderCard={renderCard}
           />,
@@ -1298,6 +1308,7 @@ function CardPrintPage<T, A extends DeckAppearance>({
   cutMarks,
   showNote,
   showPriceSources = false,
+  showScrollSources = false,
   keyOf,
   renderCard,
 }: {
@@ -1308,6 +1319,7 @@ function CardPrintPage<T, A extends DeckAppearance>({
   cutMarks: boolean;
   showNote: boolean;
   showPriceSources?: boolean;
+  showScrollSources?: boolean;
   keyOf: (item: T) => string;
   renderCard: (props: CardRenderProps<T, A>) => ReactNode;
 }) {
@@ -1339,6 +1351,7 @@ function CardPrintPage<T, A extends DeckAppearance>({
         <CardAttribution
           className="spell-print-note text-[#333]!"
           showPriceSources={showPriceSources}
+          showScrollSources={showScrollSources}
         />
       ) : null}
     </section>

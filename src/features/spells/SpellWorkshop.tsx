@@ -13,6 +13,7 @@ import { levelLabel, schoolLabel } from "@/features/spells/spellLabels";
 import { useSpellFilter } from "@/hooks/spells/useSpellFilter";
 import { LANGUAGE_OPTIONS } from "@/lib/languages";
 import { COLOR_MODES, type CardAppearance } from "@/lib/spells/appearance";
+import { CARD_FACES, isCardFace, isScrollPrice, SCROLL_PRICES } from "@/lib/spells/scrollPrice";
 import { bundledSpells } from "@/lib/spells/catalog";
 import {
   ALL_SPELL_LEVELS,
@@ -99,6 +100,52 @@ export function SpellWorkshop({ search }: { search: WorkshopSearch }) {
       colorModes={COLOR_MODES}
       colorModeLabel={(mode) => t(`color_${mode}`)}
       overflowLabel={t("longSpells")}
+      renderToolbar={(appearance, onChange) => (
+        <>
+          <div className="flex flex-col justify-end gap-1">
+            <span className="text-xs leading-none text-muted-foreground">{t("cardFace")}</span>
+            <ToggleGroup
+              variant="outline"
+              size="sm"
+              spacing={0}
+              aria-label={t("cardFace")}
+              value={[appearance.cardFace]}
+              onValueChange={(next) => {
+                const picked = next[next.length - 1];
+                if (!isCardFace(picked)) return;
+                onChange({ ...appearance, cardFace: picked });
+              }}
+            >
+              {CARD_FACES.map((mode) => (
+                <ToggleGroupItem key={mode} value={mode}>
+                  {t(`face_${mode}`)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+          <div className="flex flex-col justify-end gap-1">
+            <span className="text-xs leading-none text-muted-foreground">{t("scrollPrice")}</span>
+            <ToggleGroup
+              variant="outline"
+              size="sm"
+              spacing={0}
+              aria-label={t("scrollPrice")}
+              value={[appearance.scrollPrice]}
+              onValueChange={(next) => {
+                const picked = next[next.length - 1];
+                if (!isScrollPrice(picked)) return;
+                onChange({ ...appearance, scrollPrice: picked });
+              }}
+            >
+              {SCROLL_PRICES.map((mode) => (
+                <ToggleGroupItem key={mode} value={mode}>
+                  {t(`price_${mode}`)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+        </>
+      )}
       emptyTitle={t("deckEmptyTitle")}
       emptyDescription={t("deckEmptyBody")}
       removeLabel={t("removeSpell")}
