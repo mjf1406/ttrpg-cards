@@ -412,6 +412,15 @@
   font-weight: 700;
 }
 
+.export-capture-host {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: #fff;
+}
+
 .spell-print-sheet {
   position: absolute;
   top: 0;

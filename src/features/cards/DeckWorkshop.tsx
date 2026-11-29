@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "@convex-dev/auth/react";
-import { PrinterIcon, SaveIcon } from "lucide-react";
+import { CircleQuestionMarkIcon, DownloadIcon, PrinterIcon, SaveIcon } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -11,6 +11,7 @@ import {
   type CSSProperties,
   type Dispatch,
   type ReactNode,
+  type RefObject,
   type SetStateAction,
 } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +19,7 @@ import { cn } from "cn";
 
 import { AppFooter } from "@/components/navigation/AppFooter";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -37,6 +39,12 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast-manager";
@@ -77,6 +85,16 @@ import {
   writePrintPaper,
   type PaperId,
 } from "@/lib/cards/print";
+import { captureNodePng } from "@/lib/cards/captureSheet";
+import {
+  cardFileName,
+  downloadBlob,
+  pageFileName,
+  zipBlob,
+  zipFileName,
+  zipPngs,
+  type ExportKind,
+} from "@/lib/cards/exportFiles";
 import type { CardSlice } from "@/lib/cards/slice";
 import type { StoredList, StoredPreset, WorkshopSnapshot } from "@/lib/cards/store";
 import { isSelfHosted } from "@/lib/selfHosted";
@@ -233,6 +251,9 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   const [loadOpen, setLoadOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
+  const [pdfOpen, setPdfOpen] = useState(false);
+  const printSheetRef = useRef<HTMLDivElement>(null);
+  const exportBusy = useRef(false);
   const [browserSheet, setBrowserSheet] = useState(false);
   const [deckSheet, setDeckSheet] = useState(false);
   const [listName, setListName] = useState("");
@@ -331,6 +352,59 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
     paperBox(printPaper.paperId, printPaper.orientation),
   );
   const paperOptions = PAPER_IDS.map((id) => ({ value: id, label: t(`paper_${id}`) }));
+  const paperLabel = `${t(`paper_${printPaper.paperId}`)}, ${t(
+    printPaper.orientation === "landscape" ? "paperLandscape" : "paperPortrait",
+  )}`;
+
+  const openPdfPrint = () => {
+    setPdfOpen(false);
+    requestAnimationFrame(() => {
+      window.print();
+    });
+  };
+
+  const exportImages = async (kind: ExportKind) => {
+    if (exportBusy.current) return;
+    const sheet = printSheetRef.current;
+    if (!sheet) return;
+    exportBusy.current = true;
+    const toastId = toast.add({
+      type: "loading",
+      title: t("exportPreparing"),
+      timeout: 0,
+    });
+    try {
+      const files: Array<{ name: string; bytes: Uint8Array }> = [];
+      if (kind === "pages") {
+        for (const page of sheet.querySelectorAll<HTMLElement>("[data-print-page]")) {
+          const name = page.dataset.printPage;
+          if (!name) continue;
+          const blob = await captureNodePng(page);
+          files.push({ name, bytes: new Uint8Array(await blob.arrayBuffer()) });
+        }
+      } else {
+        for (const slot of sheet.querySelectorAll<HTMLElement>("[data-card-export]")) {
+          const name = slot.dataset.cardExport;
+          const card = slot.querySelector<HTMLElement>(".spell-card");
+          if (!name || !card) continue;
+          const blob = await captureNodePng(card);
+          files.push({ name, bytes: new Uint8Array(await blob.arrayBuffer()) });
+        }
+      }
+      if (files.length === 0) throw new Error("No images");
+      const zipped = await zipPngs(files);
+      downloadBlob(zipBlob(zipped), zipFileName(downloadName, kind));
+      toast.close(toastId);
+    } catch {
+      toast.update(toastId, {
+        type: "error",
+        title: t("exportFailed"),
+        timeout: 5000,
+      });
+    } finally {
+      exportBusy.current = false;
+    }
+  };
 
   const addKeys = (keys: string[]) => {
     setSnapshot((current) => {
@@ -716,7 +790,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
           <SaveIcon data-icon="inline-start" />
           {t("saveBrowser")}
         </Button>
-        <div className="flex items-center gap-2 self-end">
+        <div className="flex flex-wrap items-center gap-2 self-end">
           <span className="text-sm text-muted-foreground">{t("previewFace")}</span>
           <ToggleGroup
             variant="outline"
@@ -742,15 +816,35 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
               {t("previewBacks")}
             </ToggleGroupItem>
           </ToggleGroup>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <Label
               htmlFor="toolbar-print-backs"
               className="text-sm font-normal text-muted-foreground"
             >
               {t("printBacks")}
             </Label>
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={t("printBacksHelpLabel")}
+                  />
+                }
+              >
+                <CircleQuestionMarkIcon />
+              </PopoverTrigger>
+              <PopoverContent side="bottom" className="w-64 text-left">
+                <PopoverDescription className="text-popover-foreground">
+                  {t("duplexHintLong")}
+                </PopoverDescription>
+              </PopoverContent>
+            </Popover>
             <Switch
               id="toolbar-print-backs"
+              className="ml-1"
               checked={printBacks}
               onCheckedChange={(enabled) =>
                 setAppearance({
@@ -828,21 +922,52 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
               {t("presets")}
             </Button>
           </div>
-          <Button
-            type="button"
-            className="h-auto self-stretch"
-            onClick={() => window.print()}
-            disabled={deckItems.length === 0}
-          >
-            <PrinterIcon data-icon="inline-start" />
-            {t("print")}
-          </Button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="default"
+                  size="icon"
+                  className="self-end"
+                  aria-label={t("print")}
+                  onClick={() => window.print()}
+                  disabled={deckItems.length === 0}
+                />
+              }
+            >
+              <PrinterIcon />
+            </TooltipTrigger>
+            <TooltipContent>{t("print")}</TooltipContent>
+          </Tooltip>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="default"
+                  size="icon"
+                  className="self-end"
+                  aria-label={t("downloadMenu")}
+                  disabled={deckItems.length === 0}
+                />
+              }
+            >
+              <DownloadIcon />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={() => setPdfOpen(true)}>{t("savePdf")}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void exportImages("pages")}>
+                  {t("downloadPages")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void exportImages("cards")}>
+                  {t("downloadCards")}
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-        {printBacks ? (
-          <p className="basis-full text-xs text-muted-foreground">
-            {t(snapshot.appearance.back.flip === "short" ? "duplexHintShort" : "duplexHintLong")}
-          </p>
-        ) : null}
       </div>
 
       <div className="relative min-h-0 flex-1 overflow-x-clip">
@@ -988,17 +1113,37 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
       </div>
 
       <PrintDeck
+        sheetRef={printSheetRef}
         items={deckItems}
         appearance={snapshot.appearance}
         paperId={printPaper.paperId}
         orientation={printPaper.orientation}
         cutMarks={printPaper.cutMarks}
         keyOf={keyOf}
+        nameOf={nameOf}
         htmlFor={htmlFor}
         renderCard={renderCard}
         showPriceSources={kind === "weapon"}
         showScrollSources={scrollSourcesOn(kind, snapshot.appearance)}
       />
+      <Dialog open={pdfOpen} onOpenChange={setPdfOpen}>
+        <DialogContent className="no-print">
+          <DialogHeader>
+            <DialogTitle>{t("savePdfTitle")}</DialogTitle>
+          </DialogHeader>
+          <ol className="list-decimal space-y-1 pl-5 text-sm">
+            <li>{t("savePdfStepDestination")}</li>
+            <li>{t("savePdfStepPaper", { paper: paperLabel })}</li>
+            <li>{t("savePdfStepMargins")}</li>
+            <li>{t("savePdfStepBackground")}</li>
+          </ol>
+          <DialogFooter>
+            <Button type="button" onClick={openPdfPrint}>
+              {t("savePdfOpen")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {renderDialogs?.(api)}
 
@@ -1188,24 +1333,36 @@ function SliceReport({
   return null;
 }
 
+type PrintCard<T> = {
+  item: T;
+  slice: CardSlice;
+  part: number;
+  parts: number;
+  fileIndex: number;
+};
+
 function PrintDeck<T, A extends DeckAppearance>({
+  sheetRef,
   items,
   appearance,
   paperId,
   orientation,
   cutMarks,
   keyOf,
+  nameOf,
   htmlFor,
   renderCard,
   showPriceSources = false,
   showScrollSources = false,
 }: {
+  sheetRef: RefObject<HTMLDivElement | null>;
   items: readonly T[];
   appearance: A;
   paperId: PaperId;
   orientation: "portrait" | "landscape";
   cutMarks: boolean;
   keyOf: (item: T) => string;
+  nameOf: (item: T) => string;
   htmlFor: (item: T) => { bodyHtml: string; extraHtml: string };
   renderCard: (props: CardRenderProps<T, A>) => ReactNode;
   showPriceSources?: boolean;
@@ -1222,18 +1379,46 @@ function PrintDeck<T, A extends DeckAppearance>({
   const card = CARD_SIZES[appearance.size];
   const box = paperBox(paperId, orientation);
   const grid = fitGrid(card, box);
-  const cards: Array<{ item: T; slice: CardSlice; part: number; parts: number }> = [];
+  const cards: PrintCard<T>[] = [];
   for (const item of items) {
     const key = keyOf(item);
     const html = htmlFor(item);
     const slices = reported[key] ?? [{ bodyHtml: html.bodyHtml, extraHtml: html.extraHtml }];
     slices.forEach((slice, index) => {
-      cards.push({ item, slice, part: index + 1, parts: slices.length });
+      cards.push({
+        item,
+        slice,
+        part: index + 1,
+        parts: slices.length,
+        fileIndex: cards.length + 1,
+      });
     });
   }
 
   const duplex = appearance.back.enabled;
   const fronts = paginate(cards, grid.cols * grid.rows);
+  const sheets: Array<{
+    face: "front" | "back";
+    items: Array<PrintCard<T> | null>;
+    pageFile: string;
+    showNote: boolean;
+  }> = [];
+  fronts.forEach((page, pageIndex) => {
+    const last = pageIndex === fronts.length - 1;
+    sheets.push({
+      face: "front",
+      items: fillPage(page, grid.cols, grid.rows),
+      pageFile: pageFileName(sheets.length + 1, "front"),
+      showNote: !duplex && last && items.length > 0,
+    });
+    if (!duplex) return;
+    sheets.push({
+      face: "back",
+      items: mirrorPage(page, grid.cols, grid.rows, appearance.back.flip),
+      pageFile: pageFileName(sheets.length + 1, "back"),
+      showNote: last && items.length > 0,
+    });
+  });
   const pageStyle: CSSProperties = {
     width: `${grid.pageWidthIn}in`,
     height: `${grid.pageHeightIn}in`,
@@ -1245,7 +1430,7 @@ function PrintDeck<T, A extends DeckAppearance>({
   };
 
   return (
-    <div className="spell-print-sheet" aria-hidden="true">
+    <div ref={sheetRef} className="spell-print-sheet" aria-hidden="true">
       <style>{`@media print { @page { size: ${box.pageCss}; margin: 0; } }`}</style>
       {items.map((item) => {
         const key = keyOf(item);
@@ -1261,41 +1446,23 @@ function PrintDeck<T, A extends DeckAppearance>({
           </CardFaces>
         );
       })}
-      {fronts.flatMap((page, pageIndex) => {
-        const last = pageIndex === fronts.length - 1;
-        const sheets = [
-          <CardPrintPage
-            key={`front-${pageIndex}`}
-            items={fillPage(page, grid.cols, grid.rows)}
-            appearance={appearance}
-            face="front"
-            style={pageStyle}
-            cutMarks={cutMarks}
-            showNote={!duplex && last && items.length > 0}
-            showPriceSources={showPriceSources}
-            showScrollSources={showScrollSources}
-            keyOf={keyOf}
-            renderCard={renderCard}
-          />,
-        ];
-        if (!duplex) return sheets;
-        sheets.push(
-          <CardPrintPage
-            key={`back-${pageIndex}`}
-            items={mirrorPage(page, grid.cols, grid.rows, appearance.back.flip)}
-            appearance={appearance}
-            face="back"
-            style={pageStyle}
-            cutMarks={cutMarks}
-            showNote={last && items.length > 0}
-            showPriceSources={showPriceSources}
-            showScrollSources={showScrollSources}
-            keyOf={keyOf}
-            renderCard={renderCard}
-          />,
-        );
-        return sheets;
-      })}
+      {sheets.map((sheet) => (
+        <CardPrintPage
+          key={sheet.pageFile}
+          items={sheet.items}
+          appearance={appearance}
+          face={sheet.face}
+          pageFile={sheet.pageFile}
+          style={pageStyle}
+          cutMarks={cutMarks}
+          showNote={sheet.showNote}
+          showPriceSources={showPriceSources}
+          showScrollSources={showScrollSources}
+          keyOf={keyOf}
+          nameOf={nameOf}
+          renderCard={renderCard}
+        />
+      ))}
     </div>
   );
 }
@@ -1304,35 +1471,44 @@ function CardPrintPage<T, A extends DeckAppearance>({
   items,
   appearance,
   face,
+  pageFile,
   style,
   cutMarks,
   showNote,
   showPriceSources = false,
   showScrollSources = false,
   keyOf,
+  nameOf,
   renderCard,
 }: {
-  items: Array<{ item: T; slice: CardSlice; part: number; parts: number } | null>;
+  items: Array<PrintCard<T> | null>;
   appearance: A;
   face: "front" | "back";
+  pageFile: string;
   style: CSSProperties;
   cutMarks: boolean;
   showNote: boolean;
   showPriceSources?: boolean;
   showScrollSources?: boolean;
   keyOf: (item: T) => string;
+  nameOf: (item: T) => string;
   renderCard: (props: CardRenderProps<T, A>) => ReactNode;
 }) {
   return (
-    <section className="spell-print-page" data-face={face} style={style}>
+    <section className="spell-print-page" data-face={face} data-print-page={pageFile} style={style}>
       {items.map((entry, slot) => (
         <div
-          key={entry ? `${keyOf(entry.item)}-${entry.part}` : `empty-${slot}`}
+          key={entry ? `${keyOf(entry.item)}-${entry.part}-${face}` : `empty-${slot}`}
           className={cn(
             "spell-print-slot",
             !entry && "spell-print-slot-empty",
             entry && cutMarks && "spell-print-marks",
           )}
+          data-card-export={
+            entry
+              ? cardFileName(entry.fileIndex, nameOf(entry.item), entry.part, entry.parts, face)
+              : undefined
+          }
         >
           {entry
             ? renderCard({
