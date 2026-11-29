@@ -133,7 +133,7 @@ export function EdgeSheet({
               <XIcon />
             </Button>
           </div>
-          <div className="min-h-0 flex-1 overflow-hidden">{active.children}</div>
+          <div className="min-h-0 flex-1 overflow-hidden">{open ? active.children : null}</div>
         </div>
         {side === "left" ? tabs : null}
       </div>

@@ -304,6 +304,14 @@ export function DeckList<T>({
   removeLabel: string;
 }) {
   const { t } = useTranslation("cards");
+  const listRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => listRef.current,
+    estimateSize: () => 45,
+    overscan: 8,
+  });
+
   return (
     <div className="flex h-full min-h-0 flex-col gap-2">
       <div
@@ -322,43 +330,48 @@ export function DeckList<T>({
           {t("clearDeck")}
         </Button>
       </div>
-      <ul className="min-h-0 flex-1 overflow-auto">
-        {items.map((item, index) => {
-          const key = keyOf(item);
-          return (
-            <li
-              key={key}
-              draggable
-              onDragStart={(event) => event.dataTransfer.setData("text/plain", String(index))}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault();
-                const from = Number(event.dataTransfer.getData("text/plain"));
-                onReorder(from, index);
-              }}
-              className="flex items-center gap-2 border-b py-1"
-            >
-              <button
-                type="button"
-                className={`min-w-0 flex-1 text-left ${focusKey === key ? "font-medium" : ""}`}
-                onClick={() => onFocus(key)}
+      <div ref={listRef} className="min-h-0 flex-1 overflow-auto">
+        <ul className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
+          {virtualizer.getVirtualItems().map((row) => {
+            const item = items[row.index];
+            if (!item) return null;
+            const key = keyOf(item);
+            return (
+              <li
+                key={key}
+                draggable
+                onDragStart={(event) => event.dataTransfer.setData("text/plain", String(row.index))}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  const from = Number(event.dataTransfer.getData("text/plain"));
+                  onReorder(from, row.index);
+                }}
+                className="absolute top-0 left-0 flex w-full items-center gap-2 border-b py-1"
+                style={{ height: row.size, transform: `translateY(${row.start}px)` }}
               >
-                {renderLine(item)}
-              </button>
-              <Button
-                type="button"
-                variant="destructive"
-                size="icon-sm"
-                className="mr-1"
-                aria-label={removeLabel}
-                onClick={() => onRemove(key)}
-              >
-                <Trash2Icon />
-              </Button>
-            </li>
-          );
-        })}
-      </ul>
+                <button
+                  type="button"
+                  className={`min-w-0 flex-1 text-left ${focusKey === key ? "font-medium" : ""}`}
+                  onClick={() => onFocus(key)}
+                >
+                  {renderLine(item)}
+                </button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="icon-sm"
+                  className="mr-1"
+                  aria-label={removeLabel}
+                  onClick={() => onRemove(key)}
+                >
+                  <Trash2Icon />
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }

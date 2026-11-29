@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import {
   CARD_FONT_STACK,
@@ -53,67 +53,110 @@ function measureHigherIn(probe: HTMLDivElement, extraHtml: string, higherPt: num
   return heightIn;
 }
 
+type MeasureTiming = "layout" | "paint";
+
 type CardFacesProps = {
   bodyHtml: string;
   extraHtml: string;
   appearance: MeasuredAppearance;
   children: (slices: CardSlice[]) => ReactNode;
+  /** Called after a real measure. The first placeholder slices are not reported. */
+  onMeasured?: (slices: CardSlice[]) => void;
+  /**
+   * `layout` measures before paint. Print and export use that path.
+   * `paint` measures after the first paint so a large deck can appear first.
+   */
+  measureTiming?: MeasureTiming;
 };
 
-export function CardFaces({ bodyHtml, extraHtml, appearance, children }: CardFacesProps) {
+function bindMeasure(
+  probe: HTMLDivElement,
+  input: {
+    bodyHtml: string;
+    extraHtml: string;
+    appearance: MeasuredAppearance;
+    metrics: ReturnType<typeof metricsFor>;
+    rows: number;
+    heightIn: number;
+  },
+  onReady: (slices: CardSlice[]) => void,
+) {
+  let cancelled = false;
+  const measure = () => {
+    if (cancelled) return;
+    const { bodyHtml, extraHtml, appearance, metrics, rows, heightIn } = input;
+    const higherIn =
+      rows > 0 && extraHtml && shows(appearance, "showHigher")
+        ? measureHigherIn(probe, extraHtml, metrics.higherPt)
+        : 0;
+    const reserve =
+      rows > 0
+        ? Math.min(
+            scrollDescriptionChromeIn(metrics, rows, higherIn, shows(appearance, "showStats")),
+            heightIn - 0.4,
+          )
+        : 1.2;
+    probe.style.height = `calc(${heightIn}in - ${reserve}in)`;
+    if (probe.clientHeight < 1) return;
+    const next = sliceHtml(
+      bodyHtml,
+      extraHtml,
+      (html) => {
+        probe.innerHTML = html;
+        return probe.scrollHeight <= probe.clientHeight + 1;
+      },
+      appearance.overflow === "split",
+    );
+    const resolved = next.length > 0 ? next : [{ bodyHtml: "", extraHtml: "" }];
+    onReady(resolved);
+  };
+  measure();
+  if ("fonts" in document) void document.fonts.ready.then(measure);
+  return () => {
+    cancelled = true;
+  };
+}
+
+export function CardFaces({
+  bodyHtml,
+  extraHtml,
+  appearance,
+  children,
+  onMeasured,
+  measureTiming = "layout",
+}: CardFacesProps) {
   const probeRef = useRef<HTMLDivElement>(null);
+  const onMeasuredRef = useRef(onMeasured);
+  onMeasuredRef.current = onMeasured;
   const [slices, setSlices] = useState<CardSlice[]>([{ bodyHtml, extraHtml }]);
   const size = CARD_SIZES[appearance.size];
-  const metrics = metricsFor(appearance);
+  const metrics = useMemo(() => metricsFor(appearance), [appearance]);
   const rows = scrollRows(appearance);
+
+  const report = (resolved: CardSlice[]) => {
+    setSlices(resolved);
+    onMeasuredRef.current?.(resolved);
+  };
 
   useLayoutEffect(() => {
     const probe = probeRef.current;
-    if (!probe) return;
-    let cancelled = false;
-    const measure = () => {
-      if (cancelled) return;
-      const higherIn =
-        rows > 0 && extraHtml && shows(appearance, "showHigher")
-          ? measureHigherIn(probe, extraHtml, metrics.higherPt)
-          : 0;
-      const reserve =
-        rows > 0
-          ? Math.min(
-              scrollDescriptionChromeIn(metrics, rows, higherIn, shows(appearance, "showStats")),
-              size.heightIn - 0.4,
-            )
-          : 1.2;
-      probe.style.height = `calc(${size.heightIn}in - ${reserve}in)`;
-      if (probe.clientHeight < 1) return;
-      const next = sliceHtml(
-        bodyHtml,
-        extraHtml,
-        (html) => {
-          probe.innerHTML = html;
-          return probe.scrollHeight <= probe.clientHeight + 1;
-        },
-        appearance.overflow === "split",
-      );
-      setSlices(next.length > 0 ? next : [{ bodyHtml: "", extraHtml: "" }]);
-    };
-    measure();
-    if ("fonts" in document) void document.fonts.ready.then(measure);
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    appearance,
-    bodyHtml,
-    extraHtml,
-    metrics.bodyPt,
-    metrics.footerPt,
-    metrics.higherPt,
-    metrics.lineHeight,
-    metrics.statsPt,
-    rows,
-    size.heightIn,
-  ]);
+    if (measureTiming !== "layout" || !probe) return;
+    return bindMeasure(
+      probe,
+      { bodyHtml, extraHtml, appearance, metrics, rows, heightIn: size.heightIn },
+      report,
+    );
+  }, [appearance, bodyHtml, extraHtml, measureTiming, metrics, rows, size.heightIn]);
+
+  useEffect(() => {
+    const probe = probeRef.current;
+    if (measureTiming !== "paint" || !probe) return;
+    return bindMeasure(
+      probe,
+      { bodyHtml, extraHtml, appearance, metrics, rows, heightIn: size.heightIn },
+      report,
+    );
+  }, [appearance, bodyHtml, extraHtml, measureTiming, metrics, rows, size.heightIn]);
 
   return (
     <>

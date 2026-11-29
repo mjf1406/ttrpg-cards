@@ -57,10 +57,25 @@ function placeLibraryAfterSpells<T extends { to: string }>(links: readonly T[]):
 }
 
 const desktopLinkClassName =
-  "text-sm font-medium text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+  "group relative inline-flex h-full items-center px-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[status=active]:text-foreground data-[status=active]:after:absolute data-[status=active]:after:inset-x-2 data-[status=active]:after:-bottom-px data-[status=active]:after:h-0.5 data-[status=active]:after:bg-foreground data-[status=active]:after:content-['']";
 
 const mobileLinkClassName =
-  "block w-full rounded-md px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+  "group block w-full rounded-md border-l-2 border-transparent px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[status=active]:border-foreground data-[status=active]:bg-muted data-[status=active]:text-foreground";
+
+function NavLinkLabel({ label }: { label: string }) {
+  return (
+    <span className="inline-grid">
+      <span className="col-start-1 row-start-1 group-data-[status=active]:font-semibold">
+        {label}
+      </span>
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1 font-semibold">
+        {label}
+      </span>
+    </span>
+  );
+}
+
+const navLinkActiveOptions = { exact: true, includeSearch: false } as const;
 
 export function Navbar() {
   const { t, i18n } = useTranslation("common");
@@ -92,16 +107,15 @@ export function Navbar() {
         >
           <Logo />
         </Link>
-        <nav className="hidden min-w-0 flex-1 items-center justify-center gap-3 md:flex">
+        <nav className="hidden h-full min-w-0 flex-1 items-stretch justify-center gap-1 md:flex">
           {navLinks.map(({ to, labelKey }) => (
             <Link
               key={to}
               to={to}
               className={desktopLinkClassName}
-              activeOptions={{ exact: true }}
-              activeProps={{ className: `${desktopLinkClassName} text-foreground` }}
+              activeOptions={navLinkActiveOptions}
             >
-              {t(labelKey)}
+              <NavLinkLabel label={t(labelKey)} />
             </Link>
           ))}
         </nav>
@@ -121,11 +135,10 @@ export function Navbar() {
                     key={to}
                     to={to}
                     className={mobileLinkClassName}
-                    activeOptions={{ exact: true }}
-                    activeProps={{ className: `${mobileLinkClassName} text-foreground` }}
+                    activeOptions={navLinkActiveOptions}
                     onClick={() => setMobileOpen(false)}
                   >
-                    {t(labelKey)}
+                    <NavLinkLabel label={t(labelKey)} />
                   </Link>
                 ))}
               </nav>

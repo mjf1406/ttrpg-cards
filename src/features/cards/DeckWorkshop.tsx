@@ -14,6 +14,7 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
+import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 
@@ -51,6 +52,7 @@ import { toast } from "@/components/ui/toast-manager";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { CardAttribution } from "@/features/cards/CardAttribution";
 import { CardFaces } from "@/features/cards/CardFaces";
+import { DeckGrid, type DeckGridHandle } from "@/features/cards/DeckGrid";
 import { CardSizeOption } from "@/features/cards/CardSizeOption";
 import { EdgeSheet } from "@/features/cards/EdgeSheet";
 import { DeckList, FilterSelect, NameDialog, SortMenu } from "@/features/cards/workshopParts";
@@ -145,6 +147,10 @@ function sameSlices(left: CardSlice[] | undefined, right: CardSlice[]): boolean 
     (item, index) =>
       item.bodyHtml === right[index]?.bodyHtml && item.extraHtml === right[index]?.extraHtml,
   );
+}
+
+function isWideWindow(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(min-width: 64rem)").matches;
 }
 
 function mergeCustoms<T>(
@@ -253,9 +259,12 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pdfOpen, setPdfOpen] = useState(false);
   const printSheetRef = useRef<HTMLDivElement>(null);
+  const deckGridRef = useRef<DeckGridHandle>(null);
   const exportBusy = useRef(false);
+  const [printLive, setPrintLive] = useState(false);
   const [browserSheet, setBrowserSheet] = useState(false);
   const [deckSheet, setDeckSheet] = useState(false);
+  const [wide, setWide] = useState(isWideWindow);
   const [listName, setListName] = useState("");
   const [pasteText, setPasteText] = useState("");
   const [nameInvalid, setNameInvalid] = useState(false);
@@ -277,8 +286,13 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   useEffect(() => {
     const media = window.matchMedia("(min-width: 64rem)");
     const onChange = () => {
-      if (media.matches) setDeckSheet(false);
+      setWide(media.matches);
+      if (media.matches) {
+        setDeckSheet(false);
+        setBrowserSheet(false);
+      }
     };
+    onChange();
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
   }, []);
@@ -330,11 +344,20 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
     .filter((item): item is T => item !== undefined);
 
   useEffect(() => {
-    if (!focusKey) return;
-    const index = snapshot.keys.indexOf(focusKey);
-    if (index < 0) return;
-    document.getElementById(`deck-card-${index}`)?.scrollIntoView({ block: "nearest" });
-  }, [focusKey, snapshot.keys]);
+    const onBeforePrint = () => {
+      flushSync(() => setPrintLive(true));
+    };
+    const onAfterPrint = () => {
+      if (exportBusy.current) return;
+      setPrintLive(false);
+    };
+    window.addEventListener("beforeprint", onBeforePrint);
+    window.addEventListener("afterprint", onAfterPrint);
+    return () => {
+      window.removeEventListener("beforeprint", onBeforePrint);
+      window.removeEventListener("afterprint", onAfterPrint);
+    };
+  }, []);
 
   const update = (patch: Partial<WorkshopSnapshot<T, A>>) => {
     setSnapshot((current) => ({ ...current, ...patch }));
@@ -365,15 +388,16 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
 
   const exportImages = async (kind: ExportKind) => {
     if (exportBusy.current) return;
-    const sheet = printSheetRef.current;
-    if (!sheet) return;
     exportBusy.current = true;
     const toastId = toast.add({
       type: "loading",
       title: t("exportPreparing"),
       timeout: 0,
     });
+    flushSync(() => setPrintLive(true));
+    const sheet = printSheetRef.current;
     try {
+      if (!sheet) throw new Error("No images");
       const files: Array<{ name: string; bytes: Uint8Array }> = [];
       if (kind === "pages") {
         for (const page of sheet.querySelectorAll<HTMLElement>("[data-print-page]")) {
@@ -403,6 +427,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
       });
     } finally {
       exportBusy.current = false;
+      setPrintLive(false);
     }
   };
 
@@ -420,9 +445,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   const showItem = (key: string) => {
     setFocusKey(key);
     setDeckSheet(false);
-    const index = snapshot.keys.indexOf(key);
-    if (index < 0) return;
-    document.getElementById(`deck-card-${index}`)?.scrollIntoView({ block: "nearest" });
+    deckGridRef.current?.scrollToKey(key);
   };
 
   const sortLocale =
@@ -972,7 +995,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
 
       <div className="relative min-h-0 flex-1 overflow-x-clip">
         <div className="no-print grid h-full min-h-0 lg:grid-cols-[26rem_minmax(0,1fr)_minmax(18rem,22rem)]">
-          <aside className="hidden min-h-0 flex-col border-r p-3 lg:flex">{browser}</aside>
+          {wide ? <aside className="flex min-h-0 flex-col border-r p-3">{browser}</aside> : null}
           <section className="flex min-h-0 flex-col gap-3 p-3 pl-12 pr-12 lg:pl-3 lg:pr-3">
             <div className="flex justify-end">
               <SortMenu
@@ -990,44 +1013,16 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
                 </EmptyHeader>
               </Empty>
             ) : (
-              <div className="flex min-h-0 flex-1 flex-wrap content-start items-start gap-4 overflow-auto">
-                {deckItems.map((item, itemIndex) => {
-                  const key = keyOf(item);
-                  const html = htmlFor(item);
-                  return (
-                    <CardFaces
-                      key={key}
-                      bodyHtml={html.bodyHtml}
-                      extraHtml={html.extraHtml}
-                      appearance={snapshot.appearance}
-                    >
-                      {(slices) => (
-                        <div className="contents">
-                          {slices.map((slice, index) => (
-                            <div
-                              key={`${key}-${index}`}
-                              id={index === 0 ? `deck-card-${itemIndex}` : undefined}
-                              className={
-                                focusKey === key ? "rounded-lg ring-2 ring-primary" : undefined
-                              }
-                            >
-                              {renderCard({
-                                item,
-                                appearance: snapshot.appearance,
-                                bodyHtml: previewFace === "back" ? "" : slice.bodyHtml,
-                                extraHtml: previewFace === "back" ? "" : slice.extraHtml,
-                                part: index + 1,
-                                parts: slices.length,
-                                face: previewFace,
-                              })}
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </CardFaces>
-                  );
-                })}
-              </div>
+              <DeckGrid
+                ref={deckGridRef}
+                items={deckItems}
+                focusKey={focusKey}
+                appearance={snapshot.appearance}
+                previewFace={previewFace}
+                keyOf={keyOf}
+                htmlFor={htmlFor}
+                renderCard={renderCard}
+              />
             )}
             <CardAttribution
               className="text-xs text-muted-foreground"
@@ -1035,22 +1030,24 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
               showScrollSources={scrollSourcesOn(kind, snapshot.appearance)}
             />
           </section>
-          <aside className="hidden min-h-0 flex-col border-l lg:flex">
-            <div className="min-h-0 flex-1 overflow-hidden p-3 pr-12">
-              <DeckList
-                items={deckItems}
-                focusKey={focusKey}
-                keyOf={keyOf}
-                renderLine={renderLine}
-                onFocus={showItem}
-                onClear={() => update({ keys: [] })}
-                onRemove={removeItem}
-                onReorder={reorderDeck}
-                removeLabel={removeLabel}
-              />
-            </div>
-            <AppFooter variant="sidebar" className="pr-12" />
-          </aside>
+          {wide ? (
+            <aside className="flex min-h-0 flex-col border-l">
+              <div className="min-h-0 flex-1 overflow-hidden p-3 pr-12">
+                <DeckList
+                  items={deckItems}
+                  focusKey={focusKey}
+                  keyOf={keyOf}
+                  renderLine={renderLine}
+                  onFocus={showItem}
+                  onClear={() => update({ keys: [] })}
+                  onRemove={removeItem}
+                  onReorder={reorderDeck}
+                  removeLabel={removeLabel}
+                />
+              </div>
+              <AppFooter variant="sidebar" className="pr-12" />
+            </aside>
+          ) : null}
         </div>
         <EdgeSheet
           openId={browserSheet ? "browse" : null}
@@ -1068,7 +1065,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
             {
               id: "browse",
               label: t("browse"),
-              children: <div className="h-full min-h-0 p-3">{browser}</div>,
+              children: wide ? null : <div className="h-full min-h-0 p-3">{browser}</div>,
             },
           ]}
         />
@@ -1091,7 +1088,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
               id: "deck",
               label: t("deckTitle", { count: deckItems.length }),
               tabClassName: "lg:hidden",
-              children: (
+              children: wide ? null : (
                 <div className="h-full min-h-0 overflow-hidden p-3">
                   <DeckList
                     items={deckItems}
@@ -1112,20 +1109,22 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
         />
       </div>
 
-      <PrintDeck
-        sheetRef={printSheetRef}
-        items={deckItems}
-        appearance={snapshot.appearance}
-        paperId={printPaper.paperId}
-        orientation={printPaper.orientation}
-        cutMarks={printPaper.cutMarks}
-        keyOf={keyOf}
-        nameOf={nameOf}
-        htmlFor={htmlFor}
-        renderCard={renderCard}
-        showPriceSources={kind === "weapon"}
-        showScrollSources={scrollSourcesOn(kind, snapshot.appearance)}
-      />
+      {printLive ? (
+        <PrintDeck
+          sheetRef={printSheetRef}
+          items={deckItems}
+          appearance={snapshot.appearance}
+          paperId={printPaper.paperId}
+          orientation={printPaper.orientation}
+          cutMarks={printPaper.cutMarks}
+          keyOf={keyOf}
+          nameOf={nameOf}
+          htmlFor={htmlFor}
+          renderCard={renderCard}
+          showPriceSources={kind === "weapon"}
+          showScrollSources={scrollSourcesOn(kind, snapshot.appearance)}
+        />
+      ) : null}
       <Dialog open={pdfOpen} onOpenChange={setPdfOpen}>
         <DialogContent className="no-print">
           <DialogHeader>
