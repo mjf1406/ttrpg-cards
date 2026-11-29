@@ -3,16 +3,29 @@ import { useTranslation } from "react-i18next";
 
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { DeckWorkshop } from "@/features/cards/DeckWorkshop";
-import { SharedAppearanceFields, SwitchRow } from "@/features/cards/SharedAppearanceFields";
+import {
+  ChoiceField,
+  SharedAppearanceFields,
+  SwitchRow,
+} from "@/features/cards/SharedAppearanceFields";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
 import { WeaponCard } from "@/features/weapons/WeaponCard";
 import { structuredTextToHtml } from "@/lib/cards/html";
 import { compareText, sortKnownKeys } from "@/lib/cards/sort";
 import { bundledWeapons, readWeapons } from "@/lib/weapons/catalog";
 import { defaultWeaponFilters, filterWeapons, type WeaponFilters } from "@/lib/weapons/filter";
-import { WEAPON_COLOR_MODES, type WeaponAppearance } from "@/lib/weapons/appearance";
+import {
+  RARITY_PRESET_IDS,
+  WEAPON_COLOR_MODES,
+  activeRarityPreset,
+  rarityPreset,
+  type RarityPresetId,
+  type WeaponAppearance,
+} from "@/lib/weapons/appearance";
 import { readWeaponWorkshop, writeWeaponWorkshop } from "@/lib/weapons/localStore";
+import { PRICE_MODES, isPriceMode } from "@/lib/weapons/price";
 import {
   CATEGORY_LABEL_KEYS,
   ITEM_CATEGORIES,
@@ -91,6 +104,29 @@ export function WeaponWorkshop() {
       colorModes={WEAPON_COLOR_MODES}
       colorModeLabel={(mode) => t(`color_${mode}`)}
       overflowLabel={tCards("longCards")}
+      renderToolbar={(appearance, onChange) => (
+        <div className="flex flex-col justify-end gap-1">
+          <span className="text-xs leading-none text-muted-foreground">{t("priceMode")}</span>
+          <ToggleGroup
+            variant="outline"
+            size="sm"
+            spacing={0}
+            aria-label={t("priceMode")}
+            value={[appearance.priceMode]}
+            onValueChange={(next) => {
+              const picked = next[next.length - 1];
+              if (!isPriceMode(picked)) return;
+              onChange({ ...appearance, priceMode: picked });
+            }}
+          >
+            {PRICE_MODES.map((mode) => (
+              <ToggleGroupItem key={mode} value={mode}>
+                {t(`price_${mode}`)}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+        </div>
+      )}
       emptyTitle={t("deckEmptyTitle")}
       emptyDescription={t("deckEmptyBody")}
       removeLabel={t("removeCard")}
@@ -279,6 +315,17 @@ function WeaponAppearanceFields({
       backDetailLabel={t("backRarity")}
       extra={
         <>
+          {appearance.colorMode === "rarity" ? (
+            <ChoiceField<RarityPresetId>
+              label={t("rarityPreset")}
+              value={activeRarityPreset(appearance.rarityColors)}
+              options={RARITY_PRESET_IDS}
+              optionLabel={(id) => t(`preset_${id}`)}
+              onChange={(id) =>
+                onChange({ ...appearance, rarityColors: { ...rarityPreset(id).light } })
+              }
+            />
+          ) : null}
           {appearance.colorMode === "rarity"
             ? WEAPON_RARITIES.map((rarity) => (
                 <Field key={rarity}>

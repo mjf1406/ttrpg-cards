@@ -51,6 +51,7 @@ import { useSaveDeck } from "@/hooks/spells/useDecks";
 import { LANGUAGE_OPTIONS } from "@/lib/languages";
 import { isAccountSignInEnabled } from "@/lib/auth/accountSignIn";
 import {
+  applyFontSize,
   CARD_FONTS,
   CARD_FONT_STACK,
   CARD_SIZE_IDS,
@@ -60,7 +61,6 @@ import {
   isCardSize,
   isFontSize,
   isOverflowMode,
-  resetSizeOverrides,
   type SharedAppearance,
 } from "@/lib/cards/appearance";
 import type { CardKind } from "@/lib/cards/kind";
@@ -151,6 +151,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   renderCard,
   renderLine,
   renderAppearance,
+  renderToolbar,
   renderMenuExtras,
   renderDialogs,
   emptyTitle,
@@ -190,6 +191,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   renderCard: (props: CardRenderProps<T, A>) => ReactNode;
   renderLine: (item: T) => ReactNode;
   renderAppearance: (appearance: A, onChange: (appearance: A) => void) => ReactNode;
+  renderToolbar?: (appearance: A, onChange: (appearance: A) => void) => ReactNode;
   renderMenuExtras?: (api: WorkshopApi<T, A>) => ReactNode;
   renderDialogs?: (api: WorkshopApi<T, A>) => ReactNode;
   emptyTitle: string;
@@ -676,19 +678,9 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
           value={snapshot.appearance.fontSize}
           onChange={(next) => {
             if (!isFontSize(next)) return;
-            setAppearance(resetSizeOverrides({ ...snapshot.appearance, fontSize: next }));
+            setAppearance(applyFontSize(snapshot.appearance, next));
           }}
           options={FONT_SIZE_IDS.map((id) => ({ value: id, label: t(`font_${id}`) }))}
-        />
-        <FilterSelect
-          showLabel
-          label={t("colors")}
-          value={snapshot.appearance.colorMode}
-          onChange={(next) => {
-            if (!(colorModes as readonly string[]).includes(next)) return;
-            setAppearance({ ...snapshot.appearance, colorMode: next });
-          }}
-          options={colorModes.map((id) => ({ value: id, label: colorModeLabel(id) }))}
         />
         <FilterSelect
           showLabel
@@ -700,6 +692,17 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
           }}
           options={["truncate", "split"].map((id) => ({ value: id, label: t(id) }))}
         />
+        <FilterSelect
+          showLabel
+          label={t("colors")}
+          value={snapshot.appearance.colorMode}
+          onChange={(next) => {
+            if (!(colorModes as readonly string[]).includes(next)) return;
+            setAppearance({ ...snapshot.appearance, colorMode: next });
+          }}
+          options={colorModes.map((id) => ({ value: id, label: colorModeLabel(id) }))}
+        />
+        {renderToolbar?.(snapshot.appearance, setAppearance)}
         <Button
           type="button"
           variant="secondary"
@@ -897,7 +900,10 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
                 })}
               </div>
             )}
-            <CardAttribution className="text-xs text-muted-foreground" />
+            <CardAttribution
+              className="text-xs text-muted-foreground"
+              showPriceSources={kind === "weapon"}
+            />
           </section>
           <aside className="hidden min-h-0 flex-col border-l lg:flex">
             <div className="min-h-0 flex-1 overflow-hidden p-3 pr-12">
@@ -985,6 +991,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
         keyOf={keyOf}
         htmlFor={htmlFor}
         renderCard={renderCard}
+        showPriceSources={kind === "weapon"}
       />
 
       {renderDialogs?.(api)}
@@ -1184,6 +1191,7 @@ function PrintDeck<T, A extends DeckAppearance>({
   keyOf,
   htmlFor,
   renderCard,
+  showPriceSources = false,
 }: {
   items: readonly T[];
   appearance: A;
@@ -1193,6 +1201,7 @@ function PrintDeck<T, A extends DeckAppearance>({
   keyOf: (item: T) => string;
   htmlFor: (item: T) => { bodyHtml: string; extraHtml: string };
   renderCard: (props: CardRenderProps<T, A>) => ReactNode;
+  showPriceSources?: boolean;
 }) {
   const [reported, setReported] = useState<Record<string, CardSlice[]>>({});
   const onSlices = useCallback((id: string, slices: CardSlice[]) => {
@@ -1255,6 +1264,7 @@ function PrintDeck<T, A extends DeckAppearance>({
             style={pageStyle}
             cutMarks={cutMarks}
             showNote={!duplex && last && items.length > 0}
+            showPriceSources={showPriceSources}
             keyOf={keyOf}
             renderCard={renderCard}
           />,
@@ -1269,6 +1279,7 @@ function PrintDeck<T, A extends DeckAppearance>({
             style={pageStyle}
             cutMarks={cutMarks}
             showNote={last && items.length > 0}
+            showPriceSources={showPriceSources}
             keyOf={keyOf}
             renderCard={renderCard}
           />,
@@ -1286,6 +1297,7 @@ function CardPrintPage<T, A extends DeckAppearance>({
   style,
   cutMarks,
   showNote,
+  showPriceSources = false,
   keyOf,
   renderCard,
 }: {
@@ -1295,6 +1307,7 @@ function CardPrintPage<T, A extends DeckAppearance>({
   style: CSSProperties;
   cutMarks: boolean;
   showNote: boolean;
+  showPriceSources?: boolean;
   keyOf: (item: T) => string;
   renderCard: (props: CardRenderProps<T, A>) => ReactNode;
 }) {
@@ -1322,7 +1335,12 @@ function CardPrintPage<T, A extends DeckAppearance>({
             : null}
         </div>
       ))}
-      {showNote ? <CardAttribution className="spell-print-note text-[#333]!" /> : null}
+      {showNote ? (
+        <CardAttribution
+          className="spell-print-note text-[#333]!"
+          showPriceSources={showPriceSources}
+        />
+      ) : null}
     </section>
   );
 }

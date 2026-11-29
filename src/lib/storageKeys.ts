@@ -11,6 +11,8 @@ export const STORAGE_KEYS = {
   spellWorkshop: appStorageKey("spell-workshop"),
   weaponWorkshop: appStorageKey("weapon-workshop"),
   classFeatureWorkshop: appStorageKey("class-feature-workshop"),
+  monsterWorkshop: appStorageKey("monster-workshop"),
+  featWorkshop: appStorageKey("feat-workshop"),
   printPaper: appStorageKey("print-paper"),
   selfHostUpdateDismissed: appStorageKey("self-host-update-dismissed"),
   /** sessionStorage: hide banner for this version until the tab session ends. */

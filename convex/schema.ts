@@ -52,7 +52,13 @@ const schema = defineSchema({
    */
   decks: defineTable({
     userId: v.id("users"),
-    kind: v.union(v.literal("spell"), v.literal("weapon"), v.literal("classFeature")),
+    kind: v.union(
+      v.literal("spell"),
+      v.literal("weapon"),
+      v.literal("classFeature"),
+      v.literal("monster"),
+      v.literal("feat"),
+    ),
     name: v.string(),
     spellKeys: v.array(v.string()),
     /** Custom cards this deck needs, so another device can print them. */

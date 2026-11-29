@@ -34,11 +34,12 @@ export function isCardSize(value: unknown): value is CardSizeId {
   return typeof value === "string" && (CARD_SIZE_IDS as readonly string[]).includes(value);
 }
 
-export const FONT_SIZE_IDS = ["small", "medium", "large"] as const;
+export const FONT_SIZE_IDS = ["small", "medium", "large", "custom"] as const;
 export type FontSizeId = (typeof FONT_SIZE_IDS)[number];
+type NamedFontSize = Exclude<FontSizeId, "custom">;
 
 export function isFontSize(value: unknown): value is FontSizeId {
-  return value === "small" || value === "medium" || value === "large";
+  return typeof value === "string" && (FONT_SIZE_IDS as readonly string[]).includes(value);
 }
 
 export const CARD_FONTS = ["serif", "atkinson", "lexend", "opendyslexic"] as const;
@@ -65,7 +66,7 @@ export type FontMetrics = {
   lineHeight: number;
 };
 
-export const FONT_PRESETS: Record<FontSizeId, FontMetrics> = {
+export const FONT_PRESETS: Record<NamedFontSize, FontMetrics> = {
   small: {
     namePt: 9,
     schoolPt: 6.5,
@@ -155,10 +156,26 @@ export type CardBackSettings = {
   offsetIn: number;
 };
 
+export const TYPE_PT_MIN = 4;
+export const TYPE_PT_MAX = 24;
+export const TYPE_PT_STEP = 0.5;
+
+export const TYPE_PT_KEYS = [
+  "namePt",
+  "schoolPt",
+  "statsPt",
+  "bodyPt",
+  "higherPt",
+  "footerPt",
+] as const;
+export type TypePtKey = (typeof TYPE_PT_KEYS)[number];
+
 export type SharedAppearance = {
   size: CardSizeId;
   font: CardFontId;
   fontSize: FontSizeId;
+  customType: FontMetrics;
+  scaleTogether: boolean;
   monoColor: string;
   overflow: OverflowMode;
   back: CardBackSettings;
@@ -197,8 +214,10 @@ export function defaultBackSettings(): CardBackSettings {
 export function defaultSharedAppearance(): SharedAppearance {
   return {
     size: "poker",
-    font: "serif",
-    fontSize: "medium",
+    font: "lexend",
+    fontSize: "small",
+    customType: { ...FONT_PRESETS.small },
+    scaleTogether: true,
     monoColor: "#1f2937",
     overflow: "split",
     back: defaultBackSettings(),
@@ -206,11 +225,38 @@ export function defaultSharedAppearance(): SharedAppearance {
   };
 }
 
+export function snapTypePt(value: number): number {
+  const snapped = Math.round(value / TYPE_PT_STEP) * TYPE_PT_STEP;
+  const clamped = Math.min(TYPE_PT_MAX, Math.max(TYPE_PT_MIN, snapped));
+  return Number(clamped.toFixed(1));
+}
+
+export function withTypeSize(
+  metrics: FontMetrics,
+  key: TypePtKey,
+  next: number,
+  scaleTogether: boolean,
+): FontMetrics {
+  const target = snapTypePt(next);
+  if (!scaleTogether) return { ...metrics, [key]: target };
+  const previous = metrics[key];
+  if (!Number.isFinite(previous) || previous === 0) return { ...metrics, [key]: target };
+  const ratio = target / previous;
+  const scaled: FontMetrics = { ...metrics, [key]: target };
+  for (const other of TYPE_PT_KEYS) {
+    if (other === key) continue;
+    scaled[other] = snapTypePt(metrics[other] * ratio);
+  }
+  return scaled;
+}
+
 export function metricsFor(appearance: {
   fontSize: FontSizeId;
+  customType: FontMetrics;
   layout: SizeOverrides;
 }): FontMetrics {
-  const preset = FONT_PRESETS[appearance.fontSize];
+  const preset =
+    appearance.fontSize === "custom" ? appearance.customType : FONT_PRESETS[appearance.fontSize];
   const layout = appearance.layout;
   return {
     namePt: layout.namePt ?? preset.namePt,
@@ -221,6 +267,18 @@ export function metricsFor(appearance: {
     footerPt: layout.footerPt ?? preset.footerPt,
     lineHeight: layout.lineHeight ?? preset.lineHeight,
   };
+}
+
+export function applyFontSize<T extends SharedAppearance>(appearance: T, fontSize: FontSizeId): T {
+  if (fontSize === appearance.fontSize) return appearance;
+  if (fontSize === "custom") {
+    return resetSizeOverrides({
+      ...appearance,
+      fontSize,
+      customType: metricsFor(appearance),
+    });
+  }
+  return resetSizeOverrides({ ...appearance, fontSize });
 }
 
 export function resetSizeOverrides<T extends { layout: SizeOverrides }>(appearance: T): T {
@@ -254,6 +312,47 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
+function readCustomType(value: unknown, fallback: FontMetrics): FontMetrics {
+  if (!isRecord(value)) return fallback;
+  const next = { ...fallback };
+  for (const key of TYPE_PT_KEYS) {
+    const raw = value[key];
+    if (typeof raw === "number" && Number.isFinite(raw)) next[key] = snapTypePt(raw);
+  }
+  if (
+    typeof value.lineHeight === "number" &&
+    Number.isFinite(value.lineHeight) &&
+    value.lineHeight > 0
+  ) {
+    next.lineHeight = value.lineHeight;
+  }
+  return next;
+}
+
+export function customTypeFromNumbers(
+  values: readonly number[],
+  fallback: FontMetrics,
+): FontMetrics | null {
+  if (values.length < 6 || values.slice(0, 6).some((item) => !Number.isFinite(item))) return null;
+  const [namePt, schoolPt, statsPt, bodyPt, higherPt, footerPt] = values;
+  const lineHeight =
+    values.length >= 7 &&
+    typeof values[6] === "number" &&
+    Number.isFinite(values[6]) &&
+    values[6] > 0
+      ? values[6]
+      : fallback.lineHeight;
+  return {
+    namePt: snapTypePt(namePt ?? fallback.namePt),
+    schoolPt: snapTypePt(schoolPt ?? fallback.schoolPt),
+    statsPt: snapTypePt(statsPt ?? fallback.statsPt),
+    bodyPt: snapTypePt(bodyPt ?? fallback.bodyPt),
+    higherPt: snapTypePt(higherPt ?? fallback.higherPt),
+    footerPt: snapTypePt(footerPt ?? fallback.footerPt),
+    lineHeight,
+  };
+}
+
 export function normalizeSharedAppearance(
   value: unknown,
   base: SharedAppearance = defaultSharedAppearance(),
@@ -264,6 +363,9 @@ export function normalizeSharedAppearance(
     size: isCardSize(value.size) ? value.size : base.size,
     font: isCardFont(value.font) ? value.font : base.font,
     fontSize: isFontSize(value.fontSize) ? value.fontSize : base.fontSize,
+    customType: readCustomType(value.customType, base.customType),
+    scaleTogether:
+      typeof value.scaleTogether === "boolean" ? value.scaleTogether : base.scaleTogether,
     monoColor: typeof value.monoColor === "string" ? value.monoColor : base.monoColor,
     overflow: isOverflowMode(value.overflow) ? value.overflow : base.overflow,
     layout: {

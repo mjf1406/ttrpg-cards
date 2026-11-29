@@ -4,6 +4,7 @@ import { useConvexAuth } from "@convex-dev/auth/react";
 import { MenuIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { isAccountSignInEnabled } from "@/lib/auth/accountSignIn";
+import { getLanguageOption, isAppLanguage } from "@/lib/languages";
 import { LanguageSwitcher } from "@/components/i18n/LanguageSwitcher";
 import { ThemeToggle } from "../theme/theme-toggle";
 import { FeedbackNavButton } from "@/components/navigation/FeedbackNavButton";
@@ -26,6 +27,8 @@ const BASE_NAV_LINKS = [
   { to: "/spells", labelKey: "navSpells" },
   { to: "/items", labelKey: "navWeapons" },
   { to: "/class-features", labelKey: "navClassFeatures" },
+  { to: "/monsters", labelKey: "navMonsters" },
+  { to: "/feats", labelKey: "navFeats" },
   { to: "/library", labelKey: "library" },
   { to: "/account", labelKey: "account" },
   { to: "/billing", labelKey: "billing" },
@@ -34,6 +37,25 @@ const BASE_NAV_LINKS = [
 
 const ACCOUNT_NAV_PATHS = new Set<string>(["/account", "/billing", "/settings"]);
 
+function placeLibraryAfterSpells<T extends { to: string }>(links: readonly T[]): T[] {
+  const library = links.find((link) => link.to === "/library");
+  if (!library) {
+    return [...links];
+  }
+
+  const withoutLibrary = links.filter((link) => link.to !== "/library");
+  const spellsIndex = withoutLibrary.findIndex((link) => link.to === "/spells");
+  if (spellsIndex < 0) {
+    return [...withoutLibrary, library];
+  }
+
+  return [
+    ...withoutLibrary.slice(0, spellsIndex + 1),
+    library,
+    ...withoutLibrary.slice(spellsIndex + 1),
+  ];
+}
+
 const desktopLinkClassName =
   "text-sm font-medium text-muted-foreground transition-colors hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
@@ -41,18 +63,25 @@ const mobileLinkClassName =
   "block w-full rounded-md px-3 py-3 text-base font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 export function Navbar() {
-  const { t } = useTranslation("common");
+  const { t, i18n } = useTranslation("common");
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isAdmin } = useIsAppAdmin();
   const { isAuthenticated } = useConvexAuth();
   const selfHosted = isSelfHosted();
   const showAdmin = selfHosted && isAdmin;
   const showAccountLinks = isAccountSignInEnabled() || isAuthenticated;
+  const sortLocale = isAppLanguage(i18n.language)
+    ? getLanguageOption(i18n.language).htmlLang
+    : i18n.language;
 
-  const navLinks = [
-    ...BASE_NAV_LINKS.filter((link) => showAccountLinks || !ACCOUNT_NAV_PATHS.has(link.to)),
-    ...(showAdmin ? [{ to: "/admin", labelKey: "admin" } as const] : []),
-  ];
+  const navLinks = placeLibraryAfterSpells(
+    [
+      ...BASE_NAV_LINKS.filter((link) => showAccountLinks || !ACCOUNT_NAV_PATHS.has(link.to)),
+      ...(showAdmin ? [{ to: "/admin" as const, labelKey: "admin" as const }] : []),
+    ].sort((left, right) =>
+      t(left.labelKey).localeCompare(t(right.labelKey), sortLocale, { sensitivity: "base" }),
+    ),
+  );
 
   return (
     <header className="no-print sticky top-0 z-40 border-b border-border bg-background pt-[env(safe-area-inset-top)]">

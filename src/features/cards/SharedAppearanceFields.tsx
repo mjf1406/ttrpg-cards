@@ -4,21 +4,38 @@ import { cn } from "cn";
 
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { NumberInput } from "@/components/ui/number-input";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
+  applyFontSize,
   BACK_FONTS,
   CARD_FONTS,
   CARD_FONT_STACK,
   CARD_SIZE_IDS,
+  FONT_SIZE_IDS,
   ORNAMENTS,
   OVERFLOW_MODES,
-  resetSizeOverrides,
+  TYPE_PT_KEYS,
+  TYPE_PT_MAX,
+  TYPE_PT_MIN,
+  TYPE_PT_STEP,
+  withTypeSize,
   type OverflowMode,
   type SharedAppearance,
+  type TypePtKey,
 } from "@/lib/cards/appearance";
 import { CardSizeOption } from "@/features/cards/CardSizeOption";
+
+const TYPE_FIELD_LABEL = {
+  namePt: "type_name",
+  schoolPt: "type_subtitle",
+  statsPt: "type_stats",
+  bodyPt: "type_body",
+  higherPt: "type_extra",
+  footerPt: "type_footer",
+} as const satisfies Record<TypePtKey, string>;
 
 type AppearanceBase = SharedAppearance & { colorMode: string };
 
@@ -32,7 +49,7 @@ export function ChoiceField<T extends string>({
   disabled = false,
 }: {
   label: string;
-  value: T;
+  value: T | null;
   options: readonly T[];
   optionLabel: (option: T) => string;
   optionContent?: (option: T) => ReactNode;
@@ -48,7 +65,7 @@ export function ChoiceField<T extends string>({
         spacing={1}
         disabled={disabled}
         className="w-full max-w-full min-w-0 flex-wrap"
-        value={[value]}
+        value={value ? [value] : []}
         onValueChange={(next) => {
           const picked = next[next.length - 1];
           if (picked) onChange(picked as T);
@@ -138,24 +155,57 @@ export function SharedAppearanceFields<A extends AppearanceBase>({
         <ChoiceField
           label={t("fontSize")}
           value={appearance.fontSize}
-          options={["small", "medium", "large"] as const}
+          options={FONT_SIZE_IDS}
           optionLabel={(option) => t(`font_${option}`)}
-          onChange={(fontSize) => onChange(resetSizeOverrides({ ...appearance, fontSize }))}
+          onChange={(fontSize) => onChange(applyFontSize(appearance, fontSize))}
         />
         <p className="text-xs text-muted-foreground">{t("fontPresetResets")}</p>
-        <ChoiceField
-          label={t("colors")}
-          value={appearance.colorMode}
-          options={colorModes}
-          optionLabel={colorModeLabel}
-          onChange={(colorMode) => onChange({ ...appearance, colorMode })}
-        />
+        {appearance.fontSize === "custom" ? (
+          <>
+            <SwitchRow
+              label={t("scaleTogether")}
+              checked={appearance.scaleTogether}
+              onCheckedChange={(scaleTogether) => onChange({ ...appearance, scaleTogether })}
+            />
+            {TYPE_PT_KEYS.map((key) => (
+              <Field key={key}>
+                <FieldLabel htmlFor={`custom-type-${key}`}>{t(TYPE_FIELD_LABEL[key])}</FieldLabel>
+                <NumberInput
+                  id={`custom-type-${key}`}
+                  value={appearance.customType[key]}
+                  min={TYPE_PT_MIN}
+                  max={TYPE_PT_MAX}
+                  step={TYPE_PT_STEP}
+                  suffix="pt"
+                  onValueChange={(next) =>
+                    onChange({
+                      ...appearance,
+                      customType: withTypeSize(
+                        appearance.customType,
+                        key,
+                        next,
+                        appearance.scaleTogether,
+                      ),
+                    })
+                  }
+                />
+              </Field>
+            ))}
+          </>
+        ) : null}
         <ChoiceField
           label={overflowLabel}
           value={appearance.overflow}
           options={OVERFLOW_MODES}
           optionLabel={(option: OverflowMode) => t(option)}
           onChange={(overflow) => onChange({ ...appearance, overflow })}
+        />
+        <ChoiceField
+          label={t("colors")}
+          value={appearance.colorMode}
+          options={colorModes}
+          optionLabel={colorModeLabel}
+          onChange={(colorMode) => onChange({ ...appearance, colorMode })}
         />
         {appearance.colorMode === "mono" ? (
           <Field>

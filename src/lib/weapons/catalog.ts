@@ -1,6 +1,7 @@
 import rawItems from "@/jsons/magic-items.json" with { type: "json" };
 
 import { isRecord } from "@/lib/cards/appearance";
+import { isPriceBand, priceBandFor } from "@/lib/weapons/price";
 import {
   weaponKey,
   type MagicWeapon,
@@ -71,6 +72,9 @@ export function normalizeWeapon(raw: unknown): MagicWeapon | null {
     category,
     rarity: asString(raw.rarity).trim(),
     attunement: attunement || null,
+    priceBand: isPriceBand(raw.priceBand)
+      ? raw.priceBand
+      : priceBandFor({ category, typeLine: asString(raw.typeLine) }),
     typeLine: asString(raw.typeLine).trim(),
     description: asString(raw.description),
     entries: readEntries(raw.entries),

@@ -1,6 +1,13 @@
 import type { CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
-import { GemIcon, ScrollTextIcon, SparklesIcon, type LucideIcon } from "lucide-react";
+import {
+  GemIcon,
+  ScrollTextIcon,
+  SkullIcon,
+  SparklesIcon,
+  SwordsIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
@@ -60,7 +67,7 @@ function DeckLink({
   accent,
   icon: Icon,
 }: {
-  to: "/spells" | "/items" | "/class-features";
+  to: "/spells" | "/items" | "/class-features" | "/monsters" | "/feats";
   title: string;
   body: string;
   accent: string;
@@ -187,6 +194,20 @@ export function LandingPage() {
             body={t("featuresBody")}
             accent="#3d6cb5"
             icon={ScrollTextIcon}
+          />
+          <DeckLink
+            to="/monsters"
+            title={t("monstersTitle")}
+            body={t("monstersBody")}
+            accent="#5b3d86"
+            icon={SkullIcon}
+          />
+          <DeckLink
+            to="/feats"
+            title={t("featsTitle")}
+            body={t("featsBody")}
+            accent="#7a2e2e"
+            icon={SwordsIcon}
           />
         </div>
       </section>

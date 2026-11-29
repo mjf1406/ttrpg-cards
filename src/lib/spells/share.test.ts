@@ -1,7 +1,13 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import { defaultAppearance } from "@/lib/spells/appearance";
-import { decodeShareNames, encodeShareNames, sharePath } from "@/lib/spells/share";
+import {
+  appearanceShareParams,
+  applyAppearanceParams,
+  decodeShareNames,
+  encodeShareNames,
+  sharePath,
+} from "@/lib/spells/share";
 import { spellKey } from "@/lib/spells/types";
 
 describe("share links", () => {
@@ -24,5 +30,21 @@ describe("share links", () => {
     const path = sharePath("abc", defaultAppearance());
     expect(path.startsWith("/spells?")).toBe(true);
     expect(path).toContain("s=abc");
+  });
+
+  test("custom sizes survive a share link", () => {
+    const base = defaultAppearance();
+    const appearance = {
+      ...base,
+      fontSize: "custom" as const,
+      scaleTogether: false,
+      customType: { ...base.customType, namePt: 18, bodyPt: 13 },
+    };
+    const next = applyAppearanceParams(base, appearanceShareParams(appearance));
+    expect(next.fontSize).toBe("custom");
+    expect(next.scaleTogether).toBe(false);
+    expect(next.customType.namePt).toBe(18);
+    expect(next.customType.bodyPt).toBe(13);
+    expect(next.customType.lineHeight).toBe(base.customType.lineHeight);
   });
 });

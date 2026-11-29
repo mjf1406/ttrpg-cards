@@ -54,8 +54,8 @@ await writeJson(OUT, "license.json", LICENSE);
 await writeJson(OUT, "spells.json", spellResult.spells);
 await writeJson(SRC_JSON, "magic-items.json", itemResult.items);
 await writeJson(SRC_JSON, "classes.json", classResult.classes);
-await writeJson(OUT, "monsters.json", monsterResult.monsters);
-await writeJson(OUT, "feats.json", featResult.feats);
+await writeJson(SRC_JSON, "monsters.json", monsterResult.monsters);
+await writeJson(SRC_JSON, "feats.json", featResult.feats);
 
 const subclassCount = classResult.classes.reduce((sum, item) => sum + item.subclasses.length, 0);
 const counts = {

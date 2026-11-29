@@ -6,6 +6,7 @@ import {
   metricsFor,
   type CardFontId,
   type CardSizeId,
+  type FontMetrics,
   type FontSizeId,
   type OverflowMode,
   type SizeOverrides,
@@ -18,6 +19,7 @@ type MeasuredAppearance = {
   size: CardSizeId;
   font: CardFontId;
   fontSize: FontSizeId;
+  customType: FontMetrics;
   overflow: OverflowMode;
   layout: SizeOverrides;
 };

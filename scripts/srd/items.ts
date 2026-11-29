@@ -1,4 +1,5 @@
 import { assembleTable } from "../../src/lib/cards/assembleTable.ts";
+import { priceBandFor } from "../../src/lib/weapons/price.ts";
 import type { FlowLine } from "./lines.ts";
 import {
   entryBlocks,
@@ -17,6 +18,7 @@ export type MagicItemRecord = {
   category: string;
   rarity: string;
   attunement: string | null;
+  priceBand: "minor" | "major" | "wondrous";
   typeLine: string;
   description: string;
   entries: { name: string; text: string }[];
@@ -235,6 +237,7 @@ export function parseMagicItems(lines: FlowLine[]): {
       category,
       rarity: uniqueRarities.join(", "),
       attunement: attune?.[0] ?? null,
+      priceBand: priceBandFor({ category, typeLine }),
       typeLine,
       description: built.description,
       entries: built.entries,

@@ -9,17 +9,24 @@ import {
   type CardBackSettings,
   type CardFontId,
   type CardSizeId,
+  type FontMetrics,
   type FontSizeId,
   type OverflowMode,
   type SizeOverrides,
 } from "@/lib/cards/appearance";
+import { fillChrome } from "@/lib/cards/contrast";
 
 import "./cards.css";
+
+type CardMark = { label: string; title: string; className?: string };
+
+type AccentPair = { light: string; dark: string };
 
 type FrameAppearance = {
   size: CardSizeId;
   font: CardFontId;
   fontSize: FontSizeId;
+  customType: FontMetrics;
   overflow: OverflowMode;
   layout: SizeOverrides;
   back: CardBackSettings;
@@ -48,6 +55,10 @@ export function CardFrame({
   showStats = true,
   showBody = true,
   showExtra = true,
+  headerRows = 2,
+  marks,
+  badgeTitle,
+  accentPair,
 }: {
   appearance: FrameAppearance;
   accent: string;
@@ -70,16 +81,40 @@ export function CardFrame({
   showStats?: boolean;
   showBody?: boolean;
   showExtra?: boolean;
+  headerRows?: 2 | 3;
+  marks?: { top?: CardMark; bottom?: CardMark };
+  badgeTitle?: string;
+  accentPair?: AccentPair;
 }) {
   const { t } = useTranslation("cards");
   const size = CARD_SIZES[appearance.size];
   const metrics = metricsFor(appearance);
   const ink = appearance.colorMode === "bw" ? "#111111" : "#ffffff";
+  const lightChrome = accentPair ? fillChrome(accentPair.light) : null;
+  const darkChrome = accentPair ? fillChrome(accentPair.dark) : null;
+  const accentVars =
+    accentPair && lightChrome && darkChrome
+      ? {
+          "--spell-accent-light": accentPair.light,
+          "--spell-accent-dark": accentPair.dark,
+          "--spell-ink-light": lightChrome.ink,
+          "--spell-ink-dark": darkChrome.ink,
+          "--mark-fill-light": lightChrome.markFill,
+          "--mark-fill-dark": darkChrome.markFill,
+          "--header-edge-light": lightChrome.edge,
+          "--header-edge-dark": darkChrome.edge,
+          "--card-border-light": lightChrome.border,
+          "--card-border-dark": darkChrome.border,
+        }
+      : {
+          "--spell-accent": accent,
+          "--spell-ink": ink,
+        };
+  const themeClass = accentPair ? "has-theme-accent" : "";
   const style = {
     width: `${size.widthIn}in`,
     height: `${size.heightIn}in`,
-    "--spell-accent": accent,
-    "--spell-ink": ink,
+    ...accentVars,
     "--spell-name": `${metrics.namePt}pt`,
     "--spell-school": `${metrics.schoolPt}pt`,
     "--spell-stats": `${metrics.statsPt}pt`,
@@ -97,12 +132,15 @@ export function CardFrame({
     fontWeight: face === "back" && appearance.back.bold ? 700 : undefined,
     fontStyle: face === "back" && appearance.back.italic ? "italic" : undefined,
     color: appearance.colorMode === "bw" && face === "front" ? "#111111" : undefined,
-  } as CSSProperties;
+  } as unknown as CSSProperties;
 
   if (face === "back") {
     const glyph = ornamentGlyph(appearance.back);
     return (
-      <article className="spell-card spell-card-back" style={style}>
+      <article
+        className={["spell-card", "spell-card-back", themeClass].filter(Boolean).join(" ")}
+        style={style}
+      >
         {glyph ? <div className="spell-back-ornament">{glyph}</div> : null}
         {appearance.back.showName ? <h3 className="spell-back-name">{name}</h3> : null}
         {(backLines ?? []).map((line) => (
@@ -113,8 +151,18 @@ export function CardFrame({
   }
 
   const hasPart = parts > 1;
-  const cardClass = appearance.colorMode === "bw" ? "spell-card spell-card-bw" : "spell-card";
-  const headerClass = ["spell-card-header", hasPart ? "has-part" : ""].filter(Boolean).join(" ");
+  const hasMarks = Boolean(marks?.top || marks?.bottom);
+  const cardClass = ["spell-card", appearance.colorMode === "bw" ? "spell-card-bw" : "", themeClass]
+    .filter(Boolean)
+    .join(" ");
+  const headerClass = [
+    "spell-card-header",
+    hasPart ? "has-part" : "",
+    hasMarks ? "has-marks" : "",
+    headerRows === 3 ? "rows-3" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const statRows = showStats && part === 1 ? (stats ?? []).filter((row) => row.value) : [];
 
   return (
@@ -127,15 +175,43 @@ export function CardFrame({
             <span className="spell-card-name" />
           )}
         </div>
-        <div className="spell-school-line">
-          {showSubtitle && subtitle ? <span className="spell-school-name">{subtitle}</span> : null}
-        </div>
+        {headerRows === 3 || showSubtitle ? (
+          <div className="spell-school-line">
+            {showSubtitle && subtitle ? (
+              <span className="spell-school-name">{subtitle}</span>
+            ) : null}
+          </div>
+        ) : null}
         {hasPart ? (
           <span className="spell-part">
             {part}/{parts}
           </span>
         ) : null}
-        {showBadge && badge ? <span className="spell-level">{badge}</span> : null}
+        {marks?.top ? (
+          <span
+            className={["spell-mark", "spell-mark-conc", marks.top.className]
+              .filter(Boolean)
+              .join(" ")}
+            title={marks.top.title}
+          >
+            {marks.top.label}
+          </span>
+        ) : null}
+        {marks?.bottom ? (
+          <span className="spell-mark-ritual">
+            <span className="spell-mark" title={marks.bottom.title}>
+              {marks.bottom.label}
+            </span>
+          </span>
+        ) : null}
+        {showBadge && badge ? (
+          <span
+            className={badge.length > 1 ? "spell-level spell-level-long" : "spell-level"}
+            title={badgeTitle}
+          >
+            {badge}
+          </span>
+        ) : null}
       </header>
       <div className="spell-card-body">
         {part > 1 ? <p className="spell-continued">{t("continued")}</p> : null}

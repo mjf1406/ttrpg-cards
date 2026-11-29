@@ -34,7 +34,11 @@ export {
   type SizeOverrides,
 } from "@/lib/cards/appearance";
 
-import { defaultBackSettings, defaultSizeOverrides } from "@/lib/cards/appearance";
+import {
+  defaultBackSettings,
+  defaultSharedAppearance,
+  defaultSizeOverrides,
+} from "@/lib/cards/appearance";
 
 export const COLOR_MODES = ["school", "level", "class", "mono", "greyscale", "bw"] as const;
 export type ColorMode = (typeof COLOR_MODES)[number];
@@ -102,6 +106,8 @@ export type CardAppearance = {
   size: import("@/lib/cards/appearance").CardSizeId;
   font: import("@/lib/cards/appearance").CardFontId;
   fontSize: import("@/lib/cards/appearance").FontSizeId;
+  customType: import("@/lib/cards/appearance").FontMetrics;
+  scaleTogether: boolean;
   colorMode: ColorMode;
   classColor: SpellClassName | "";
   monoColor: string;
@@ -129,10 +135,13 @@ export function defaultLayout(): CardLayout {
 }
 
 export function defaultAppearance(): CardAppearance {
+  const shared = defaultSharedAppearance();
   return {
     size: "poker",
-    font: "serif",
-    fontSize: "medium",
+    font: shared.font,
+    fontSize: shared.fontSize,
+    customType: shared.customType,
+    scaleTogether: shared.scaleTogether,
     colorMode: "school",
     classColor: "",
     monoColor: "#1f2937",

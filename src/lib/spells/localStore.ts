@@ -1,11 +1,11 @@
-import { isRecord } from "@/lib/cards/appearance";
+import { isRecord, normalizeSharedAppearance } from "@/lib/cards/appearance";
 import {
   createWorkshopStore,
   type StoredList as StoredListOf,
   type StoredPreset as StoredPresetOf,
   type WorkshopSnapshot as WorkshopSnapshotOf,
 } from "@/lib/cards/store";
-import { defaultAppearance, isCardFont, type CardAppearance } from "@/lib/spells/appearance";
+import { defaultAppearance, type CardAppearance } from "@/lib/spells/appearance";
 import { normalizeSpell } from "@/lib/spells/catalog";
 import type { Spell } from "@/lib/spells/types";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
@@ -28,10 +28,17 @@ function readSpells(value: unknown): Spell[] {
 export function normalizeAppearance(value: unknown): CardAppearance {
   if (!isRecord(value)) return defaultAppearance();
   const base = defaultAppearance();
+  const shared = normalizeSharedAppearance(value, base);
   return {
     ...base,
     ...value,
-    font: isCardFont(value.font) ? value.font : base.font,
+    size: shared.size,
+    font: shared.font,
+    fontSize: shared.fontSize,
+    customType: shared.customType,
+    scaleTogether: shared.scaleTogether,
+    monoColor: shared.monoColor,
+    overflow: shared.overflow,
     layout: { ...base.layout, ...(isRecord(value.layout) ? value.layout : {}) },
     back: { ...base.back, ...(isRecord(value.back) ? value.back : {}) },
     schoolColors: {

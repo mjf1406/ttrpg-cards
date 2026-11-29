@@ -3,7 +3,13 @@ import { ConvexError, v } from "convex/values";
 import { entitledMutation, entitledQuery } from "./lib/customFunctions.js";
 import { rateLimiter } from "./lib/rateLimiter.js";
 
-const deckKind = v.union(v.literal("spell"), v.literal("weapon"), v.literal("classFeature"));
+const deckKind = v.union(
+  v.literal("spell"),
+  v.literal("weapon"),
+  v.literal("classFeature"),
+  v.literal("monster"),
+  v.literal("feat"),
+);
 
 const deckSummaryValidator = v.object({
   _id: v.id("decks"),

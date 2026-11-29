@@ -23,9 +23,15 @@ import {
   type DeckSummary,
 } from "@/hooks/spells/useDecks";
 import { CARD_KIND_ROUTES, isCardKind, type CardKind } from "@/lib/cards/kind";
+import { normalizeFeatAppearance } from "@/lib/feats/appearance";
+import { readFeats } from "@/lib/feats/catalog";
+import { readFeatWorkshop, writeFeatWorkshop } from "@/lib/feats/localStore";
 import { readClassFeatures } from "@/lib/classFeatures/catalog";
 import { normalizeFeatureAppearance } from "@/lib/classFeatures/appearance";
 import { readFeatureWorkshop, writeFeatureWorkshop } from "@/lib/classFeatures/localStore";
+import { normalizeMonsterAppearance } from "@/lib/monsters/appearance";
+import { readMonsters } from "@/lib/monsters/catalog";
+import { readMonsterWorkshop, writeMonsterWorkshop } from "@/lib/monsters/localStore";
 import { importSpellDocument } from "@/lib/spells/importSpells";
 import { normalizeAppearance, readWorkshop, writeWorkshop } from "@/lib/spells/localStore";
 import { spellKey, type Spell } from "@/lib/spells/types";
@@ -73,16 +79,28 @@ function localRows(): LocalRow[] {
       name: list.name,
       count: list.keys.length,
     })),
+    ...readMonsterWorkshop().lists.map((list) => ({
+      kind: "monster" as const,
+      name: list.name,
+      count: list.keys.length,
+    })),
+    ...readFeatWorkshop().lists.map((list) => ({
+      kind: "feat" as const,
+      name: list.name,
+      count: list.keys.length,
+    })),
   ];
 }
 
 export function LibraryPage() {
   const { t } = useTranslation("cards");
-  const kindLabel = {
+  const kindLabel: Record<CardKind, string> = {
     spell: t("kindSpell"),
     weapon: t("kindWeapon"),
     classFeature: t("kindClassFeature"),
-  } as const;
+    monster: t("kindMonster"),
+    feat: t("kindFeat"),
+  };
   const { t: tCommon } = useTranslation("common");
   const navigate = useNavigate();
   const { isAuthenticated, isLoading } = useConvexAuth();
@@ -129,6 +147,32 @@ export function LibraryPage() {
         customs: readClassFeatures(opened.data.customs),
         appearance,
       });
+    } else if (kind === "monster") {
+      const current = readMonsterWorkshop();
+      const appearance = parseAppearance(
+        opened.data.appearanceJson,
+        current.appearance,
+        normalizeMonsterAppearance,
+      );
+      writeMonsterWorkshop({
+        ...current,
+        keys: opened.data.spellKeys,
+        customs: readMonsters(opened.data.customs),
+        appearance,
+      });
+    } else if (kind === "feat") {
+      const current = readFeatWorkshop();
+      const appearance = parseAppearance(
+        opened.data.appearanceJson,
+        current.appearance,
+        normalizeFeatAppearance,
+      );
+      writeFeatWorkshop({
+        ...current,
+        keys: opened.data.spellKeys,
+        customs: readFeats(opened.data.customs),
+        appearance,
+      });
     } else {
       const current = readWorkshop();
       const appearance = parseAppearance(
@@ -163,6 +207,26 @@ export function LibraryPage() {
       const list = current.lists.find((item) => item.name === row.name);
       if (!list) return;
       writeFeatureWorkshop({
+        ...current,
+        keys: list.keys,
+        customs: list.customs,
+        appearance: list.appearance,
+      });
+    } else if (row.kind === "monster") {
+      const current = readMonsterWorkshop();
+      const list = current.lists.find((item) => item.name === row.name);
+      if (!list) return;
+      writeMonsterWorkshop({
+        ...current,
+        keys: list.keys,
+        customs: list.customs,
+        appearance: list.appearance,
+      });
+    } else if (row.kind === "feat") {
+      const current = readFeatWorkshop();
+      const list = current.lists.find((item) => item.name === row.name);
+      if (!list) return;
+      writeFeatWorkshop({
         ...current,
         keys: list.keys,
         customs: list.customs,
@@ -225,6 +289,18 @@ export function LibraryPage() {
                     } else if (list.kind === "classFeature") {
                       const current = readFeatureWorkshop();
                       writeFeatureWorkshop({
+                        ...current,
+                        lists: current.lists.filter((item) => item.name !== list.name),
+                      });
+                    } else if (list.kind === "monster") {
+                      const current = readMonsterWorkshop();
+                      writeMonsterWorkshop({
+                        ...current,
+                        lists: current.lists.filter((item) => item.name !== list.name),
+                      });
+                    } else if (list.kind === "feat") {
+                      const current = readFeatWorkshop();
+                      writeFeatWorkshop({
                         ...current,
                         lists: current.lists.filter((item) => item.name !== list.name),
                       });

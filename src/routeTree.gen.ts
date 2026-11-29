@@ -16,9 +16,11 @@ import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authentic
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicSplatRouteImport } from './routes/_public/$'
 import { Route as PublicClassFeaturesRouteImport } from './routes/_public/class-features'
+import { Route as PublicFeatsRouteImport } from './routes/_public/feats'
 import { Route as PublicItemsRouteImport } from './routes/_public/items'
 import { Route as PublicLibraryRouteImport } from './routes/_public/library'
 import { Route as PublicLoginRouteImport } from './routes/_public/login'
+import { Route as PublicMonstersRouteImport } from './routes/_public/monsters'
 import { Route as PublicSpellsRouteImport } from './routes/_public/spells'
 import { Route as PublicUnauthorizedRouteImport } from './routes/_public/unauthorized'
 import { Route as PublicWeaponsRouteImport } from './routes/_public/weapons'
@@ -62,6 +64,11 @@ const PublicClassFeaturesRoute = PublicClassFeaturesRouteImport.update({
   path: '/class-features',
   getParentRoute: () => PublicRouteRoute,
 } as any)
+const PublicFeatsRoute = PublicFeatsRouteImport.update({
+  id: '/feats',
+  path: '/feats',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
 const PublicItemsRoute = PublicItemsRouteImport.update({
   id: '/items',
   path: '/items',
@@ -75,6 +82,11 @@ const PublicLibraryRoute = PublicLibraryRouteImport.update({
 const PublicLoginRoute = PublicLoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicMonstersRoute = PublicMonstersRouteImport.update({
+  id: '/monsters',
+  path: '/monsters',
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicSpellsRoute = PublicSpellsRouteImport.update({
@@ -136,9 +148,11 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/$': typeof PublicSplatRoute
   '/class-features': typeof PublicClassFeaturesRoute
+  '/feats': typeof PublicFeatsRoute
   '/items': typeof PublicItemsRoute
   '/library': typeof PublicLibraryRoute
   '/login': typeof PublicLoginRoute
+  '/monsters': typeof PublicMonstersRoute
   '/spells': typeof PublicSpellsRoute
   '/unauthorized': typeof PublicUnauthorizedRoute
   '/weapons': typeof PublicWeaponsRoute
@@ -154,9 +168,11 @@ export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
   '/$': typeof PublicSplatRoute
   '/class-features': typeof PublicClassFeaturesRoute
+  '/feats': typeof PublicFeatsRoute
   '/items': typeof PublicItemsRoute
   '/library': typeof PublicLibraryRoute
   '/login': typeof PublicLoginRoute
+  '/monsters': typeof PublicMonstersRoute
   '/spells': typeof PublicSpellsRoute
   '/unauthorized': typeof PublicUnauthorizedRoute
   '/weapons': typeof PublicWeaponsRoute
@@ -176,9 +192,11 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/_public/$': typeof PublicSplatRoute
   '/_public/class-features': typeof PublicClassFeaturesRoute
+  '/_public/feats': typeof PublicFeatsRoute
   '/_public/items': typeof PublicItemsRoute
   '/_public/library': typeof PublicLibraryRoute
   '/_public/login': typeof PublicLoginRoute
+  '/_public/monsters': typeof PublicMonstersRoute
   '/_public/spells': typeof PublicSpellsRoute
   '/_public/unauthorized': typeof PublicUnauthorizedRoute
   '/_public/weapons': typeof PublicWeaponsRoute
@@ -198,9 +216,11 @@ export interface FileRouteTypes {
     | '/admin'
     | '/$'
     | '/class-features'
+    | '/feats'
     | '/items'
     | '/library'
     | '/login'
+    | '/monsters'
     | '/spells'
     | '/unauthorized'
     | '/weapons'
@@ -216,9 +236,11 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/class-features'
+    | '/feats'
     | '/items'
     | '/library'
     | '/login'
+    | '/monsters'
     | '/spells'
     | '/unauthorized'
     | '/weapons'
@@ -237,9 +259,11 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_public/$'
     | '/_public/class-features'
+    | '/_public/feats'
     | '/_public/items'
     | '/_public/library'
     | '/_public/login'
+    | '/_public/monsters'
     | '/_public/spells'
     | '/_public/unauthorized'
     | '/_public/weapons'
@@ -309,6 +333,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PublicClassFeaturesRouteImport
       parentRoute: typeof PublicRouteRoute
     }
+    '/_public/feats': {
+      id: '/_public/feats'
+      path: '/feats'
+      fullPath: '/feats'
+      preLoaderRoute: typeof PublicFeatsRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
     '/_public/items': {
       id: '/_public/items'
       path: '/items'
@@ -328,6 +359,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof PublicLoginRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/monsters': {
+      id: '/_public/monsters'
+      path: '/monsters'
+      fullPath: '/monsters'
+      preLoaderRoute: typeof PublicMonstersRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/_public/spells': {
@@ -456,9 +494,11 @@ const AuthenticatedRouteRouteWithChildren =
 interface PublicRouteRouteChildren {
   PublicSplatRoute: typeof PublicSplatRoute
   PublicClassFeaturesRoute: typeof PublicClassFeaturesRoute
+  PublicFeatsRoute: typeof PublicFeatsRoute
   PublicItemsRoute: typeof PublicItemsRoute
   PublicLibraryRoute: typeof PublicLibraryRoute
   PublicLoginRoute: typeof PublicLoginRoute
+  PublicMonstersRoute: typeof PublicMonstersRoute
   PublicSpellsRoute: typeof PublicSpellsRoute
   PublicUnauthorizedRoute: typeof PublicUnauthorizedRoute
   PublicWeaponsRoute: typeof PublicWeaponsRoute
@@ -468,9 +508,11 @@ interface PublicRouteRouteChildren {
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicSplatRoute: PublicSplatRoute,
   PublicClassFeaturesRoute: PublicClassFeaturesRoute,
+  PublicFeatsRoute: PublicFeatsRoute,
   PublicItemsRoute: PublicItemsRoute,
   PublicLibraryRoute: PublicLibraryRoute,
   PublicLoginRoute: PublicLoginRoute,
+  PublicMonstersRoute: PublicMonstersRoute,
   PublicSpellsRoute: PublicSpellsRoute,
   PublicUnauthorizedRoute: PublicUnauthorizedRoute,
   PublicWeaponsRoute: PublicWeaponsRoute,

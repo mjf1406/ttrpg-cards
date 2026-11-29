@@ -1,3 +1,4 @@
+import { customTypeFromNumbers } from "@/lib/cards/appearance";
 import { defaultAppearance, isCardFont, type CardAppearance } from "@/lib/spells/appearance";
 import { parseSpellKey, spellKey, type Spell } from "@/lib/spells/types";
 
@@ -65,6 +66,24 @@ export function appearanceShareParams(appearance: CardAppearance): URLSearchPara
   if (appearance.size !== defaults.size) params.set("size", appearance.size);
   if (appearance.font !== defaults.font) params.set("face", appearance.font);
   if (appearance.fontSize !== defaults.fontSize) params.set("font", appearance.fontSize);
+  if (appearance.fontSize === "custom") {
+    const type = appearance.customType;
+    params.set(
+      "pts",
+      [
+        type.namePt,
+        type.schoolPt,
+        type.statsPt,
+        type.bodyPt,
+        type.higherPt,
+        type.footerPt,
+        type.lineHeight,
+      ].join(","),
+    );
+    if (appearance.scaleTogether !== defaults.scaleTogether) {
+      params.set("scale", appearance.scaleTogether ? "1" : "0");
+    }
+  }
   if (appearance.colorMode !== defaults.colorMode) params.set("color", appearance.colorMode);
   if (appearance.overflow !== defaults.overflow) params.set("long", appearance.overflow);
   if (appearance.back.enabled) params.set("backs", "1");
@@ -95,7 +114,21 @@ export function applyAppearanceParams(
     next.size = size;
   }
   if (isCardFont(face)) next.font = face;
-  if (font === "small" || font === "medium" || font === "large") next.fontSize = font;
+  if (font === "small" || font === "medium" || font === "large" || font === "custom") {
+    next.fontSize = font;
+  }
+  if (font === "custom") {
+    const pts = params.get("pts");
+    if (pts) {
+      const customType = customTypeFromNumbers(
+        pts.split(",").map((item) => Number(item)),
+        next.customType,
+      );
+      if (customType) next.customType = customType;
+    }
+    const scale = params.get("scale");
+    if (scale === "0" || scale === "1") next.scaleTogether = scale === "1";
+  }
   if (
     color === "school" ||
     color === "level" ||

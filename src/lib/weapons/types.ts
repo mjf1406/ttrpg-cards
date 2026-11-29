@@ -39,6 +39,18 @@ export function isItemCategory(value: string): value is ItemCategory {
 
 export type WeaponRarity = (typeof WEAPON_RARITIES)[number];
 
+export const PRICE_BANDS = ["minor", "major", "wondrous"] as const;
+export type PriceBand = (typeof PRICE_BANDS)[number];
+
+export const RARITY_MARK_KEYS = {
+  Common: "markCommon",
+  Uncommon: "markUncommon",
+  Rare: "markRare",
+  "Very Rare": "markVeryRare",
+  Legendary: "markLegendary",
+  Artifact: "markArtifact",
+} as const satisfies Record<WeaponRarity, string>;
+
 export type WeaponEntry = {
   name: string;
   text: string;
@@ -62,6 +74,7 @@ export type MagicWeapon = {
   category: string;
   rarity: string;
   attunement: string | null;
+  priceBand: PriceBand;
   typeLine: string;
   description: string;
   entries: WeaponEntry[];

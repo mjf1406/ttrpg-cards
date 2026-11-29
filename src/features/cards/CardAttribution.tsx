@@ -9,6 +9,14 @@ export const SRD_DOCUMENT_URL = "https://www.dndbeyond.com/srd";
 /** Creative Commons Attribution 4.0. */
 export const CC_BY_4_URL = "https://creativecommons.org/licenses/by/4.0/";
 
+/** 2024 basic rules, magic item values by rarity. */
+export const RAW_PRICE_URL =
+  "https://www.dndbeyond.com/sources/dnd/br-2024/magic-items#MagicItemValuesbyRarity";
+
+/** Homebrew item price adjustments. */
+export const HOMEBREW_PRICE_URL =
+  "https://mikitz.github.io/homebrew-rules/?page=items#Item%20Price%20Adjustments";
+
 function LicenseLink({
   href,
   children,
@@ -30,7 +38,13 @@ function LicenseLink({
   );
 }
 
-export function CardAttribution({ className }: { className?: string }) {
+export function CardAttribution({
+  className,
+  showPriceSources = false,
+}: {
+  className?: string;
+  showPriceSources?: boolean;
+}) {
   return (
     <p className={cn("text-xs text-muted-foreground", className)}>
       <Trans
@@ -41,6 +55,19 @@ export function CardAttribution({ className }: { className?: string }) {
           cc: <LicenseLink href={CC_BY_4_URL} />,
         }}
       />
+      {showPriceSources ? (
+        <>
+          {" "}
+          <Trans
+            ns="weapons"
+            i18nKey="priceSources"
+            components={{
+              raw: <LicenseLink href={RAW_PRICE_URL} />,
+              homebrew: <LicenseLink href={HOMEBREW_PRICE_URL} />,
+            }}
+          />
+        </>
+      ) : null}
     </p>
   );
 }

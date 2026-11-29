@@ -1,0 +1,18 @@
+{
+  "raw": {
+    "Common": 100,
+    "Uncommon": 400,
+    "Rare": 4000,
+    "Very Rare": 40000,
+    "Legendary": 200000,
+    "Artifact": null
+  },
+  "homebrew": {
+    "Common": { "minor": 50, "major": 75, "wondrous": 100 },
+    "Uncommon": { "minor": 110, "major": 305, "wondrous": 500 },
+    "Rare": { "minor": 510, "major": 2755, "wondrous": 5000 },
+    "Very Rare": { "minor": 5100, "major": 27500, "wondrous": 50000 },
+    "Legendary": { "minor": 51000, "major": 275500, "wondrous": 500000 },
+    "Artifact": { "minor": null, "major": null, "wondrous": null }
+  }
+}
