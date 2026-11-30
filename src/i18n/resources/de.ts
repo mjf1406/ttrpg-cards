@@ -1098,6 +1098,8 @@ const de = {
     savePdfStepDestination: "Wählen Sie Als PDF speichern.",
     savePdfStepPaper: "Stellen Sie das Papier auf {{paper}}.",
     savePdfStepMargins: "Stellen Sie die Ränder auf keine.",
+    savePdfStepScale: "Stellen Sie die Skalierung auf 100 % ein.",
+    savePdfStepHeaders: "Schalten Sie Kopf- und Fußzeilen aus.",
     savePdfStepBackground: "Schalten Sie Hintergrundgrafiken ein.",
     savePdfOpen: "Druckdialog öffnen",
     exportPreparing: "Bilder werden vorbereitet…",
@@ -1195,6 +1197,7 @@ const de = {
     overflowHint:
       "Kürzen verbirgt den zusätzlichen Text. Teilen setzt den Rest auf die nächste Karte.",
     cutMarksHint: "Druckt Linien an die Stelle, an der du die Karten schneidest.",
+    printScaleHint: "Für die echte Größe: Skalierung 100 %, Ränder keine, Kopf- und Fußzeilen aus.",
     cardCount: "{{count}} Karten",
     attribution: "Text aus dem <srd>D&D-Systemreferenzdokument</srd>, <cc>CC-BY-4.0</cc>.",
     kindSpell: "Zauber",

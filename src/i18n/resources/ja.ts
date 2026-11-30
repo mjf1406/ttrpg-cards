@@ -1087,6 +1087,8 @@ const ja = {
     savePdfStepDestination: "保存先で PDF を選びます。",
     savePdfStepPaper: "用紙サイズを {{paper}} にします。",
     savePdfStepMargins: "余白をなしにします。",
+    savePdfStepScale: "倍率を 100% にします。",
+    savePdfStepHeaders: "ヘッダーとフッターをオフにします。",
     savePdfStepBackground: "背景のグラフィックをオンにします。",
     savePdfOpen: "印刷ダイアログを開く",
     exportPreparing: "画像を準備しています…",
@@ -1182,6 +1184,8 @@ const ja = {
     printSetup: "印刷設定",
     overflowHint: "切り詰めは余った文字を隠します。分割は残りを次のカードに置きます。",
     cutMarksHint: "カードを切る位置に線を印刷します。",
+    printScaleHint:
+      "実寸にするには、倍率を 100% にし、余白をなしにし、ヘッダーとフッターをオフにします。",
     cardCount: "{{count}} 枚",
     attribution: "本文は <srd>D&D システム・リファレンス・ドキュメント</srd>、<cc>CC-BY-4.0</cc>。",
     kindSpell: "呪文",

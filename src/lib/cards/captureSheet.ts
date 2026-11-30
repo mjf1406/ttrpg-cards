@@ -27,6 +27,7 @@ export async function captureNodePng(node: HTMLElement): Promise<Blob> {
       scale: EXPORT_SCALE,
       backgroundColor: "#ffffff",
       type: "image/png",
+      font: { preferredFormat: "woff2" },
     });
   } finally {
     host.remove();

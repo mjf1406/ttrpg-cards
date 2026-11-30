@@ -100,6 +100,17 @@ export function paperBox(id: PaperId, orientation: PaperOrientation): PaperBox {
   };
 }
 
+/** Named `@page` rule in `cards.css`. The print sheet points at this name. */
+export function printPageRule(
+  id: PaperId,
+  orientation: PaperOrientation,
+): { name: string; size: string } {
+  return {
+    name: `spell-${id}-${orientation}`,
+    size: `${PAPER[id].css} ${orientation}`,
+  };
+}
+
 function countAcross(available: number, item: number, gap: number): number {
   if (available <= 0 || item <= 0) return 1;
   let count = Math.floor((available + gap) / (item + gap) + 1e-4);

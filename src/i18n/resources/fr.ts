@@ -1110,6 +1110,8 @@ const fr = {
     savePdfStepDestination: "Choisissez Enregistrer au format PDF.",
     savePdfStepPaper: "Réglez le papier sur {{paper}}.",
     savePdfStepMargins: "Réglez les marges sur aucune.",
+    savePdfStepScale: "Réglez l'échelle sur 100 %.",
+    savePdfStepHeaders: "Désactivez les en-têtes et les pieds de page.",
     savePdfStepBackground: "Activez les graphiques d'arrière-plan.",
     savePdfOpen: "Ouvrir la boîte d'impression",
     exportPreparing: "Préparation des images…",
@@ -1206,6 +1208,8 @@ const fr = {
     printSetup: "Réglage d'impression",
     overflowHint: "Tronquer cache le texte en trop. Découper met le reste sur la carte suivante.",
     cutMarksHint: "Imprime des lignes à l'endroit où vous coupez les cartes.",
+    printScaleHint:
+      "Pour la taille réelle, réglez l'échelle sur 100 %, les marges sur aucune, et désactivez les en-têtes et les pieds de page.",
     cardCount: "{{count}} cartes",
     attribution: "Texte du <srd>Document de référence du système D&D</srd>, <cc>CC-BY-4.0</cc>.",
     kindSpell: "Sorts",

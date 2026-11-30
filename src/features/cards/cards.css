@@ -6,6 +6,31 @@
 @import "@fontsource/opendyslexic/400.css";
 @import "@fontsource/opendyslexic/400-italic.css";
 @import "@fontsource/opendyslexic/700.css";
+@import "@fontsource/cinzel/latin-400.css";
+@import "@fontsource/cinzel/latin-ext-400.css";
+@import "@fontsource/cinzel/latin-700.css";
+@import "@fontsource/cinzel/latin-ext-700.css";
+@import "@fontsource/medievalsharp/latin-400.css";
+@import "@fontsource/medievalsharp/latin-ext-400.css";
+@import "@fontsource/uncial-antiqua/latin-400.css";
+@import "@fontsource/uncial-antiqua/latin-ext-400.css";
+@import "@fontsource/almendra/latin-400.css";
+@import "@fontsource/almendra/latin-ext-400.css";
+@import "@fontsource/almendra/latin-400-italic.css";
+@import "@fontsource/almendra/latin-ext-400-italic.css";
+@import "@fontsource/almendra/latin-700.css";
+@import "@fontsource/almendra/latin-ext-700.css";
+@import "@fontsource/almendra/latin-700-italic.css";
+@import "@fontsource/almendra/latin-ext-700-italic.css";
+@import "@fontsource/grenze-gotisch/latin-400.css";
+@import "@fontsource/grenze-gotisch/latin-ext-400.css";
+@import "@fontsource/grenze-gotisch/latin-700.css";
+@import "@fontsource/grenze-gotisch/latin-ext-700.css";
+@import "@fontsource/pirata-one/latin-400.css";
+@import "@fontsource/pirata-one/latin-ext-400.css";
+@import "@fontsource/yusei-magic/latin-400.css";
+@import "@fontsource/yusei-magic/latin-ext-400.css";
+@import "@fontsource/yusei-magic/japanese-400.css";
 
 .spell-card {
   box-sizing: border-box;
@@ -457,6 +482,95 @@
 }
 
 @media print {
+  /* One rule per paper. `printPageRule` in print.ts must match these lines. */
+  @page {
+    margin: 0;
+  }
+  @page spell-letter-portrait {
+    size: letter portrait;
+    margin: 0;
+  }
+  @page spell-letter-landscape {
+    size: letter landscape;
+    margin: 0;
+  }
+  @page spell-legal-portrait {
+    size: legal portrait;
+    margin: 0;
+  }
+  @page spell-legal-landscape {
+    size: legal landscape;
+    margin: 0;
+  }
+  @page spell-tabloid-portrait {
+    size: tabloid portrait;
+    margin: 0;
+  }
+  @page spell-tabloid-landscape {
+    size: tabloid landscape;
+    margin: 0;
+  }
+  @page spell-a4-portrait {
+    size: A4 portrait;
+    margin: 0;
+  }
+  @page spell-a4-landscape {
+    size: A4 landscape;
+    margin: 0;
+  }
+  @page spell-a5-portrait {
+    size: A5 portrait;
+    margin: 0;
+  }
+  @page spell-a5-landscape {
+    size: A5 landscape;
+    margin: 0;
+  }
+  @page spell-a3-portrait {
+    size: A3 portrait;
+    margin: 0;
+  }
+  @page spell-a3-landscape {
+    size: A3 landscape;
+    margin: 0;
+  }
+  .spell-print-page[data-page="spell-letter-portrait"] {
+    page: spell-letter-portrait;
+  }
+  .spell-print-page[data-page="spell-letter-landscape"] {
+    page: spell-letter-landscape;
+  }
+  .spell-print-page[data-page="spell-legal-portrait"] {
+    page: spell-legal-portrait;
+  }
+  .spell-print-page[data-page="spell-legal-landscape"] {
+    page: spell-legal-landscape;
+  }
+  .spell-print-page[data-page="spell-tabloid-portrait"] {
+    page: spell-tabloid-portrait;
+  }
+  .spell-print-page[data-page="spell-tabloid-landscape"] {
+    page: spell-tabloid-landscape;
+  }
+  .spell-print-page[data-page="spell-a4-portrait"] {
+    page: spell-a4-portrait;
+  }
+  .spell-print-page[data-page="spell-a4-landscape"] {
+    page: spell-a4-landscape;
+  }
+  .spell-print-page[data-page="spell-a5-portrait"] {
+    page: spell-a5-portrait;
+  }
+  .spell-print-page[data-page="spell-a5-landscape"] {
+    page: spell-a5-landscape;
+  }
+  .spell-print-page[data-page="spell-a3-portrait"] {
+    page: spell-a3-portrait;
+  }
+  .spell-print-page[data-page="spell-a3-landscape"] {
+    page: spell-a3-landscape;
+  }
+
   .spell-card.has-theme-accent {
     --spell-accent: var(--spell-accent-light) !important;
     --spell-ink: var(--spell-ink-light) !important;
@@ -468,6 +582,8 @@
   html,
   body {
     height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
     overflow: visible !important;
     background: #fff !important;
   }

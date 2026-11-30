@@ -1098,6 +1098,8 @@ const it = {
     savePdfStepDestination: "Scegli Salva come PDF.",
     savePdfStepPaper: "Imposta la carta su {{paper}}.",
     savePdfStepMargins: "Imposta i margini su nessuno.",
+    savePdfStepScale: "Imposta la scala al 100%.",
+    savePdfStepHeaders: "Disattiva intestazioni e piè di pagina.",
     savePdfStepBackground: "Attiva la grafica di sfondo.",
     savePdfOpen: "Apri la finestra di stampa",
     exportPreparing: "Preparazione delle immagini…",
@@ -1194,6 +1196,8 @@ const it = {
     printSetup: "Impostazione di stampa",
     overflowHint: "Taglia nasconde il testo in più. Dividi mette il resto sulla carta successiva.",
     cutMarksHint: "Stampa linee nel punto in cui tagli le carte.",
+    printScaleHint:
+      "Per la dimensione reale, imposta la scala al 100%, i margini su nessuno e disattiva intestazioni e piè di pagina.",
     cardCount: "{{count}} carte",
     attribution:
       "Testo dal <srd>Documento di riferimento di sistema di D&D</srd>, <cc>CC-BY-4.0</cc>.",

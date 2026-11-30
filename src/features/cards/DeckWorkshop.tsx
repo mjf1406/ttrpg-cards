@@ -97,6 +97,7 @@ import {
   paginate,
   paperBox,
   PAPER_IDS,
+  printPageRule,
   readPrintPaper,
   writePrintPaper,
   type PaperId,
@@ -310,18 +311,6 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
   }, []);
-
-  useEffect(() => {
-    const font = snapshot.appearance.back.font;
-    if (font === "serif") return;
-    const id = `card-font-${font.replaceAll(" ", "-")}`;
-    if (document.getElementById(id)) return;
-    const link = document.createElement("link");
-    link.id = id;
-    link.rel = "stylesheet";
-    link.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(font)}&display=swap`;
-    document.head.appendChild(link);
-  }, [snapshot.appearance.back.font]);
 
   const catalog = useMemo(() => {
     const base = snapshot.catalog ?? bundled();
@@ -1022,6 +1011,9 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
                       {t("cutMarks")}
                     </DropdownMenuCheckboxItem>
                     <p className="px-2 py-1.5 text-xs text-muted-foreground">{t("cutMarksHint")}</p>
+                    <p className="px-2 py-1.5 text-xs text-muted-foreground">
+                      {t("printScaleHint")}
+                    </p>
                   </DropdownMenuGroup>
                   <DropdownMenuSeparator />
                   <DropdownMenuGroup>
@@ -1080,7 +1072,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
             >
               <PrinterIcon />
             </TooltipTrigger>
-            <TooltipContent>{t("print")}</TooltipContent>
+            <TooltipContent>{t("printScaleHint")}</TooltipContent>
           </Tooltip>
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -1252,6 +1244,8 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
             <li>{t("savePdfStepDestination")}</li>
             <li>{t("savePdfStepPaper", { paper: paperLabel })}</li>
             <li>{t("savePdfStepMargins")}</li>
+            <li>{t("savePdfStepScale")}</li>
+            <li>{t("savePdfStepHeaders")}</li>
             <li>{t("savePdfStepBackground")}</li>
           </ol>
           <DialogFooter>
@@ -1536,9 +1530,10 @@ function PrintDeck<T, A extends DeckAppearance>({
       showNote: last && items.length > 0,
     });
   });
+  const pageName = printPageRule(paperId, orientation).name;
   const pageStyle: CSSProperties = {
-    width: `${grid.pageWidthIn}in`,
-    height: `${grid.pageHeightIn}in`,
+    width: `calc(${grid.pageWidthIn}in - 1px)`,
+    height: `calc(${grid.pageHeightIn}in - 1px)`,
     padding: `${grid.marginIn}in`,
     columnGap: `${grid.gapIn}in`,
     rowGap: `${grid.gapIn}in`,
@@ -1548,7 +1543,6 @@ function PrintDeck<T, A extends DeckAppearance>({
 
   return (
     <div ref={sheetRef} className="spell-print-sheet" aria-hidden="true">
-      <style>{`@media print { @page { size: ${box.pageCss}; margin: 0; } }`}</style>
       {items.map((item) => {
         const key = keyOf(item);
         const html = htmlFor(item);
@@ -1570,6 +1564,7 @@ function PrintDeck<T, A extends DeckAppearance>({
           appearance={appearance}
           face={sheet.face}
           pageFile={sheet.pageFile}
+          pageName={pageName}
           style={pageStyle}
           cutMarks={cutMarks}
           showNote={sheet.showNote}
@@ -1589,6 +1584,7 @@ function CardPrintPage<T, A extends DeckAppearance>({
   appearance,
   face,
   pageFile,
+  pageName,
   style,
   cutMarks,
   showNote,
@@ -1602,6 +1598,7 @@ function CardPrintPage<T, A extends DeckAppearance>({
   appearance: A;
   face: "front" | "back";
   pageFile: string;
+  pageName: string;
   style: CSSProperties;
   cutMarks: boolean;
   showNote: boolean;
@@ -1612,7 +1609,13 @@ function CardPrintPage<T, A extends DeckAppearance>({
   renderCard: (props: CardRenderProps<T, A>) => ReactNode;
 }) {
   return (
-    <section className="spell-print-page" data-face={face} data-print-page={pageFile} style={style}>
+    <section
+      className="spell-print-page"
+      data-face={face}
+      data-page={pageName}
+      data-print-page={pageFile}
+      style={style}
+    >
       {items.map((entry, slot) => (
         <div
           key={entry ? `${keyOf(entry.item)}-${entry.part}-${face}` : `empty-${slot}`}

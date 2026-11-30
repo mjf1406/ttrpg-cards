@@ -1075,6 +1075,8 @@ const ko = {
     savePdfStepDestination: "대상을 PDF로 저장으로 선택하세요.",
     savePdfStepPaper: "용지 크기를 {{paper}}(으)로 설정하세요.",
     savePdfStepMargins: "여백을 없음으로 설정하세요.",
+    savePdfStepScale: "배율을 100%로 설정하세요.",
+    savePdfStepHeaders: "머리글과 바닥글을 끄세요.",
     savePdfStepBackground: "배경 그래픽을 켜세요.",
     savePdfOpen: "인쇄 대화 상자 열기",
     exportPreparing: "이미지를 준비하는 중…",
@@ -1170,6 +1172,8 @@ const ko = {
     printSetup: "인쇄 설정",
     overflowHint: "자르기는 넘치는 글을 숨깁니다. 나누기는 나머지를 다음 카드에 놓습니다.",
     cutMarksHint: "카드를 자를 위치에 선을 인쇄합니다.",
+    printScaleHint:
+      "실제 크기로 인쇄하려면 배율을 100%로, 여백을 없음으로 설정하고 머리글과 바닥글을 끄세요.",
     cardCount: "{{count}}장",
     attribution: "본문은 <srd>D&D 시스템 참조 문서</srd>(<cc>CC-BY-4.0</cc>)입니다.",
     kindSpell: "주문",

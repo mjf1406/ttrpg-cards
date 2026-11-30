@@ -1079,6 +1079,8 @@ const en = {
     savePdfStepDestination: "Choose Save as PDF.",
     savePdfStepPaper: "Set the paper size to {{paper}}.",
     savePdfStepMargins: "Set margins to none.",
+    savePdfStepScale: "Set the scale to 100%.",
+    savePdfStepHeaders: "Turn off headers and footers.",
     savePdfStepBackground: "Turn on background graphics.",
     savePdfOpen: "Open print dialog",
     exportPreparing: "Preparing images…",
@@ -1174,6 +1176,8 @@ const en = {
     printSetup: "Print setup",
     overflowHint: "Truncate hides the extra text. Split puts the rest on the next card.",
     cutMarksHint: "Prints lines where you cut the cards.",
+    printScaleHint:
+      "For real size, set the scale to 100%, set margins to none, and turn off headers and footers.",
     cardCount: "{{count}} cards",
     attribution: "Text from the <srd>D&D Systems Reference Document</srd>, <cc>CC-BY-4.0</cc>.",
     kindSpell: "Spells",

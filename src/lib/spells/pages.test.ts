@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, test } from "vite-plus/test";
 
+import { PAPER_IDS, printPageRule, type PaperOrientation } from "@/lib/cards/print";
 import { CARD_SIZES } from "@/lib/spells/appearance";
 
 import { fillPage, fitGrid, mirrorPage, normalizePrintPaper, paginate, paperBox } from "./pages";
@@ -123,6 +126,23 @@ describe("normalizePrintPaper", () => {
     const paper = normalizePrintPaper(null);
     expect(paper.orientation).toBe("portrait");
     expect(paper.cutMarks).toBe(true);
+  });
+});
+
+describe("print page rules", () => {
+  test("the stylesheet has one page rule for every paper", () => {
+    const css = readFileSync(new URL("../../features/cards/cards.css", import.meta.url), "utf8");
+    const orientations: PaperOrientation[] = ["portrait", "landscape"];
+    for (const id of PAPER_IDS) {
+      for (const orientation of orientations) {
+        const rule = printPageRule(id, orientation);
+        const block = css.match(new RegExp(`@page ${rule.name} \\{[^}]+\\}`))?.[0] ?? "";
+        expect(block).toContain(`size: ${rule.size};`);
+        expect(block).toContain("margin: 0;");
+        expect(css).toContain(`[data-page="${rule.name}"]`);
+        expect(css).toContain(`page: ${rule.name};`);
+      }
+    }
   });
 });
 

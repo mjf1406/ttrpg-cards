@@ -1089,6 +1089,8 @@ const pt = {
     savePdfStepDestination: "Escolha Guardar como PDF.",
     savePdfStepPaper: "Defina o papel como {{paper}}.",
     savePdfStepMargins: "Defina as margens como nenhuma.",
+    savePdfStepScale: "Defina a escala para 100%.",
+    savePdfStepHeaders: "Desative cabeçalhos e rodapés.",
     savePdfStepBackground: "Ative os gráficos de fundo.",
     savePdfOpen: "Abrir a caixa de impressão",
     exportPreparing: "A preparar imagens…",
@@ -1185,6 +1187,8 @@ const pt = {
     printSetup: "Ajuste de impressão",
     overflowHint: "Cortar esconde o texto que sobra. Dividir põe o resto na carta seguinte.",
     cutMarksHint: "Imprime linhas no lugar onde você corta as cartas.",
+    printScaleHint:
+      "Para o tamanho real, defina a escala para 100%, as margens para nenhuma e desative cabeçalhos e rodapés.",
     cardCount: "{{count}} cartas",
     attribution:
       "Texto do <srd>Documento de Referência do Sistema de D&D</srd>, <cc>CC-BY-4.0</cc>.",
