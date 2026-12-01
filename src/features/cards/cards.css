@@ -449,6 +449,25 @@
   line-height: 1;
 }
 
+.spell-back-ornament-image {
+  width: var(--spell-ornament, 28pt);
+  height: var(--spell-ornament, 28pt);
+  object-fit: contain;
+  font-size: 0;
+}
+
+.spell-back-ornament-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: currentColor;
+}
+
+.spell-back-ornament-icon svg {
+  width: 1em;
+  height: 1em;
+}
+
 .spell-back-name {
   margin: 0;
   font-size: 13pt;

@@ -1,12 +1,17 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { useTranslation } from "react-i18next";
 import { cn } from "cn";
 
+import { FontAwesomeIconPickerLazy } from "@/components/icons/FontAwesomeIconPickerLazy";
+import { iconDefinitionToId, resolveIconId } from "@/components/icons/fontawesome-icon-catalog";
+import { Button } from "@/components/ui/button";
 import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { NumberInput } from "@/components/ui/number-input";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
+import { toast } from "@/components/ui/toast-manager";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   applyFontSize,
@@ -15,8 +20,12 @@ import {
   CARD_FONT_STACK,
   CARD_SIZE_IDS,
   FONT_SIZE_IDS,
+  isOrnamentImageType,
+  ORNAMENT_IMAGE_ACCEPT,
+  ORNAMENT_IMAGE_MAX_BYTES,
   ORNAMENTS,
   OVERFLOW_MODES,
+  readOrnamentImage,
   TYPE_PT_KEYS,
   TYPE_PT_MAX,
   TYPE_PT_MIN,
@@ -85,6 +94,121 @@ export function ChoiceField<T extends string>({
           );
         })}
       </ToggleGroup>
+    </Field>
+  );
+}
+
+function OrnamentIconField({
+  iconId,
+  disabled,
+  onChange,
+}: {
+  iconId: string;
+  disabled: boolean;
+  onChange: (iconId: string) => void;
+}) {
+  const [icon, setIcon] = useState<IconDefinition | null>(null);
+
+  useEffect(() => {
+    if (!iconId) {
+      setIcon(null);
+      return;
+    }
+    let cancelled = false;
+    void resolveIconId(iconId).then((resolved) => {
+      if (!cancelled) setIcon(resolved);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [iconId]);
+
+  return (
+    <FontAwesomeIconPickerLazy
+      value={icon}
+      disabled={disabled}
+      className="w-full max-w-full"
+      onChange={(next) => onChange(iconDefinitionToId(next))}
+    />
+  );
+}
+
+function OrnamentImageField({
+  image,
+  disabled,
+  onChange,
+}: {
+  image: string;
+  disabled: boolean;
+  onChange: (image: string) => void;
+}) {
+  const { t } = useTranslation("cards");
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function onPick(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!isOrnamentImageType(file.type)) {
+      toast.add({ title: t("ornamentImageType"), type: "error" });
+      return;
+    }
+    if (file.size > ORNAMENT_IMAGE_MAX_BYTES) {
+      toast.add({ title: t("ornamentImageTooLarge"), type: "error" });
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const next = readOrnamentImage(reader.result);
+      if (!next) {
+        toast.add({ title: t("ornamentImageType"), type: "error" });
+        return;
+      }
+      onChange(next);
+    };
+    reader.onerror = () => {
+      toast.add({ title: t("ornamentImageType"), type: "error" });
+    };
+    reader.readAsDataURL(file);
+  }
+
+  return (
+    <Field>
+      <FieldLabel>{t("ornamentImage")}</FieldLabel>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={ORNAMENT_IMAGE_ACCEPT}
+        className="hidden"
+        disabled={disabled}
+        onChange={onPick}
+      />
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={disabled}
+          onClick={() => inputRef.current?.click()}
+        >
+          {t("ornamentImageChoose")}
+        </Button>
+        {image ? (
+          <>
+            <img src={image} alt="" className="size-10 object-contain" />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={disabled}
+              onClick={() => onChange("")}
+            >
+              {t("clearOrnamentImage")}
+            </Button>
+          </>
+        ) : null}
+      </div>
+      <p className="text-xs text-muted-foreground">{t("ornamentImageHint")}</p>
     </Field>
   );
 }
@@ -270,6 +394,27 @@ export function SharedAppearanceFields<A extends AppearanceBase>({
                       ...appearance,
                       back: { ...back, customOrnament: event.target.value },
                     })
+                  }
+                />
+              </Field>
+            ) : null}
+            {back.ornament === "image" ? (
+              <OrnamentImageField
+                image={back.ornamentImage}
+                disabled={!back.enabled}
+                onChange={(ornamentImage) =>
+                  onChange({ ...appearance, back: { ...back, ornamentImage } })
+                }
+              />
+            ) : null}
+            {back.ornament === "icon" ? (
+              <Field>
+                <FieldLabel>{t("ornamentIcon")}</FieldLabel>
+                <OrnamentIconField
+                  iconId={back.ornamentIcon}
+                  disabled={!back.enabled}
+                  onChange={(ornamentIcon) =>
+                    onChange({ ...appearance, back: { ...back, ornamentIcon } })
                   }
                 />
               </Field>

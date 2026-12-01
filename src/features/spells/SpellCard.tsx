@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { ScrollIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { CardBackOrnament } from "@/features/cards/CardBackOrnament";
 import {
   CARD_FONT_STACK,
   CARD_SIZES,
@@ -9,7 +10,6 @@ import {
   isSchool,
   LEVEL_COLORS,
   metricsFor,
-  ornamentGlyph,
   type CardAppearance,
 } from "@/lib/spells/appearance";
 import {
@@ -149,10 +149,9 @@ export function SpellCard({
   } as CSSProperties;
 
   if (face === "back") {
-    const glyph = ornamentGlyph(appearance.back);
     return (
       <article className="spell-card spell-card-back" style={style}>
-        {glyph ? <div className="spell-back-ornament">{glyph}</div> : null}
+        <CardBackOrnament back={appearance.back} />
         {appearance.back.showName ? <h3 className="spell-back-name">{spell.name}</h3> : null}
         {appearance.back.showInfo ? (
           <p>

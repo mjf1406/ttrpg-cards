@@ -114,9 +114,20 @@ export const ORNAMENTS = [
   "diamond",
   "hedera",
   "custom",
+  "image",
+  "icon",
   "none",
 ] as const;
 export type OrnamentId = (typeof ORNAMENTS)[number];
+
+/** Raw file size before the data URL is stored on the deck. */
+export const ORNAMENT_IMAGE_MAX_BYTES = 400 * 1024;
+
+export const ORNAMENT_IMAGE_ACCEPT = "image/png,image/webp";
+
+const ORNAMENT_IMAGE_DATA_PREFIXES = ["data:image/png;base64,", "data:image/webp;base64,"] as const;
+
+const ORNAMENT_ICON_ID = /^(?:fas|far):[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export const BACK_FONTS = [
   "serif",
@@ -148,6 +159,8 @@ export type CardBackSettings = {
   showClass: boolean;
   ornament: OrnamentId;
   customOrnament: string;
+  ornamentImage: string;
+  ornamentIcon: string;
   font: BackFontId;
   bold: boolean;
   italic: boolean;
@@ -202,6 +215,8 @@ export function defaultBackSettings(): CardBackSettings {
     showClass: false,
     ornament: "star",
     customOrnament: "✦",
+    ornamentImage: "",
+    ornamentIcon: "",
     font: "Cinzel",
     bold: false,
     italic: false,
@@ -291,7 +306,7 @@ export function resetSizeOverrides<T extends { layout: SizeOverrides }>(appearan
   };
 }
 
-const ORNAMENT_GLYPH: Record<Exclude<OrnamentId, "custom">, string> = {
+const ORNAMENT_GLYPH: Record<Exclude<OrnamentId, "custom" | "image" | "icon">, string> = {
   star: "✦",
   fleur: "⚜",
   swords: "⚔",
@@ -305,7 +320,49 @@ export function ornamentGlyph(back: CardBackSettings): string {
   if (back.ornament === "custom") {
     return back.customOrnament.trim();
   }
+  if (back.ornament === "image" || back.ornament === "icon") return "";
   return ORNAMENT_GLYPH[back.ornament];
+}
+
+export function isOrnamentId(value: unknown): value is OrnamentId {
+  return typeof value === "string" && (ORNAMENTS as readonly string[]).includes(value);
+}
+
+export function isOrnamentImageType(type: string): boolean {
+  return type === "image/png" || type === "image/webp";
+}
+
+export function readOrnamentImage(value: unknown): string {
+  if (typeof value !== "string") return "";
+  const trimmed = value.trim();
+  const prefix = ORNAMENT_IMAGE_DATA_PREFIXES.find((item) => trimmed.startsWith(item));
+  if (!prefix || trimmed.length <= prefix.length) return "";
+  return trimmed;
+}
+
+export function readOrnamentIcon(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return ORNAMENT_ICON_ID.test(value) ? value : "";
+}
+
+export function normalizeBackSettings(
+  value: unknown,
+  base: CardBackSettings = defaultBackSettings(),
+): CardBackSettings {
+  if (!isRecord(value)) return { ...base };
+  return {
+    ...base,
+    ...(value as Partial<CardBackSettings>),
+    ornament: isOrnamentId(value.ornament)
+      ? value.ornament
+      : typeof value.ornament === "string"
+        ? "star"
+        : base.ornament,
+    customOrnament:
+      typeof value.customOrnament === "string" ? value.customOrnament : base.customOrnament,
+    ornamentImage: readOrnamentImage(value.ornamentImage),
+    ornamentIcon: readOrnamentIcon(value.ornamentIcon),
+  };
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
@@ -372,9 +429,6 @@ export function normalizeSharedAppearance(
       ...base.layout,
       ...(isRecord(value.layout) ? value.layout : {}),
     },
-    back: {
-      ...base.back,
-      ...(isRecord(value.back) ? value.back : {}),
-    },
+    back: normalizeBackSettings(value.back, base.back),
   };
 }

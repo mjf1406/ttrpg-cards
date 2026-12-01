@@ -4,6 +4,7 @@ import {
   FONT_PRESETS,
   applyFontSize,
   defaultSharedAppearance,
+  normalizeSharedAppearance,
   withTypeSize,
 } from "@/lib/cards/appearance";
 
@@ -42,5 +43,62 @@ describe("custom type size", () => {
     expect(appearance.fontSize).toBe("custom");
     expect(appearance.customType).toEqual(FONT_PRESETS.large);
     expect(appearance.layout.bodyPt).toBeNull();
+  });
+});
+
+describe("ornament image and icon", () => {
+  const png = "data:image/png;base64,aaaa";
+  const webp = "data:image/webp;base64,bbbb";
+
+  test("keeps a png or webp ornament image", () => {
+    const pngBack = normalizeSharedAppearance({
+      back: { ornament: "image", ornamentImage: png },
+    }).back;
+    expect(pngBack.ornament).toBe("image");
+    expect(pngBack.ornamentImage).toBe(png);
+
+    const webpBack = normalizeSharedAppearance({
+      back: { ornamentImage: webp },
+    }).back;
+    expect(webpBack.ornamentImage).toBe(webp);
+  });
+
+  test("drops a jpeg ornament image", () => {
+    const back = normalizeSharedAppearance({
+      back: { ornamentImage: "data:image/jpeg;base64,cccc" },
+    }).back;
+    expect(back.ornamentImage).toBe("");
+  });
+
+  test("keeps a valid ornament icon id", () => {
+    const back = normalizeSharedAppearance({
+      back: { ornament: "icon", ornamentIcon: "fas:dragon" },
+    }).back;
+    expect(back.ornament).toBe("icon");
+    expect(back.ornamentIcon).toBe("fas:dragon");
+
+    const regular = normalizeSharedAppearance({
+      back: { ornamentIcon: "far:user-ninja" },
+    }).back;
+    expect(regular.ornamentIcon).toBe("far:user-ninja");
+  });
+
+  test("drops a bad ornament icon id", () => {
+    const brand = normalizeSharedAppearance({
+      back: { ornamentIcon: "fab:dragon" },
+    }).back;
+    expect(brand.ornamentIcon).toBe("");
+
+    const spaced = normalizeSharedAppearance({
+      back: { ornamentIcon: "fas:not an icon" },
+    }).back;
+    expect(spaced.ornamentIcon).toBe("");
+  });
+
+  test("unknown ornament id becomes star", () => {
+    const back = normalizeSharedAppearance({
+      back: { ornament: "moon" },
+    }).back;
+    expect(back.ornament).toBe("star");
   });
 });

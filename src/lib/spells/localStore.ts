@@ -1,4 +1,4 @@
-import { isRecord, normalizeSharedAppearance } from "@/lib/cards/appearance";
+import { isRecord, normalizeBackSettings, normalizeSharedAppearance } from "@/lib/cards/appearance";
 import {
   createWorkshopStore,
   type StoredList as StoredListOf,
@@ -43,7 +43,7 @@ export function normalizeAppearance(value: unknown): CardAppearance {
     cardFace: isCardFace(value.cardFace) ? value.cardFace : base.cardFace,
     scrollPrice: isScrollPrice(value.scrollPrice) ? value.scrollPrice : base.scrollPrice,
     layout: { ...base.layout, ...(isRecord(value.layout) ? value.layout : {}) },
-    back: { ...base.back, ...(isRecord(value.back) ? value.back : {}) },
+    back: normalizeBackSettings(value.back, base.back),
     schoolColors: {
       ...base.schoolColors,
       ...(isRecord(value.schoolColors) ? value.schoolColors : {}),

@@ -1,11 +1,11 @@
 import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
+import { CardBackOrnament } from "@/features/cards/CardBackOrnament";
 import {
   CARD_FONT_STACK,
   CARD_SIZES,
   metricsFor,
-  ornamentGlyph,
   type CardBackSettings,
   type CardFontId,
   type CardSizeId,
@@ -135,13 +135,12 @@ export function CardFrame({
   } as unknown as CSSProperties;
 
   if (face === "back") {
-    const glyph = ornamentGlyph(appearance.back);
     return (
       <article
         className={["spell-card", "spell-card-back", themeClass].filter(Boolean).join(" ")}
         style={style}
       >
-        {glyph ? <div className="spell-back-ornament">{glyph}</div> : null}
+        <CardBackOrnament back={appearance.back} />
         {appearance.back.showName ? <h3 className="spell-back-name">{name}</h3> : null}
         {(backLines ?? []).map((line) => (
           <p key={line}>{line}</p>
