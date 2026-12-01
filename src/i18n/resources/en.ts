@@ -854,6 +854,8 @@ const en = {
     cardFace: "Card",
     face_spell: "Spell",
     face_scroll: "Scroll",
+    scrollNameMark: "(Scroll)",
+    scrollSchoolMark: "(SCROLL)",
     scrollPrice: "Price",
     cardFaceHint: "Scroll shows the spell as a scroll, with a price.",
     scrollPriceHint: "RAW uses the book price. Homebrew uses a house price.",

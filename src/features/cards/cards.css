@@ -74,6 +74,24 @@
   background: transparent;
 }
 
+.spell-card-header.has-scroll {
+  position: relative;
+  padding-left: calc(0.08in + 0.28in + 0.04in);
+}
+
+.spell-scroll-icon {
+  position: absolute;
+  left: 0.08in;
+  top: 0.05in;
+  width: 0.28in;
+  height: 0.28in;
+  color: currentColor;
+}
+
+.spell-scroll-name {
+  text-transform: none;
+}
+
 .spell-card-title-row {
   display: flex;
   grid-area: 1 / 1;

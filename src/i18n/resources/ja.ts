@@ -862,6 +862,8 @@ const ja = {
     cardFace: "カード",
     face_spell: "呪文",
     face_scroll: "巻物",
+    scrollNameMark: "(巻物)",
+    scrollSchoolMark: "(巻物)",
     scrollPrice: "価格",
     cardFaceHint: "巻物は、この呪文を価格付きの巻物として表示します。",
     scrollPriceHint: "RAW は本の価格です。独自は別の価格です。",

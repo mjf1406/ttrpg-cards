@@ -868,6 +868,8 @@ const es = {
     cardFace: "Carta",
     face_spell: "Conjuro",
     face_scroll: "Pergamino",
+    scrollNameMark: "(Pergamino)",
+    scrollSchoolMark: "(PERGAMINO)",
     scrollPrice: "Precio",
     cardFaceHint: "Pergamino muestra el conjuro como un pergamino, con un precio.",
     scrollPriceHint: "RAW usa el precio del libro. Casero usa otro precio.",

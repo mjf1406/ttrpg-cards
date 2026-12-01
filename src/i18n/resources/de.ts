@@ -872,6 +872,8 @@ const de = {
     cardFace: "Karte",
     face_spell: "Zauber",
     face_scroll: "Schriftrolle",
+    scrollNameMark: "(Schriftrolle)",
+    scrollSchoolMark: "(SCHRIFTROLLE)",
     scrollPrice: "Preis",
     cardFaceHint: "Schriftrolle zeigt den Zauber als Schriftrolle mit einem Preis.",
     scrollPriceHint: "RAW nutzt den Preis aus dem Buch. Hausregel nutzt einen anderen Preis.",

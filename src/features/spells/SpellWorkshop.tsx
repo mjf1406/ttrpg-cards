@@ -122,6 +122,7 @@ export function SpellWorkshop({ search }: { search: WorkshopSearch }) {
             onChange({ ...appearance, scrollPrice: next });
           },
           options: SCROLL_PRICES.map((mode) => ({ value: mode, label: t(`price_${mode}`) })),
+          disabled: appearance.cardFace !== "scroll",
         },
       ]}
       emptyTitle={t("deckEmptyTitle")}

@@ -840,6 +840,8 @@ const th = {
     cardFace: "การ์ด",
     face_spell: "เวท",
     face_scroll: "ม้วนคัมภีร์",
+    scrollNameMark: "(ม้วนคัมภีร์)",
+    scrollSchoolMark: "(ม้วนคัมภีร์)",
     scrollPrice: "ราคา",
     cardFaceHint: "ม้วนคัมภีร์แสดงเวทนี้เป็นม้วนคัมภีร์พร้อมราคา",
     scrollPriceHint: "RAW ใช้ราคาในหนังสือ กำหนดเองใช้ราคาอีกแบบ",

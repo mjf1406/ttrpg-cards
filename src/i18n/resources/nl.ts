@@ -867,6 +867,8 @@ const nl = {
     cardFace: "Kaart",
     face_spell: "Spreuk",
     face_scroll: "Rol",
+    scrollNameMark: "(Rol)",
+    scrollSchoolMark: "(ROL)",
     scrollPrice: "Prijs",
     cardFaceHint: "Rol toont de spreuk als een rol, met een prijs.",
     scrollPriceHint: "RAW gebruikt de prijs uit het boek. Huisregel gebruikt een andere prijs.",

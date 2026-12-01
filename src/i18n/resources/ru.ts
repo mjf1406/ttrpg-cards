@@ -864,6 +864,8 @@ const ru = {
     cardFace: "Карта",
     face_spell: "Заклинание",
     face_scroll: "Свиток",
+    scrollNameMark: "(Свиток)",
+    scrollSchoolMark: "(СВИТОК)",
     scrollPrice: "Цена",
     cardFaceHint: "Свиток показывает заклинание как свиток с ценой.",
     scrollPriceHint: "RAW использует цену из книги. Свой использует другую цену.",

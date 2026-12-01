@@ -839,6 +839,8 @@ const zhs = {
     cardFace: "卡牌",
     face_spell: "法术",
     face_scroll: "卷轴",
+    scrollNameMark: "(卷轴)",
+    scrollSchoolMark: "(卷轴)",
     scrollPrice: "价格",
     cardFaceHint: "卷轴把这道法术显示为带价格的卷轴。",
     scrollPriceHint: "RAW 使用书中的价格。自定使用另一套价格。",

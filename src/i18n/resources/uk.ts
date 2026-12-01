@@ -864,6 +864,8 @@ const uk = {
     cardFace: "Карта",
     face_spell: "Заклинання",
     face_scroll: "Сувій",
+    scrollNameMark: "(Сувій)",
+    scrollSchoolMark: "(СУВІЙ)",
     scrollPrice: "Ціна",
     cardFaceHint: "Сувій показує заклинання як сувій із ціною.",
     scrollPriceHint: "RAW використовує ціну з книги. Свій використовує іншу ціну.",

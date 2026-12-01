@@ -851,6 +851,8 @@ const ko = {
     cardFace: "카드",
     face_spell: "주문",
     face_scroll: "두루마리",
+    scrollNameMark: "(두루마리)",
+    scrollSchoolMark: "(두루마리)",
     scrollPrice: "가격",
     cardFaceHint: "두루마리는 이 주문을 가격이 있는 두루마리로 보여 줍니다.",
     scrollPriceHint: "RAW는 책의 가격입니다. 자작은 다른 가격입니다.",

@@ -15,6 +15,7 @@ export type ToolbarChoice = {
   onChange: (value: string) => void;
   description?: string;
   buttonStyle?: CSSProperties;
+  disabled?: boolean;
 };
 
 export function choiceLabel(choice: ToolbarChoice): string {

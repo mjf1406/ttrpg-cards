@@ -22,7 +22,8 @@ function ChoiceBlock({ choice }: { choice: ToolbarChoice }) {
       <DropdownMenuRadioGroup
         value={choice.value}
         onValueChange={(next) => {
-          if (next) choice.onChange(next);
+          if (choice.disabled || !next) return;
+          choice.onChange(next);
         }}
       >
         {choice.options.map((option) => (
@@ -30,6 +31,7 @@ function ChoiceBlock({ choice }: { choice: ToolbarChoice }) {
             key={option.value}
             value={option.value}
             closeOnClick
+            disabled={choice.disabled}
             className={option.content ? "h-auto items-start py-1.5" : undefined}
           >
             {option.content ?? option.label}
@@ -48,12 +50,14 @@ export function ValueMenu({ choice }: { choice: ToolbarChoice }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
+        disabled={choice.disabled}
         render={
           <Button
             type="button"
             variant="outline"
             className="shrink-0"
             style={choice.buttonStyle}
+            disabled={choice.disabled}
             aria-label={`${choice.label}: ${current}`}
           />
         }

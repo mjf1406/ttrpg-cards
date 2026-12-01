@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { ScrollIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -169,12 +170,14 @@ export function SpellCard({
   const schoolText = layout.showLevel ? schoolName : `${levelLabel(spell.level, t)} ${schoolName}`;
   const schoolOnBody = layout.showSchool || spell.ritual;
   const hasMarks = spell.concentration || spell.ritual;
+  const isScroll = appearance.cardFace === "scroll";
   const cardClass = appearance.colorMode === "bw" ? "spell-card spell-card-bw" : "spell-card";
   const headerClass = [
     "spell-card-header",
     parts > 1 ? "has-part" : "",
     hasMarks ? "has-marks" : "",
     spell.ritual ? "has-ritual" : "",
+    isScroll ? "has-scroll" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -182,15 +185,24 @@ export function SpellCard({
   return (
     <article className={cardClass} style={style}>
       <header className={headerClass}>
+        {isScroll ? <ScrollIcon className="spell-scroll-icon" aria-hidden /> : null}
         <div className="spell-card-title-row">
           {layout.showName ? (
-            <h3 className="spell-card-name">{spell.name}</h3>
+            <h3 className="spell-card-name">
+              {spell.name}
+              {isScroll ? <span className="spell-scroll-name"> {t("scrollNameMark")}</span> : null}
+            </h3>
           ) : (
             <span className="spell-card-name" />
           )}
         </div>
         <div className={schoolOnBody ? "spell-school-line is-on-body" : "spell-school-line"}>
-          {layout.showSchool ? <span className="spell-school-name">{schoolText}</span> : null}
+          {layout.showSchool ? (
+            <span className="spell-school-name">
+              {schoolText}
+              {isScroll ? ` ${t("scrollSchoolMark")}` : ""}
+            </span>
+          ) : null}
         </div>
         {parts > 1 ? (
           <span className="spell-part">

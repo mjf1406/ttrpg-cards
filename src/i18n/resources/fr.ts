@@ -883,6 +883,8 @@ const fr = {
     cardFace: "Carte",
     face_spell: "Sort",
     face_scroll: "Parchemin",
+    scrollNameMark: "(Parchemin)",
+    scrollSchoolMark: "(PARCHEMIN)",
     scrollPrice: "Prix",
     cardFaceHint: "Parchemin montre le sort comme un parchemin, avec un prix.",
     scrollPriceHint: "RAW utilise le prix du livre. Maison utilise un autre prix.",
