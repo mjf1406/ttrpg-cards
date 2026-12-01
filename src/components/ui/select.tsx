@@ -12,9 +12,20 @@ type SelectWidthContextValue = {
 
 const SelectWidthContext = React.createContext<SelectWidthContextValue | null>(null);
 
-function hasExplicitWidth(className: string | undefined): boolean {
-  if (!className) return false;
-  return /(?:^|\s)(?:[\w:/.-]*:)?!?w-(?!fit\b)/.test(className);
+function cssMinWidth(optionWidth: number, current: React.CSSProperties["minWidth"]): string {
+  if (current == null || current === "auto") return `${optionWidth}px`;
+  const currentCss = typeof current === "number" ? `${current}px` : String(current);
+  return `max(${optionWidth}px, ${currentCss})`;
+}
+
+function withOptionMinWidth(
+  style: React.CSSProperties | undefined,
+  optionWidth: number,
+): React.CSSProperties {
+  return {
+    ...style,
+    minWidth: cssMinWidth(optionWidth, style?.minWidth),
+  };
 }
 
 function collectSelectItemContents(node: React.ReactNode): React.ReactNode[] {
@@ -80,14 +91,21 @@ function SelectOptionSizer({ children }: { children: React.ReactNode }) {
   if (!context || contents.length === 0) return null;
 
   return (
-    <div className="relative h-0 w-0 overflow-hidden" aria-hidden>
-      <div ref={sizerRef} className="absolute top-0 left-0 w-max border border-transparent">
+    <div
+      className="pointer-events-none fixed inset-0 -z-50 overflow-hidden opacity-0"
+      aria-hidden
+      inert
+    >
+      <div ref={sizerRef} className="w-max border border-transparent">
         {contents.map((content, index) => (
-          <div
-            key={index}
-            className="flex w-max items-center gap-2 py-1 pl-2 pr-7 text-xs/relaxed whitespace-nowrap"
-          >
-            {content}
+          <div key={index}>
+            <div className="flex w-max items-center gap-1.5 px-2 text-xs/relaxed whitespace-nowrap">
+              {content}
+              <span className="size-3.5 shrink-0" />
+            </div>
+            <div className="flex w-max items-center gap-2 py-1 pr-7 pl-2 text-xs/relaxed whitespace-nowrap">
+              {content}
+            </div>
           </div>
         ))}
       </div>
@@ -109,7 +127,7 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   return (
     <SelectPrimitive.Value
       data-slot="select-value"
-      className={cn("flex flex-1 text-left", className)}
+      className={cn("flex shrink-0 justify-start text-left whitespace-nowrap", className)}
       {...props}
     />
   );
@@ -125,29 +143,20 @@ function SelectTrigger({
   size?: "sm" | "default";
 }) {
   const optionWidth = React.useContext(SelectWidthContext)?.width ?? null;
-  const styleObject = typeof style === "function" ? undefined : style;
-  const lockWidth =
-    optionWidth != null &&
-    typeof className !== "function" &&
-    typeof style !== "function" &&
-    !hasExplicitWidth(typeof className === "string" ? className : undefined) &&
-    styleObject?.width == null &&
-    styleObject?.minWidth == null;
 
   return (
     <SelectPrimitive.Trigger
       data-slot="select-trigger"
       data-size={size}
       style={
-        typeof style === "function"
+        optionWidth == null
           ? style
-          : {
-              ...(lockWidth ? { minWidth: optionWidth } : null),
-              ...styleObject,
-            }
+          : typeof style === "function"
+            ? (state) => withOptionMinWidth(style(state), optionWidth)
+            : withOptionMinWidth(style, optionWidth)
       }
       className={cn(
-        "flex w-fit items-center justify-between gap-1.5 rounded-md border border-input bg-input/20 px-2 py-1.5 text-xs/relaxed whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-7 data-[size=sm]:h-6 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "flex w-fit shrink-0 items-center justify-between gap-1.5 rounded-md border border-input bg-input/20 px-2 py-1.5 text-left text-xs/relaxed whitespace-nowrap transition-colors outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-7 data-[size=sm]:h-6 *:data-[slot=select-value]:flex *:data-[slot=select-value]:shrink-0 *:data-[slot=select-value]:items-center *:data-[slot=select-value]:justify-start *:data-[slot=select-value]:text-left *:data-[slot=select-value]:gap-1.5 *:data-[slot=select-value]:whitespace-nowrap dark:bg-input/30 dark:hover:bg-input/50 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className,
       )}
       {...props}

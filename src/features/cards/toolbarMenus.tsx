@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { isValidElement, type CSSProperties, type ReactNode } from "react";
 import { ChevronDownIcon, MoreVerticalIcon } from "lucide-react";
 import { cn } from "cn";
 
@@ -14,7 +14,18 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { choiceLabel, type ToolbarChoice } from "@/features/cards/toolbarChoices";
+import {
+  choiceLabel,
+  type ToolbarChoice,
+  type ToolbarOption,
+} from "@/features/cards/toolbarChoices";
+
+function optionFontStyle(option: ToolbarOption): CSSProperties | undefined {
+  if (!isValidElement(option.content)) return undefined;
+  const style = (option.content.props as { style?: CSSProperties }).style;
+  if (!style?.fontFamily) return undefined;
+  return { fontFamily: style.fontFamily };
+}
 
 function isMenuSurface(node: EventTarget | null): boolean {
   return node instanceof Element && node.closest("[data-slot='dropdown-menu-content']") !== null;
@@ -48,7 +59,7 @@ function ChoiceBlock({ choice }: { choice: ToolbarChoice }) {
               >
                 {option.icon}
               </span>
-              <span className="min-w-0">{option.content ?? option.label}</span>
+              <span className="whitespace-nowrap">{option.content ?? option.label}</span>
             </span>
           </DropdownMenuRadioItem>
         ))}
@@ -72,17 +83,31 @@ export function ValueMenu({ choice }: { choice: ToolbarChoice }) {
           <Button
             type="button"
             variant="outline"
-            className="shrink-0"
+            className="shrink-0 justify-between text-left"
             style={choice.buttonStyle}
             disabled={choice.disabled}
             aria-label={`${choice.label}: ${current}`}
           />
         }
       >
-        {current}
+        <span className="inline-grid justify-items-start text-left">
+          <span className="col-start-1 row-start-1 justify-self-start text-left whitespace-nowrap">
+            {current}
+          </span>
+          {choice.options.map((option) => (
+            <span
+              key={option.value}
+              className="invisible col-start-1 row-start-1 h-0 overflow-hidden whitespace-nowrap"
+              style={optionFontStyle(option)}
+              aria-hidden
+            >
+              {option.label}
+            </span>
+          ))}
+        </span>
         <ChevronDownIcon data-icon="inline-end" className="text-muted-foreground" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-72">
+      <DropdownMenuContent align="start">
         <ChoiceBlock choice={choice} />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -118,7 +143,7 @@ export function IconValueMenu({ choice }: { choice: ToolbarChoice }) {
           <ChevronDownIcon data-icon="inline-end" className="size-3 text-muted-foreground" />
         </TooltipTrigger>
         <TooltipContent>{tip}</TooltipContent>
-        <DropdownMenuContent align="start" className="w-72">
+        <DropdownMenuContent align="start">
           <ChoiceBlock choice={choice} />
         </DropdownMenuContent>
       </DropdownMenu>
