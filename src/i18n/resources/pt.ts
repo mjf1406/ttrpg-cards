@@ -1187,6 +1187,9 @@ const pt = {
     longCards: "Cartas longas",
     cardMenu: "Carta",
     printSetup: "Ajuste de impressão",
+    on: "Ligado",
+    off: "Desligado",
+    moreTools: "Mais ferramentas",
     overflowHint: "Cortar esconde o texto que sobra. Dividir põe o resto na carta seguinte.",
     cutMarksHint: "Imprime linhas no lugar onde você corta as cartas.",
     printScaleHint:

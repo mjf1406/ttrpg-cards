@@ -1196,6 +1196,9 @@ const it = {
     longCards: "Carte lunghe",
     cardMenu: "Carta",
     printSetup: "Impostazione di stampa",
+    on: "Attivo",
+    off: "Disattivo",
+    moreTools: "Altri strumenti",
     overflowHint: "Taglia nasconde il testo in più. Dividi mette il resto sulla carta successiva.",
     cutMarksHint: "Stampa linee nel punto in cui tagli le carte.",
     printScaleHint:

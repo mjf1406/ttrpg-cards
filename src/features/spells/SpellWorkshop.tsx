@@ -1,3 +1,4 @@
+import { BookOpenIcon, HammerIcon, ScrollTextIcon, SparklesIcon } from "lucide-react";
 import { useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -110,7 +111,11 @@ export function SpellWorkshop({ search }: { search: WorkshopSearch }) {
             if (!isCardFace(next)) return;
             onChange({ ...appearance, cardFace: next });
           },
-          options: CARD_FACES.map((mode) => ({ value: mode, label: t(`face_${mode}`) })),
+          options: CARD_FACES.map((mode) => ({
+            value: mode,
+            label: t(`face_${mode}`),
+            icon: mode === "scroll" ? <ScrollTextIcon /> : <SparklesIcon />,
+          })),
         },
         {
           id: "scroll-price",
@@ -121,7 +126,11 @@ export function SpellWorkshop({ search }: { search: WorkshopSearch }) {
             if (!isScrollPrice(next)) return;
             onChange({ ...appearance, scrollPrice: next });
           },
-          options: SCROLL_PRICES.map((mode) => ({ value: mode, label: t(`price_${mode}`) })),
+          options: SCROLL_PRICES.map((mode) => ({
+            value: mode,
+            label: t(`price_${mode}`),
+            icon: mode === "homebrew" ? <HammerIcon /> : <BookOpenIcon />,
+          })),
           disabled: appearance.cardFace !== "scroll",
         },
       ]}

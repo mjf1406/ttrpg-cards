@@ -1,3 +1,4 @@
+import { BookOpenIcon, HammerIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -113,7 +114,11 @@ export function WeaponWorkshop() {
             if (!isPriceMode(next)) return;
             onChange({ ...appearance, priceMode: next });
           },
-          options: PRICE_MODES.map((mode) => ({ value: mode, label: t(`price_${mode}`) })),
+          options: PRICE_MODES.map((mode) => ({
+            value: mode,
+            label: t(`price_${mode}`),
+            icon: mode === "homebrew" ? <HammerIcon /> : <BookOpenIcon />,
+          })),
         },
       ]}
       emptyTitle={t("deckEmptyTitle")}

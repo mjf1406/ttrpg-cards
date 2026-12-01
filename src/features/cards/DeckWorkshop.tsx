@@ -1,11 +1,17 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useConvexAuth } from "@convex-dev/auth/react";
 import {
+  BookmarkIcon,
   CircleQuestionMarkIcon,
+  CropIcon,
   DownloadIcon,
+  Layers2Icon,
   PrinterIcon,
   SaveIcon,
   Settings2Icon,
+  SquareDashedIcon,
+  SquareIcon,
+  SquareUserIcon,
 } from "lucide-react";
 import {
   useCallback,
@@ -36,7 +42,6 @@ import {
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
-  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -62,13 +67,23 @@ import { CardFaces } from "@/features/cards/CardFaces";
 import { DeckGrid, type DeckGridHandle } from "@/features/cards/DeckGrid";
 import { CardSizeOption } from "@/features/cards/CardSizeOption";
 import { EdgeSheet } from "@/features/cards/EdgeSheet";
+import { choiceLabel, useToolbarLayout, type ToolbarChoice } from "@/features/cards/toolbarChoices";
 import {
-  choiceLabel,
-  joinSummary,
-  useToolbarCompact,
-  type ToolbarChoice,
-} from "@/features/cards/toolbarChoices";
-import { ChoiceGroupMenu, ValueMenu } from "@/features/cards/toolbarMenus";
+  CardShapeIcon,
+  ColorModeIcon,
+  FontGlyphIcon,
+  FontSizeIcon,
+  OrientationIcon,
+  OverflowModeIcon,
+  PaperShapeIcon,
+} from "@/features/cards/toolbarIcons";
+import {
+  IconAction,
+  IconValueMenu,
+  ToolbarMoreButton,
+  ToolbarOverflow,
+  ValueMenu,
+} from "@/features/cards/toolbarMenus";
 import { DeckList, NameDialog, SortMenu } from "@/features/cards/workshopParts";
 import { useEntitlement } from "@/hooks/billing/useEntitlement";
 import { useSaveDeck } from "@/hooks/spells/useDecks";
@@ -377,13 +392,9 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
     CARD_SIZES[snapshot.appearance.size],
     paperBox(printPaper.paperId, printPaper.orientation),
   );
-  const paperOptions = PAPER_IDS.map((id) => ({ value: id, label: t(`paper_${id}`) }));
   const paperLabel = `${t(`paper_${printPaper.paperId}`)}, ${t(
     printPaper.orientation === "landscape" ? "paperLandscape" : "paperPortrait",
   )}`;
-  const orientationLabel = t(
-    printPaper.orientation === "landscape" ? "paperLandscape" : "paperPortrait",
-  );
   const sheetText = printGrid.fits
     ? t("cardsPerSheet", { count: printGrid.cols * printGrid.rows })
     : t("paperTooSmall");
@@ -399,6 +410,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
       options: CARD_SIZE_IDS.map((id) => ({
         value: id,
         label: t(`size_${id}`),
+        icon: <CardShapeIcon id={id} />,
         content: <CardSizeOption id={id} align="start" />,
       })),
     },
@@ -415,6 +427,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
       options: CARD_FONTS.map((id) => ({
         value: id,
         label: t(`font_${id}`),
+        icon: <FontGlyphIcon font={id} />,
         content: <span style={{ fontFamily: CARD_FONT_STACK[id] }}>{t(`font_${id}`)}</span>,
       })),
     },
@@ -427,7 +440,11 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
         if (!isFontSize(next)) return;
         setAppearance(applyFontSize(snapshot.appearance, next));
       },
-      options: FONT_SIZE_IDS.map((id) => ({ value: id, label: t(`font_${id}`) })),
+      options: FONT_SIZE_IDS.map((id) => ({
+        value: id,
+        label: t(`font_${id}`),
+        icon: <FontSizeIcon id={id} />,
+      })),
     },
     {
       id: "overflow",
@@ -438,7 +455,11 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
         if (!isOverflowMode(next)) return;
         setAppearance({ ...snapshot.appearance, overflow: next });
       },
-      options: ["truncate", "split"].map((id) => ({ value: id, label: t(id) })),
+      options: ["truncate", "split"].map((id) => ({
+        value: id,
+        label: t(id),
+        icon: <OverflowModeIcon id={id} />,
+      })),
     },
     {
       id: "colors",
@@ -448,71 +469,283 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
         if (!(colorModes as readonly string[]).includes(next)) return;
         setAppearance({ ...snapshot.appearance, colorMode: next });
       },
-      options: colorModes.map((id) => ({ value: id, label: colorModeLabel(id) })),
+      options: colorModes.map((id) => ({
+        value: id,
+        label: colorModeLabel(id),
+        icon: <ColorModeIcon mode={id} />,
+      })),
     },
     ...(toolbarChoices?.(snapshot.appearance, setAppearance) ?? []),
   ];
-  const printChoices: ToolbarChoice[] = [
+  const paperChoice: ToolbarChoice = {
+    id: "paper",
+    label: t("paperSize"),
+    value: printPaper.paperId,
+    description: sheetText,
+    descriptionClassName: printGrid.fits ? undefined : "text-destructive",
+    onChange: (next) => {
+      if (!isPaperId(next)) return;
+      setPrintPaper((current) => ({ ...current, paperId: next }));
+    },
+    options: PAPER_IDS.map((id) => ({
+      value: id,
+      label: t(`paper_${id}`),
+      icon: <PaperShapeIcon id={id} />,
+    })),
+  };
+  const orientationChoice: ToolbarChoice = {
+    id: "orientation",
+    label: t("paperOrientation"),
+    value: printPaper.orientation,
+    onChange: (next) => {
+      if (next !== "portrait" && next !== "landscape") return;
+      setPrintPaper((current) => ({ ...current, orientation: next }));
+    },
+    options: [
+      {
+        value: "portrait",
+        label: t("paperPortrait"),
+        icon: <OrientationIcon orientation="portrait" />,
+      },
+      {
+        value: "landscape",
+        label: t("paperLandscape"),
+        icon: <OrientationIcon orientation="landscape" />,
+      },
+    ],
+  };
+  const previewChoice: ToolbarChoice = {
+    id: "preview",
+    label: t("previewFace"),
+    value: previewFace,
+    onChange: (next) => {
+      if (next === "back" && !printBacks) return;
+      if (next === "front" || next === "back") setPreviewFace(next);
+    },
+    options: [
+      { value: "front", label: t("previewFronts"), icon: <SquareUserIcon /> },
+      {
+        value: "back",
+        label: t("previewBacks"),
+        icon: <SquareDashedIcon />,
+        disabled: !printBacks,
+      },
+    ],
+  };
+  const backsChoice: ToolbarChoice = {
+    id: "backs",
+    label: t("previewBacks"),
+    value: printBacks ? "on" : "off",
+    description: t("duplexHintLong"),
+    onChange: (next) => {
+      setAppearance({
+        ...snapshot.appearance,
+        back: { ...snapshot.appearance.back, enabled: next === "on" },
+      });
+    },
+    options: [
+      { value: "on", label: t("on"), icon: <Layers2Icon /> },
+      { value: "off", label: t("off"), icon: <SquareIcon /> },
+    ],
+  };
+  const cutChoice: ToolbarChoice = {
+    id: "cut",
+    label: t("cutMarks"),
+    value: printPaper.cutMarks ? "on" : "off",
+    description: t("cutMarksHint"),
+    onChange: (next) => {
+      setPrintPaper((current) => ({ ...current, cutMarks: next === "on" }));
+    },
+    options: [
+      { value: "on", label: t("on"), icon: <CropIcon /> },
+      { value: "off", label: t("off"), icon: <SquareIcon /> },
+    ],
+  };
+  const toolbarSlotRef = useRef<HTMLDivElement>(null);
+  const toolbarFullRef = useRef<HTMLDivElement>(null);
+  const toolbarIconRef = useRef<HTMLDivElement>(null);
+  const toolbarItems = [
+    ...cardChoices.map((choice) => ({
+      id: choice.id,
+      end: false,
+      full: <ValueMenu choice={choice} />,
+      icon: <IconValueMenu choice={choice} />,
+    })),
+    {
+      id: "save",
+      end: false,
+      full: (
+        <Button
+          type="button"
+          variant="secondary"
+          className="shrink-0"
+          onClick={() => setSaveOpen(true)}
+        >
+          <SaveIcon data-icon="inline-start" />
+          {t("saveBrowser")}
+        </Button>
+      ),
+      icon: (
+        <IconAction label={t("saveBrowser")} variant="secondary" onClick={() => setSaveOpen(true)}>
+          <SaveIcon />
+        </IconAction>
+      ),
+    },
+    {
+      id: "preview",
+      end: false,
+      full: (
+        <ToggleGroup
+          variant="outline"
+          size="sm"
+          spacing={0}
+          aria-label={t("previewFace")}
+          value={[previewFace]}
+          onValueChange={(next) => {
+            const picked = next[next.length - 1];
+            if (picked === "back" && !printBacks) return;
+            if (picked === "front" || picked === "back") setPreviewFace(picked);
+          }}
+        >
+          <ToggleGroupItem value="front">{t("previewFronts")}</ToggleGroupItem>
+          <ToggleGroupItem
+            value="back"
+            disabled={!printBacks}
+            className={cn(
+              !printBacks &&
+                "border-zinc-700 bg-black text-zinc-400 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-100 hover:border-zinc-700 hover:bg-black hover:text-zinc-400",
+            )}
+          >
+            {t("previewBacks")}
+          </ToggleGroupItem>
+        </ToggleGroup>
+      ),
+      icon: <IconValueMenu choice={previewChoice} />,
+    },
+    {
+      id: "backs",
+      end: false,
+      full: (
+        <div className="flex items-center gap-1">
+          <Label
+            htmlFor="toolbar-print-backs"
+            className="text-sm font-normal text-muted-foreground"
+          >
+            {t("previewBacks")}
+          </Label>
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t("printBacksHelpLabel")}
+                />
+              }
+            >
+              <CircleQuestionMarkIcon />
+            </PopoverTrigger>
+            <PopoverContent side="bottom" className="w-64 text-left">
+              <PopoverDescription className="text-popover-foreground">
+                {t("duplexHintLong")}
+              </PopoverDescription>
+            </PopoverContent>
+          </Popover>
+          <Switch
+            id="toolbar-print-backs"
+            className="ml-1"
+            checked={printBacks}
+            onCheckedChange={(enabled) =>
+              setAppearance({
+                ...snapshot.appearance,
+                back: { ...snapshot.appearance.back, enabled },
+              })
+            }
+          />
+        </div>
+      ),
+      icon: <IconValueMenu choice={backsChoice} />,
+    },
     {
       id: "paper",
-      label: t("paperSize"),
-      value: printPaper.paperId,
-      onChange: (next) => {
-        if (!isPaperId(next)) return;
-        setPrintPaper((current) => ({ ...current, paperId: next }));
-      },
-      options: paperOptions,
+      end: true,
+      full: (
+        <>
+          <ValueMenu choice={paperChoice} />
+          <p
+            className={cn(
+              "text-sm whitespace-nowrap",
+              printGrid.fits ? "text-muted-foreground" : "text-destructive",
+            )}
+          >
+            {sheetText}
+          </p>
+        </>
+      ),
+      icon: <IconValueMenu choice={paperChoice} />,
     },
     {
       id: "orientation",
-      label: t("paperOrientation"),
-      value: printPaper.orientation,
-      onChange: (next) => {
-        if (next !== "portrait" && next !== "landscape") return;
-        setPrintPaper((current) => ({ ...current, orientation: next }));
-      },
-      options: [
-        { value: "portrait", label: t("paperPortrait") },
-        { value: "landscape", label: t("paperLandscape") },
-      ],
+      end: true,
+      full: <ValueMenu choice={orientationChoice} />,
+      icon: <IconValueMenu choice={orientationChoice} />,
+    },
+    {
+      id: "cut",
+      end: true,
+      full: (
+        <div className="flex items-center gap-2">
+          <Label htmlFor="toolbar-cut-marks" className="text-sm font-normal text-muted-foreground">
+            {t("cutMarks")}
+          </Label>
+          <Switch
+            id="toolbar-cut-marks"
+            checked={printPaper.cutMarks}
+            onCheckedChange={(cutMarks) => setPrintPaper((current) => ({ ...current, cutMarks }))}
+          />
+        </div>
+      ),
+      icon: <IconValueMenu choice={cutChoice} />,
+    },
+    {
+      id: "presets",
+      end: true,
+      full: (
+        <Button type="button" variant="outline" onClick={() => setPresetOpen(true)}>
+          {t("presets")}
+        </Button>
+      ),
+      icon: (
+        <IconAction label={t("presets")} onClick={() => setPresetOpen(true)}>
+          <BookmarkIcon />
+        </IconAction>
+      ),
     },
   ];
-  const labeled = (id: string) => {
-    const choice = cardChoices.find((item) => item.id === id);
-    return choice ? choiceLabel(choice) : "";
-  };
-  const cardSummary = joinSummary([
-    labeled("size"),
-    labeled("fontSize"),
-    ...cardChoices
-      .filter(
-        (choice) =>
-          choice.id !== "size" &&
-          choice.id !== "font" &&
-          choice.id !== "fontSize" &&
-          choice.id !== "overflow" &&
-          choice.id !== "colors" &&
-          choice.value !== choice.options[0]?.value,
-      )
-      .map(choiceLabel),
-  ]);
-  const printSummary = joinSummary([
-    t(`paper_${printPaper.paperId}`),
-    orientationLabel,
-    printGrid.fits ? sheetText : "",
-  ]);
-  const toolbarRef = useRef<HTMLDivElement>(null);
+  const toolbarEndAt = toolbarItems.findIndex((item) => item.end);
+  const toolbarLeading = toolbarEndAt === -1 ? toolbarItems : toolbarItems.slice(0, toolbarEndAt);
+  const toolbarTrailing = toolbarEndAt === -1 ? [] : toolbarItems.slice(toolbarEndAt);
   const toolbarMeasureKey = [
     i18n.language,
     ...cardChoices.map(choiceLabel),
-    ...printChoices.map(choiceLabel),
+    choiceLabel(paperChoice),
+    choiceLabel(orientationChoice),
     sheetText,
     t("saveBrowser"),
     t("previewBacks"),
     t("cutMarks"),
     t("presets"),
   ].join("\u0000");
-  const toolbarCompact = useToolbarCompact(toolbarRef, toolbarMeasureKey);
+  const toolbarLayout = useToolbarLayout(
+    toolbarSlotRef,
+    toolbarFullRef,
+    toolbarIconRef,
+    toolbarItems.length,
+    toolbarMeasureKey,
+  );
+  const toolbarShown = toolbarItems.slice(0, toolbarLayout.visibleCount);
+  const toolbarHidden = toolbarItems.slice(toolbarLayout.visibleCount);
 
   const openPdfPrint = () => {
     setPdfOpen(false);
@@ -797,14 +1030,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden print:h-auto print:overflow-visible">
-      <div
-        ref={toolbarRef}
-        data-compact={toolbarCompact ? "true" : "false"}
-        className={cn(
-          "no-print flex w-full min-w-0 items-center gap-2 border-b px-3 py-2",
-          toolbarCompact ? "flex-wrap" : "flex-nowrap overflow-x-hidden",
-        )}
-      >
+      <div className="no-print relative flex w-full min-w-0 items-center gap-2 overflow-x-hidden border-b px-3 py-2">
         <div className="flex shrink-0">
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -887,176 +1113,69 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-        <div
-          className={cn(
-            "flex items-center gap-2",
-            toolbarCompact ? "max-w-full flex-wrap" : "shrink-0 flex-nowrap",
-          )}
-        >
-          {toolbarCompact ? (
-            <ChoiceGroupMenu label={t("cardMenu")} summary={cardSummary} choices={cardChoices} />
+        <div ref={toolbarSlotRef} className="flex min-w-0 flex-1 items-center overflow-hidden">
+          {toolbarLayout.mode === "full" ? (
+            <div ref={toolbarFullRef} className="flex w-full min-w-0 items-center gap-2">
+              {toolbarLeading.map((item) => (
+                <div key={item.id} className="flex shrink-0 items-center gap-2">
+                  {item.full}
+                </div>
+              ))}
+              {toolbarTrailing.length > 0 ? (
+                <div className="ml-auto flex shrink-0 items-center gap-2">
+                  {toolbarTrailing.map((item) => (
+                    <div key={item.id} className="flex shrink-0 items-center gap-2">
+                      {item.full}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
           ) : (
-            cardChoices.map((choice) => <ValueMenu key={choice.id} choice={choice} />)
+            <div className="flex min-w-0 items-center gap-2">
+              {toolbarShown.map((item) => (
+                <div key={item.id} className="shrink-0">
+                  {item.icon}
+                </div>
+              ))}
+              {toolbarHidden.length > 0 ? (
+                <ToolbarOverflow label={t("moreTools")}>
+                  {toolbarHidden.map((item) => (
+                    <div key={item.id} className="shrink-0">
+                      {item.icon}
+                    </div>
+                  ))}
+                </ToolbarOverflow>
+              ) : null}
+            </div>
           )}
         </div>
-        <Button
-          type="button"
-          variant="secondary"
-          className="shrink-0"
-          onClick={() => setSaveOpen(true)}
-        >
-          <SaveIcon data-icon="inline-start" />
-          {t("saveBrowser")}
-        </Button>
         <div
-          className={cn(
-            "flex items-center gap-2",
-            toolbarCompact ? "max-w-full flex-wrap" : "shrink-0 flex-nowrap",
-          )}
+          className="pointer-events-none invisible absolute top-0 left-0 -z-10 flex w-max flex-col gap-2"
+          aria-hidden
+          inert
         >
-          <ToggleGroup
-            variant="outline"
-            size="sm"
-            spacing={0}
-            aria-label={t("previewFace")}
-            value={[previewFace]}
-            onValueChange={(next) => {
-              const picked = next[next.length - 1];
-              if (picked === "back" && !printBacks) return;
-              if (picked === "front" || picked === "back") setPreviewFace(picked);
-            }}
-          >
-            <ToggleGroupItem value="front">{t("previewFronts")}</ToggleGroupItem>
-            <ToggleGroupItem
-              value="back"
-              disabled={!printBacks}
-              className={cn(
-                !printBacks &&
-                  "border-zinc-700 bg-black text-zinc-400 disabled:pointer-events-auto disabled:cursor-not-allowed disabled:opacity-100 hover:border-zinc-700 hover:bg-black hover:text-zinc-400",
-              )}
-            >
-              {t("previewBacks")}
-            </ToggleGroupItem>
-          </ToggleGroup>
-          <div className="flex items-center gap-1">
-            <Label
-              htmlFor="toolbar-print-backs"
-              className="text-sm font-normal text-muted-foreground"
-            >
-              {t("previewBacks")}
-            </Label>
-            <Popover>
-              <PopoverTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={t("printBacksHelpLabel")}
-                  />
-                }
-              >
-                <CircleQuestionMarkIcon />
-              </PopoverTrigger>
-              <PopoverContent side="bottom" className="w-64 text-left">
-                <PopoverDescription className="text-popover-foreground">
-                  {t("duplexHintLong")}
-                </PopoverDescription>
-              </PopoverContent>
-            </Popover>
-            <Switch
-              id="toolbar-print-backs"
-              className="ml-1"
-              checked={printBacks}
-              onCheckedChange={(enabled) =>
-                setAppearance({
-                  ...snapshot.appearance,
-                  back: { ...snapshot.appearance.back, enabled },
-                })
-              }
-            />
+          {toolbarLayout.mode !== "full" ? (
+            <div ref={toolbarFullRef} className="flex w-max items-center gap-2">
+              {toolbarItems.map((item) => (
+                <div key={item.id} className="flex shrink-0 items-center gap-2">
+                  {item.full}
+                </div>
+              ))}
+            </div>
+          ) : null}
+          <div ref={toolbarIconRef} className="flex w-max items-center gap-2">
+            {toolbarItems.map((item) => (
+              <div key={item.id} data-toolbar-measure="" className="shrink-0">
+                {item.icon}
+              </div>
+            ))}
+            <div data-toolbar-more-measure="" className="shrink-0">
+              <ToolbarMoreButton label={t("moreTools")} />
+            </div>
           </div>
         </div>
-        <div
-          className={cn(
-            "ml-auto flex items-center gap-2",
-            toolbarCompact ? "max-w-full flex-wrap" : "shrink-0 flex-nowrap",
-          )}
-        >
-          {toolbarCompact ? (
-            <ChoiceGroupMenu
-              label={t("printSetup")}
-              summary={printSummary}
-              summaryClassName={printGrid.fits ? undefined : "text-destructive"}
-              choices={printChoices}
-              footer={
-                <>
-                  <p
-                    className={cn(
-                      "px-2 py-1.5 text-xs",
-                      printGrid.fits ? "text-muted-foreground" : "text-destructive",
-                    )}
-                  >
-                    {sheetText}
-                  </p>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
-                    <DropdownMenuCheckboxItem
-                      checked={printPaper.cutMarks}
-                      closeOnClick={false}
-                      onCheckedChange={(cutMarks) =>
-                        setPrintPaper((current) => ({ ...current, cutMarks }))
-                      }
-                    >
-                      {t("cutMarks")}
-                    </DropdownMenuCheckboxItem>
-                    <p className="px-2 py-1.5 text-xs text-muted-foreground">{t("cutMarksHint")}</p>
-                    <p className="px-2 py-1.5 text-xs text-muted-foreground">
-                      {t("printScaleHint")}
-                    </p>
-                  </DropdownMenuGroup>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
-                    <DropdownMenuItem onClick={() => setPresetOpen(true)}>
-                      {t("presets")}
-                    </DropdownMenuItem>
-                  </DropdownMenuGroup>
-                </>
-              }
-            />
-          ) : (
-            <>
-              {printChoices.map((choice) => (
-                <ValueMenu key={choice.id} choice={choice} />
-              ))}
-              <p
-                className={cn(
-                  "text-sm whitespace-nowrap",
-                  printGrid.fits ? "text-muted-foreground" : "text-destructive",
-                )}
-              >
-                {sheetText}
-              </p>
-              <div className="flex items-center gap-2">
-                <Label
-                  htmlFor="toolbar-cut-marks"
-                  className="text-sm font-normal text-muted-foreground"
-                >
-                  {t("cutMarks")}
-                </Label>
-                <Switch
-                  id="toolbar-cut-marks"
-                  checked={printPaper.cutMarks}
-                  onCheckedChange={(cutMarks) =>
-                    setPrintPaper((current) => ({ ...current, cutMarks }))
-                  }
-                />
-              </div>
-              <Button type="button" variant="outline" onClick={() => setPresetOpen(true)}>
-                {t("presets")}
-              </Button>
-            </>
-          )}
+        <div className="flex shrink-0 items-center gap-2">
           <Tooltip>
             <TooltipTrigger
               render={

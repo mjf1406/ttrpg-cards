@@ -1184,6 +1184,9 @@ const ja = {
     longCards: "長いカード",
     cardMenu: "カード",
     printSetup: "印刷設定",
+    on: "オン",
+    off: "オフ",
+    moreTools: "その他のツール",
     overflowHint: "切り詰めは余った文字を隠します。分割は残りを次のカードに置きます。",
     cutMarksHint: "カードを切る位置に線を印刷します。",
     printScaleHint:

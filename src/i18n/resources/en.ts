@@ -1176,6 +1176,9 @@ const en = {
     longCards: "Long cards",
     cardMenu: "Card",
     printSetup: "Print setup",
+    on: "On",
+    off: "Off",
+    moreTools: "More tools",
     overflowHint: "Truncate hides the extra text. Split puts the rest on the next card.",
     cutMarksHint: "Prints lines where you cut the cards.",
     printScaleHint:

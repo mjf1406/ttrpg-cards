@@ -1208,6 +1208,9 @@ const fr = {
     longCards: "Cartes longues",
     cardMenu: "Carte",
     printSetup: "Réglage d'impression",
+    on: "Activé",
+    off: "Désactivé",
+    moreTools: "Plus d'outils",
     overflowHint: "Tronquer cache le texte en trop. Découper met le reste sur la carte suivante.",
     cutMarksHint: "Imprime des lignes à l'endroit où vous coupez les cartes.",
     printScaleHint:

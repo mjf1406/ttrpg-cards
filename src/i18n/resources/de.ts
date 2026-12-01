@@ -1196,6 +1196,9 @@ const de = {
     longCards: "Lange Karten",
     cardMenu: "Karte",
     printSetup: "Druckeinstellung",
+    on: "Ein",
+    off: "Aus",
+    moreTools: "Weitere Werkzeuge",
     overflowHint:
       "Kürzen verbirgt den zusätzlichen Text. Teilen setzt den Rest auf die nächste Karte.",
     cutMarksHint: "Druckt Linien an die Stelle, an der du die Karten schneidest.",

@@ -1172,6 +1172,9 @@ const ko = {
     longCards: "긴 카드",
     cardMenu: "카드",
     printSetup: "인쇄 설정",
+    on: "켜기",
+    off: "끄기",
+    moreTools: "도구 더보기",
     overflowHint: "자르기는 넘치는 글을 숨깁니다. 나누기는 나머지를 다음 카드에 놓습니다.",
     cutMarksHint: "카드를 자를 위치에 선을 인쇄합니다.",
     printScaleHint:
