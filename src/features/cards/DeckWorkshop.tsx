@@ -122,11 +122,19 @@ import {
   cardFileName,
   downloadBlob,
   pageFileName,
+  pdfFileName,
   zipBlob,
   zipFileName,
   zipPngs,
   type ExportKind,
 } from "@/lib/cards/exportFiles";
+import {
+  buildPrintPdf,
+  capturePrintSheets,
+  pdfBlob,
+  printPdfInFrame,
+  waitForPrintCards,
+} from "@/lib/cards/printPdf";
 import type { CardSlice } from "@/lib/cards/slice";
 import type { StoredList, StoredPreset, WorkshopSnapshot } from "@/lib/cards/store";
 import { isSelfHosted } from "@/lib/selfHosted";
@@ -287,7 +295,6 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   const [loadOpen, setLoadOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const [pasteOpen, setPasteOpen] = useState(false);
-  const [pdfOpen, setPdfOpen] = useState(false);
   const printSheetRef = useRef<HTMLDivElement>(null);
   const deckGridRef = useRef<DeckGridHandle>(null);
   const exportBusy = useRef(false);
@@ -392,9 +399,6 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
     CARD_SIZES[snapshot.appearance.size],
     paperBox(printPaper.paperId, printPaper.orientation),
   );
-  const paperLabel = `${t(`paper_${printPaper.paperId}`)}, ${t(
-    printPaper.orientation === "landscape" ? "paperLandscape" : "paperPortrait",
-  )}`;
   const sheetText = printGrid.fits
     ? t("cardsPerSheet", { count: printGrid.cols * printGrid.rows })
     : t("paperTooSmall");
@@ -747,11 +751,48 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   const toolbarShown = toolbarItems.slice(0, toolbarLayout.visibleCount);
   const toolbarHidden = toolbarItems.slice(toolbarLayout.visibleCount);
 
-  const openPdfPrint = () => {
-    setPdfOpen(false);
-    requestAnimationFrame(() => {
-      window.print();
+  const runPrintPdf = async (mode: "print" | "download") => {
+    if (exportBusy.current || deckItems.length === 0) return;
+    exportBusy.current = true;
+    const toastId = toast.add({
+      type: "loading",
+      title: t("printPreparing"),
+      timeout: 0,
     });
+    flushSync(() => setPrintLive(true));
+    try {
+      const sheet = printSheetRef.current;
+      if (!sheet) throw new Error("No sheet");
+      await waitForPrintCards(sheet);
+      const sheets = await capturePrintSheets(sheet);
+      if (sheets.every((page) => page.cards.length === 0)) throw new Error("No cards");
+      const bytes = await buildPrintPdf({
+        paper: paperBox(printPaper.paperId, printPaper.orientation),
+        grid: printGrid,
+        card: CARD_SIZES[snapshot.appearance.size],
+        sheets,
+        cutMarks: printPaper.cutMarks,
+        flip: snapshot.appearance.back.enabled ? snapshot.appearance.back.flip : null,
+      });
+      const blob = pdfBlob(bytes);
+      const fileName = pdfFileName(downloadName);
+      toast.close(toastId);
+      if (mode === "download") {
+        downloadBlob(blob, fileName);
+        return;
+      }
+      const opened = await printPdfInFrame(blob);
+      if (!opened) downloadBlob(blob, fileName);
+    } catch {
+      toast.update(toastId, {
+        type: "error",
+        title: t("printFailed"),
+        timeout: 5000,
+      });
+    } finally {
+      exportBusy.current = false;
+      setPrintLive(false);
+    }
   };
 
   const exportImages = async (kind: ExportKind) => {
@@ -1184,7 +1225,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
                   variant="default"
                   size="icon"
                   aria-label={t("print")}
-                  onClick={() => window.print()}
+                  onClick={() => void runPrintPdf("print")}
                   disabled={deckItems.length === 0}
                 />
               }
@@ -1209,7 +1250,9 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuGroup>
-                <DropdownMenuItem onClick={() => setPdfOpen(true)}>{t("savePdf")}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => void runPrintPdf("download")}>
+                  {t("savePdf")}
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => void exportImages("pages")}>
                   {t("downloadPages")}
                 </DropdownMenuItem>
@@ -1354,26 +1397,6 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
           showScrollSources={scrollSourcesOn(kind, snapshot.appearance)}
         />
       ) : null}
-      <Dialog open={pdfOpen} onOpenChange={setPdfOpen}>
-        <DialogContent className="no-print">
-          <DialogHeader>
-            <DialogTitle>{t("savePdfTitle")}</DialogTitle>
-          </DialogHeader>
-          <ol className="list-decimal space-y-1 pl-5 text-sm">
-            <li>{t("savePdfStepDestination")}</li>
-            <li>{t("savePdfStepPaper", { paper: paperLabel })}</li>
-            <li>{t("savePdfStepMargins")}</li>
-            <li>{t("savePdfStepScale")}</li>
-            <li>{t("savePdfStepHeaders")}</li>
-            <li>{t("savePdfStepBackground")}</li>
-          </ol>
-          <DialogFooter>
-            <Button type="button" onClick={openPdfPrint}>
-              {t("savePdfOpen")}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {renderDialogs?.(api)}
 

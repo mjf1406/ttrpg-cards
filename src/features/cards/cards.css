@@ -519,6 +519,10 @@
 }
 
 @media print {
+  html {
+    scrollbar-gutter: auto;
+  }
+
   /* One rule per paper. `printPageRule` in print.ts must match these lines. */
   @page {
     margin: 0;
@@ -642,6 +646,11 @@
     width: auto;
     height: auto;
     overflow: visible;
+  }
+
+  .spell-print-slot {
+    min-width: 0;
+    min-height: 0;
   }
 
   .spell-print-page {

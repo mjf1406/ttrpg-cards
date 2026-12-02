@@ -141,6 +141,58 @@ export function fitGrid(
   };
 }
 
+const POINTS_PER_INCH = 72;
+
+export type BoxPt = {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+function inchesToPt(inches: number): number {
+  return inches * POINTS_PER_INCH;
+}
+
+/** Card size in PDF points. A poker card is 180 by 252. */
+export function cardSizePt(card: { widthIn: number; heightIn: number }): {
+  width: number;
+  height: number;
+} {
+  return { width: inchesToPt(card.widthIn), height: inchesToPt(card.heightIn) };
+}
+
+/** Paper size in PDF points. */
+export function pageSizePt(paper: { widthIn: number; heightIn: number }): {
+  width: number;
+  height: number;
+} {
+  return { width: inchesToPt(paper.widthIn), height: inchesToPt(paper.heightIn) };
+}
+
+/**
+ * One grid cell in PDF points. The origin is the top-left of the page.
+ * Slot 0 is the top-left cell. The same slot keeps the same box on the back.
+ */
+export function slotBoxPt(
+  grid: { cols: number; gapIn: number; marginIn: number },
+  card: { widthIn: number; heightIn: number },
+  slot: number,
+): BoxPt {
+  const cols = Math.max(1, grid.cols);
+  const col = slot % cols;
+  const row = Math.floor(slot / cols);
+  const size = cardSizePt(card);
+  const gap = inchesToPt(grid.gapIn);
+  const margin = inchesToPt(grid.marginIn);
+  return {
+    x: margin + col * (size.width + gap),
+    y: margin + row * (size.height + gap),
+    width: size.width,
+    height: size.height,
+  };
+}
+
 function defaultPaperId(): PaperId {
   if (typeof navigator === "undefined") return "letter";
   const locale = navigator.language.toLowerCase();

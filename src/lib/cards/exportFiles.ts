@@ -43,6 +43,15 @@ export function cardFileName(
   return `${String(index).padStart(3, "0")}-${slug}${partBit}-${face}.png`;
 }
 
+export function pdfFileName(downloadName: string | undefined): string {
+  const raw = (downloadName ?? "cards.json").replace(/\.json$/i, "");
+  const stem = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return `${stem || "cards"}.pdf`;
+}
+
 export function zipFileName(downloadName: string | undefined, kind: ExportKind): string {
   const raw = (downloadName ?? "cards.json").replace(/\.json$/i, "");
   const stem = raw
