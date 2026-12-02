@@ -114,6 +114,7 @@ import {
   PAPER_IDS,
   printPageRule,
   readPrintPaper,
+  resolveOrientation,
   writePrintPaper,
   type PaperId,
 } from "@/lib/cards/print";
@@ -395,10 +396,13 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
   };
 
   const printBacks = snapshot.appearance.back.enabled;
-  const printGrid = fitGrid(
-    CARD_SIZES[snapshot.appearance.size],
-    paperBox(printPaper.paperId, printPaper.orientation),
+  const printCard = CARD_SIZES[snapshot.appearance.size];
+  const printOrientation = resolveOrientation(
+    printCard,
+    printPaper.paperId,
+    printPaper.orientation,
   );
+  const printGrid = fitGrid(printCard, paperBox(printPaper.paperId, printOrientation));
   const sheetText = printGrid.fits
     ? t("cardsPerSheet", { count: printGrid.cols * printGrid.rows })
     : t("paperTooSmall");
@@ -502,10 +506,15 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
     label: t("paperOrientation"),
     value: printPaper.orientation,
     onChange: (next) => {
-      if (next !== "portrait" && next !== "landscape") return;
+      if (next !== "auto" && next !== "portrait" && next !== "landscape") return;
       setPrintPaper((current) => ({ ...current, orientation: next }));
     },
     options: [
+      {
+        value: "auto",
+        label: t("paperOrientationAuto"),
+        icon: <OrientationIcon orientation="auto" />,
+      },
       {
         value: "portrait",
         label: t("paperPortrait"),
@@ -767,7 +776,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
       const sheets = await capturePrintSheets(sheet);
       if (sheets.every((page) => page.cards.length === 0)) throw new Error("No cards");
       const bytes = await buildPrintPdf({
-        paper: paperBox(printPaper.paperId, printPaper.orientation),
+        paper: paperBox(printPaper.paperId, printOrientation),
         grid: printGrid,
         card: CARD_SIZES[snapshot.appearance.size],
         sheets,
@@ -1387,7 +1396,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
           items={deckItems}
           appearance={snapshot.appearance}
           paperId={printPaper.paperId}
-          orientation={printPaper.orientation}
+          orientation={printOrientation}
           cutMarks={printPaper.cutMarks}
           keyOf={keyOf}
           nameOf={nameOf}
@@ -1676,7 +1685,7 @@ function PrintDeck<T, A extends DeckAppearance>({
   const pageStyle: CSSProperties = {
     width: `calc(${grid.pageWidthIn}in - 1px)`,
     height: `calc(${grid.pageHeightIn}in - 1px)`,
-    padding: `${grid.marginIn}in`,
+    padding: `${grid.offsetYIn}in ${grid.offsetXIn}in`,
     columnGap: `${grid.gapIn}in`,
     rowGap: `${grid.gapIn}in`,
     gridTemplateColumns: `repeat(${grid.cols}, ${card.widthIn}in)`,

@@ -1,7 +1,7 @@
 import { Duplex, PDFDocument, PrintScaling, rgb, type PDFPage } from "pdf-lib";
 
 import { captureNodePng } from "@/lib/cards/captureSheet";
-import { pageSizePt, slotBoxPt, type BoxPt } from "@/lib/cards/print";
+import { pageSizePt, slotBoxPt, type BoxPt, type PageGrid } from "@/lib/cards/print";
 
 /** Cut ticks stay inside the 0.05 in gap. */
 const CUT_TICK_IN = 0.02;
@@ -19,7 +19,7 @@ export type PrintSheetImages = {
 
 type PrintPdfInput = {
   paper: { widthIn: number; heightIn: number };
-  grid: { cols: number; gapIn: number; marginIn: number };
+  grid: Pick<PageGrid, "cols" | "gapIn" | "offsetXIn" | "offsetYIn">;
   card: { widthIn: number; heightIn: number };
   sheets: readonly PrintSheetImages[];
   cutMarks: boolean;

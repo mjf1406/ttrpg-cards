@@ -14,9 +14,12 @@ export type PaperId = (typeof PAPER_IDS)[number];
 
 export type PaperOrientation = "portrait" | "landscape";
 
+/** `auto` picks the direction that fits the most cards. */
+export type PaperOrientationChoice = PaperOrientation | "auto";
+
 export type PrintPaperChoice = {
   paperId: PaperId;
-  orientation: PaperOrientation;
+  orientation: PaperOrientationChoice;
   cutMarks: boolean;
 };
 
@@ -35,7 +38,113 @@ const PAPER: Record<PaperId, PaperSpec> = {
   a3: { widthIn: 297 / MM_PER_INCH, heightIn: 420 / MM_PER_INCH, css: "A3" },
 };
 
-const LETTER_REGIONS = new Set(["us", "ca", "mx", "ph"]);
+/** Regions that print on US Letter, including Central America. */
+const LETTER_REGIONS = new Set([
+  "us",
+  "ca",
+  "mx",
+  "ph",
+  "bz",
+  "gt",
+  "sv",
+  "hn",
+  "ni",
+  "cr",
+  "pa",
+  "pr",
+  "gu",
+  "vi",
+  "as",
+  "mp",
+]);
+
+/**
+ * IANA zones that print on US Letter.
+ * Prefixes cover the rest of the United States, Canada, and Mexico.
+ */
+const LETTER_ZONES = new Set([
+  "America/Adak",
+  "America/Anchorage",
+  "America/Atikokan",
+  "America/Bahia_Banderas",
+  "America/Belize",
+  "America/Blanc-Sablon",
+  "America/Boise",
+  "America/Cambridge_Bay",
+  "America/Cancun",
+  "America/Chicago",
+  "America/Chihuahua",
+  "America/Ciudad_Juarez",
+  "America/Coral_Harbour",
+  "America/Costa_Rica",
+  "America/Creston",
+  "America/Dawson",
+  "America/Dawson_Creek",
+  "America/Denver",
+  "America/Detroit",
+  "America/Edmonton",
+  "America/El_Salvador",
+  "America/Fort_Nelson",
+  "America/Glace_Bay",
+  "America/Goose_Bay",
+  "America/Guatemala",
+  "America/Halifax",
+  "America/Hermosillo",
+  "America/Honolulu",
+  "America/Inuvik",
+  "America/Iqaluit",
+  "America/Juneau",
+  "America/Los_Angeles",
+  "America/Managua",
+  "America/Matamoros",
+  "America/Mazatlan",
+  "America/Menominee",
+  "America/Merida",
+  "America/Metlakatla",
+  "America/Mexico_City",
+  "America/Moncton",
+  "America/Monterrey",
+  "America/New_York",
+  "America/Nipigon",
+  "America/Nome",
+  "America/Ojinaga",
+  "America/Panama",
+  "America/Pangnirtung",
+  "America/Phoenix",
+  "America/Puerto_Rico",
+  "America/Rainy_River",
+  "America/Rankin_Inlet",
+  "America/Regina",
+  "America/Resolute",
+  "America/Sitka",
+  "America/St_Johns",
+  "America/St_Thomas",
+  "America/Swift_Current",
+  "America/Tegucigalpa",
+  "America/Thunder_Bay",
+  "America/Tijuana",
+  "America/Toronto",
+  "America/Vancouver",
+  "America/Virgin",
+  "America/Whitehorse",
+  "America/Winnipeg",
+  "America/Yakutat",
+  "America/Yellowknife",
+  "Asia/Manila",
+  "Pacific/Guam",
+  "Pacific/Honolulu",
+  "Pacific/Pago_Pago",
+  "Pacific/Saipan",
+]);
+
+const LETTER_ZONE_PREFIXES = [
+  "US/",
+  "Canada/",
+  "Mexico/",
+  "America/Indiana/",
+  "America/Kentucky/",
+  "America/North_Dakota/",
+];
 
 export type PaperBox = {
   widthIn: number;
@@ -47,7 +156,12 @@ export type PageGrid = {
   cols: number;
   rows: number;
   gapIn: number;
+  /** Minimum edge kept clear when counting cards. Not the printed inset. */
   marginIn: number;
+  /** Inset that centers the grid. Equal on the left and the right. */
+  offsetXIn: number;
+  /** Inset that centers the grid. Equal on the top and the bottom. */
+  offsetYIn: number;
   pageWidthIn: number;
   pageHeightIn: number;
   fits: boolean;
@@ -121,6 +235,15 @@ function countAcross(available: number, item: number, gap: number): number {
   return count;
 }
 
+function spanIn(count: number, item: number, gap: number): number {
+  return count * item + Math.max(0, count - 1) * gap;
+}
+
+/** Half of the spare paper. A flip maps one edge onto the other, so the two edges must match. */
+function centerOffset(pageIn: number, count: number, item: number, gap: number): number {
+  return (pageIn - spanIn(count, item, gap)) / 2;
+}
+
 /** How many cards of this size fit on this paper, in columns and rows. */
 export function fitGrid(
   card: { widthIn: number; heightIn: number },
@@ -130,15 +253,36 @@ export function fitGrid(
   const gap = GAP_IN;
   const innerW = paper.widthIn - margin * 2;
   const innerH = paper.heightIn - margin * 2;
+  const cols = countAcross(innerW, card.widthIn, gap);
+  const rows = countAcross(innerH, card.heightIn, gap);
   return {
-    cols: countAcross(innerW, card.widthIn, gap),
-    rows: countAcross(innerH, card.heightIn, gap),
+    cols,
+    rows,
     gapIn: gap,
     marginIn: margin,
+    offsetXIn: centerOffset(paper.widthIn, cols, card.widthIn, gap),
+    offsetYIn: centerOffset(paper.heightIn, rows, card.heightIn, gap),
     pageWidthIn: paper.widthIn,
     pageHeightIn: paper.heightIn,
     fits: card.widthIn <= innerW + 1e-4 && card.heightIn <= innerH + 1e-4,
   };
+}
+
+/**
+ * Direction used for the sheet.
+ * `auto` uses the direction with more cards. Equal counts use portrait.
+ */
+export function resolveOrientation(
+  card: { widthIn: number; heightIn: number },
+  paperId: PaperId,
+  choice: PaperOrientationChoice,
+): PaperOrientation {
+  if (choice !== "auto") return choice;
+  const portrait = fitGrid(card, paperBox(paperId, "portrait"));
+  const landscape = fitGrid(card, paperBox(paperId, "landscape"));
+  const portraitCount = portrait.fits ? portrait.cols * portrait.rows : 0;
+  const landscapeCount = landscape.fits ? landscape.cols * landscape.rows : 0;
+  return landscapeCount > portraitCount ? "landscape" : "portrait";
 }
 
 const POINTS_PER_INCH = 72;
@@ -175,7 +319,7 @@ export function pageSizePt(paper: { widthIn: number; heightIn: number }): {
  * Slot 0 is the top-left cell. The same slot keeps the same box on the back.
  */
 export function slotBoxPt(
-  grid: { cols: number; gapIn: number; marginIn: number },
+  grid: { cols: number; gapIn: number; offsetXIn: number; offsetYIn: number },
   card: { widthIn: number; heightIn: number },
   slot: number,
 ): BoxPt {
@@ -184,36 +328,77 @@ export function slotBoxPt(
   const row = Math.floor(slot / cols);
   const size = cardSizePt(card);
   const gap = inchesToPt(grid.gapIn);
-  const margin = inchesToPt(grid.marginIn);
+  const offsetX = inchesToPt(grid.offsetXIn);
+  const offsetY = inchesToPt(grid.offsetYIn);
   return {
-    x: margin + col * (size.width + gap),
-    y: margin + row * (size.height + gap),
+    x: offsetX + col * (size.width + gap),
+    y: offsetY + row * (size.height + gap),
     width: size.width,
     height: size.height,
   };
 }
 
-function defaultPaperId(): PaperId {
-  if (typeof navigator === "undefined") return "letter";
-  const locale = navigator.language.toLowerCase();
+function isLetterZone(timeZone: string): boolean {
+  if (LETTER_ZONES.has(timeZone)) return true;
+  return LETTER_ZONE_PREFIXES.some((prefix) => timeZone.startsWith(prefix));
+}
+
+function letterFromLanguage(language: string | undefined): boolean {
+  if (!language) return false;
+  const locale = language.toLowerCase().replace(/_/g, "-");
+  if (locale === "en") return true;
   const region = locale.split("-")[1] ?? "";
-  if (LETTER_REGIONS.has(region) || locale === "en") return "letter";
-  return "a4";
+  return LETTER_REGIONS.has(region);
+}
+
+/**
+ * Paper for this place. The time zone wins.
+ * The language is used only when no time zone is available.
+ */
+export function paperForRegion(
+  timeZone: string | undefined,
+  language: string | undefined,
+): PaperId {
+  const zone = timeZone?.trim();
+  if (zone) return isLetterZone(zone) ? "letter" : "a4";
+  return letterFromLanguage(language) ? "letter" : "a4";
+}
+
+function defaultPaperId(): PaperId {
+  let timeZone: string | undefined;
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    timeZone = undefined;
+  }
+  const language = typeof navigator === "undefined" ? undefined : navigator.language;
+  return paperForRegion(timeZone, language);
+}
+
+function isOrientationChoice(value: unknown): value is PaperOrientationChoice {
+  return value === "portrait" || value === "landscape" || value === "auto";
 }
 
 export function normalizePrintPaper(value: unknown): PrintPaperChoice {
   const fallback: PrintPaperChoice = {
     paperId: defaultPaperId(),
-    orientation: "portrait",
+    orientation: "auto",
     cutMarks: true,
   };
   if (!value || typeof value !== "object") return fallback;
   const record = value as { paperId?: unknown; orientation?: unknown; cutMarks?: unknown };
   return {
     paperId: isPaperId(record.paperId) ? record.paperId : fallback.paperId,
-    orientation: record.orientation === "landscape" ? "landscape" : "portrait",
+    orientation: isOrientationChoice(record.orientation) ? record.orientation : "auto",
     cutMarks: typeof record.cutMarks === "boolean" ? record.cutMarks : true,
   };
+}
+
+/** Stored print settings. Version 2 drops a paper size saved before region detection. */
+const PRINT_PAPER_VERSION = 2;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
 }
 
 export function readPrintPaper(): PrintPaperChoice {
@@ -221,12 +406,23 @@ export function readPrintPaper(): PrintPaperChoice {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.printPaper);
     if (!raw) return normalizePrintPaper(undefined);
-    return normalizePrintPaper(JSON.parse(raw) as unknown);
+    const parsed: unknown = JSON.parse(raw);
+    if (!isRecord(parsed) || parsed.v !== PRINT_PAPER_VERSION) {
+      const legacy = isRecord(parsed) ? parsed : {};
+      return normalizePrintPaper({
+        orientation: legacy.orientation,
+        cutMarks: legacy.cutMarks,
+      });
+    }
+    return normalizePrintPaper(parsed);
   } catch {
     return normalizePrintPaper(undefined);
   }
 }
 
 export function writePrintPaper(choice: PrintPaperChoice): void {
-  localStorage.setItem(STORAGE_KEYS.printPaper, JSON.stringify(choice));
+  localStorage.setItem(
+    STORAGE_KEYS.printPaper,
+    JSON.stringify({ v: PRINT_PAPER_VERSION, ...choice }),
+  );
 }

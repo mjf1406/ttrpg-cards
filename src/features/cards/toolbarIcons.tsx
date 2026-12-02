@@ -6,6 +6,7 @@ import {
   DropletIcon,
   FilesIcon,
   PaletteIcon,
+  RatioIcon,
   RectangleHorizontalIcon,
   RectangleVerticalIcon,
   ScissorsIcon,
@@ -19,7 +20,7 @@ import {
   type CardFontId,
   type CardSizeId,
 } from "@/lib/cards/appearance";
-import { paperBox, type PaperId, type PaperOrientation } from "@/lib/cards/print";
+import { paperBox, type PaperId, type PaperOrientationChoice } from "@/lib/cards/print";
 
 const BOX = 14;
 
@@ -84,6 +85,8 @@ export function ColorModeIcon({ mode }: { mode: string }) {
   return <PaletteIcon />;
 }
 
-export function OrientationIcon({ orientation }: { orientation: PaperOrientation }) {
-  return orientation === "landscape" ? <RectangleHorizontalIcon /> : <RectangleVerticalIcon />;
+export function OrientationIcon({ orientation }: { orientation: PaperOrientationChoice }) {
+  if (orientation === "landscape") return <RectangleHorizontalIcon />;
+  if (orientation === "auto") return <RatioIcon />;
+  return <RectangleVerticalIcon />;
 }

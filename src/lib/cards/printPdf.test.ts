@@ -9,6 +9,8 @@ import {
   pageSizePt,
   paperBox,
   slotBoxPt,
+  type PaperId,
+  type PaperOrientation,
 } from "@/lib/cards/print";
 
 import { buildPrintPdf } from "./printPdf";
@@ -34,24 +36,34 @@ describe("print positions", () => {
     expect(size.height).toBeCloseTo(841.89, 1);
   });
 
-  test("a long-edge back uses the same boxes as the front", () => {
-    const paper = paperBox("a4", "portrait");
-    const grid = fitGrid(CARD_SIZES.poker, paper);
-    const card = CARD_SIZES.poker;
-    expect(grid.cols).toBe(3);
-    const ids = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-    const boxes = ids.map((_, slot) => slotBoxPt(grid, card, slot));
-    const back = mirrorPage(ids, grid.cols, grid.rows, "long");
-    const backBoxes = back.map((_, slot) => slotBoxPt(grid, card, slot));
-    expect(backBoxes).toEqual(boxes);
-
-    const backSlot = back.indexOf(1);
-    expect(backSlot).toBe(grid.cols - 1);
-    expect(slotBoxPt(grid, card, backSlot)).toEqual(boxes[grid.cols - 1]);
-    expect(boxes[0]?.x).toBeCloseTo(0.17 * 72, 5);
-    expect(boxes[0]?.y).toBeCloseTo(0.17 * 72, 5);
-    expect(boxes[0]?.width).toBe(180);
-    expect(boxes[0]?.height).toBe(252);
+  test("a flipped back lands on the same spot as the front", () => {
+    const papers: PaperId[] = ["letter", "a4"];
+    const orientations: PaperOrientation[] = ["portrait", "landscape"];
+    const flips = ["long", "short"] as const;
+    for (const paperId of papers) {
+      for (const orientation of orientations) {
+        for (const flip of flips) {
+          const paper = paperBox(paperId, orientation);
+          const grid = fitGrid(CARD_SIZES.poker, paper);
+          const card = CARD_SIZES.poker;
+          const page = pageSizePt(paper);
+          const ids = Array.from({ length: grid.cols * grid.rows }, (_, index) => index + 1);
+          const back = mirrorPage(ids, grid.cols, grid.rows, flip);
+          for (const id of ids) {
+            const front = slotBoxPt(grid, card, id - 1);
+            const backBox = slotBoxPt(grid, card, back.indexOf(id));
+            const label = `${paperId} ${orientation} ${flip} card ${id}`;
+            if (flip === "long") {
+              expect(page.width - backBox.x - backBox.width, label).toBeCloseTo(front.x, 4);
+              expect(backBox.y, label).toBeCloseTo(front.y, 4);
+            } else {
+              expect(page.height - backBox.y - backBox.height, label).toBeCloseTo(front.y, 4);
+              expect(backBox.x, label).toBeCloseTo(front.x, 4);
+            }
+          }
+        }
+      }
+    }
   });
 });
 

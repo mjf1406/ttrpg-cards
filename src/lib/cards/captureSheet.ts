@@ -30,7 +30,6 @@ export async function captureNodePng(node: HTMLElement): Promise<Blob> {
     }
     return await domToBlob(clone, {
       scale: EXPORT_SCALE,
-      backgroundColor: "#ffffff",
       type: "image/png",
       font: { preferredFormat: "woff2" },
     });

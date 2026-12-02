@@ -1,11 +1,23 @@
 import { readFileSync } from "node:fs";
 
-import { describe, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 
 import { PAPER_IDS, printPageRule, type PaperOrientation } from "@/lib/cards/print";
 import { CARD_SIZES } from "@/lib/spells/appearance";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 
-import { fillPage, fitGrid, mirrorPage, normalizePrintPaper, paginate, paperBox } from "./pages";
+import {
+  fillPage,
+  fitGrid,
+  mirrorPage,
+  normalizePrintPaper,
+  paginate,
+  paperBox,
+  paperForRegion,
+  readPrintPaper,
+  resolveOrientation,
+  writePrintPaper,
+} from "./pages";
 
 describe("fitGrid", () => {
   test("poker cards fill a letter page three by three", () => {
@@ -39,6 +51,17 @@ describe("fitGrid", () => {
   test("a large card does not fit on landscape A5", () => {
     const grid = fitGrid(CARD_SIZES.large, paperBox("a5", "landscape"));
     expect(grid.fits).toBe(false);
+  });
+
+  test("the grid sits in the center of the page", () => {
+    const card = CARD_SIZES.poker;
+    const paper = paperBox("letter", "portrait");
+    const grid = fitGrid(card, paper);
+    const usedW = grid.cols * card.widthIn + (grid.cols - 1) * grid.gapIn;
+    const usedH = grid.rows * card.heightIn + (grid.rows - 1) * grid.gapIn;
+    expect(grid.offsetXIn).toBeCloseTo((paper.widthIn - usedW) / 2, 5);
+    expect(grid.offsetYIn).toBeCloseTo((paper.heightIn - usedH) / 2, 5);
+    expect(grid.offsetXIn).toBeGreaterThan(grid.marginIn);
   });
 
   test("each card size fits on letter in the expected grid", () => {
@@ -122,10 +145,116 @@ describe("normalizePrintPaper", () => {
     expect(normalizePrintPaper({ paperId: "letter", orientation: "portrait" }).cutMarks).toBe(true);
   });
 
-  test("a bad sheet falls back to portrait cut lines", () => {
+  test("automatic orientation stays automatic", () => {
+    expect(normalizePrintPaper({ paperId: "a4", orientation: "auto", cutMarks: true })).toEqual({
+      paperId: "a4",
+      orientation: "auto",
+      cutMarks: true,
+    });
+  });
+
+  test("a bad sheet falls back to automatic cut lines", () => {
     const paper = normalizePrintPaper(null);
-    expect(paper.orientation).toBe("portrait");
+    expect(paper.orientation).toBe("auto");
     expect(paper.cutMarks).toBe(true);
+  });
+});
+
+describe("resolveOrientation", () => {
+  test("automatic uses the direction with more cards", () => {
+    expect(resolveOrientation(CARD_SIZES.poker, "letter", "auto")).toBe("portrait");
+    expect(resolveOrientation(CARD_SIZES.large, "a4", "auto")).toBe("landscape");
+  });
+
+  test("equal counts use portrait", () => {
+    expect(resolveOrientation(CARD_SIZES.large, "letter", "auto")).toBe("portrait");
+  });
+
+  test("a chosen direction stays", () => {
+    expect(resolveOrientation(CARD_SIZES.poker, "letter", "landscape")).toBe("landscape");
+  });
+
+  test("a card that fits only one way uses that way", () => {
+    expect(resolveOrientation(CARD_SIZES.large, "a5", "auto")).toBe("portrait");
+  });
+});
+
+describe("paperForRegion", () => {
+  test("the time zone wins over the language", () => {
+    expect(paperForRegion("Asia/Tokyo", "en-US")).toBe("a4");
+    expect(paperForRegion("America/Chicago", "ja-JP")).toBe("letter");
+  });
+
+  test("letter zones in Central America and the Philippines stay on letter", () => {
+    expect(paperForRegion("America/Costa_Rica", "en-GB")).toBe("letter");
+    expect(paperForRegion("Asia/Manila", "en-GB")).toBe("letter");
+  });
+
+  test("the language is used only when no time zone is available", () => {
+    expect(paperForRegion(undefined, "en-US")).toBe("letter");
+    expect(paperForRegion("", "ja-JP")).toBe("a4");
+    expect(paperForRegion(undefined, "en")).toBe("letter");
+  });
+});
+
+describe("readPrintPaper", () => {
+  let previous: Storage | undefined;
+
+  beforeEach(() => {
+    try {
+      previous = globalThis.localStorage;
+    } catch {
+      previous = undefined;
+    }
+    const data = new Map<string, string>();
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (key: string) => data.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          data.set(key, String(value));
+        },
+        removeItem: (key: string) => {
+          data.delete(key);
+        },
+        clear: () => {
+          data.clear();
+        },
+        key: (index: number) => [...data.keys()][index] ?? null,
+        get length() {
+          return data.size;
+        },
+      },
+    });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: previous,
+    });
+  });
+
+  test("an old saved paper size is replaced by the region paper", () => {
+    localStorage.setItem(
+      STORAGE_KEYS.printPaper,
+      JSON.stringify({ paperId: "tabloid", orientation: "landscape", cutMarks: false }),
+    );
+    const language = typeof navigator === "undefined" ? undefined : navigator.language;
+    expect(readPrintPaper()).toEqual({
+      paperId: paperForRegion(Intl.DateTimeFormat().resolvedOptions().timeZone, language),
+      orientation: "landscape",
+      cutMarks: false,
+    });
+  });
+
+  test("a current saved paper size stays", () => {
+    writePrintPaper({ paperId: "legal", orientation: "auto", cutMarks: true });
+    expect(readPrintPaper()).toEqual({
+      paperId: "legal",
+      orientation: "auto",
+      cutMarks: true,
+    });
   });
 });
 
