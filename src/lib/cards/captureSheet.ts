@@ -23,6 +23,11 @@ export async function captureNodePng(node: HTMLElement): Promise<Blob> {
     if (box.width < 1 || box.height < 1) {
       throw new Error("Export node has no size");
     }
+    // One extra pixel stops the capture from wrapping the last glyph.
+    clone.style.width = `${Math.ceil(box.width) + 1}px`;
+    for (const copy of clone.querySelectorAll<HTMLElement>(".spell-copy")) {
+      copy.style.overflow = "visible";
+    }
     return await domToBlob(clone, {
       scale: EXPORT_SCALE,
       backgroundColor: "#ffffff",
