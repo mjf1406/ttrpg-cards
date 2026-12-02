@@ -90,7 +90,7 @@ export function SpellWorkshop({ search }: { search: WorkshopSearch }) {
 
   if (spellsQuery.isPending) return <PendingComponent inset />;
   if (spellsQuery.isError) {
-    return <SrdLoadError onRetry={() => void spellsQuery.refetch()} />;
+    return <SrdLoadError error={spellsQuery.error} onRetry={() => void spellsQuery.refetch()} />;
   }
 
   return (

@@ -89,6 +89,7 @@ services:
         VITE_CONVEX_SITE_URL: "http://${PUBLIC_HOST:-localhost}:${SITE_PROXY_PORT:-3211}"
         VITE_AUTH_PASSWORD_ENABLED: "true"
         VITE_SELF_HOSTED: "true"
+        VITE_SRD_DATA_URL: "https://cdn.jsdelivr.net/gh/mjf1406/dnd-5.5e-srd@main/2024"
         VITE_APP_VERSION: "${APP_VERSION:-0.0.0}"
     pull_policy: build
     ports:
@@ -99,6 +100,7 @@ services:
       SITE_PROXY_PORT: "${SITE_PROXY_PORT:-3211}"
       VITE_AUTH_PASSWORD_ENABLED: "true"
       VITE_SELF_HOSTED: "true"
+      VITE_SRD_DATA_URL: "https://cdn.jsdelivr.net/gh/mjf1406/dnd-5.5e-srd@main/2024"
       CLASS_PRESENCE_ENABLED: "${CLASS_PRESENCE_ENABLED:-true}"
       # Optional runtime override; 0.0.0/empty keeps the git-stamped build version.
       APP_VERSION: "${APP_VERSION:-0.0.0}"

@@ -50,7 +50,9 @@ export function FeatureWorkshop() {
 
   if (featuresQuery.isPending) return <PendingComponent inset />;
   if (featuresQuery.isError) {
-    return <SrdLoadError onRetry={() => void featuresQuery.refetch()} />;
+    return (
+      <SrdLoadError error={featuresQuery.error} onRetry={() => void featuresQuery.refetch()} />
+    );
   }
 
   return (

@@ -52,7 +52,7 @@ export function FeatWorkshop() {
 
   if (featsQuery.isPending) return <PendingComponent inset />;
   if (featsQuery.isError) {
-    return <SrdLoadError onRetry={() => void featsQuery.refetch()} />;
+    return <SrdLoadError error={featsQuery.error} onRetry={() => void featsQuery.refetch()} />;
   }
 
   return (

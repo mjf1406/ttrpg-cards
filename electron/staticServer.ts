@@ -8,6 +8,7 @@ export type StaticEnv = {
   VITE_AUTH_PASSWORD_ENABLED: string;
   VITE_CLASS_PRESENCE_ENABLED: string;
   VITE_SELF_HOSTED: string;
+  VITE_SRD_DATA_URL: string;
 };
 
 export type StaticServer = {

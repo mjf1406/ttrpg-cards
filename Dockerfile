@@ -39,6 +39,7 @@ ARG VITE_CONVEX_URL=http://localhost:3210
 ARG VITE_CONVEX_SITE_URL=http://localhost:3211
 ARG VITE_AUTH_PASSWORD_ENABLED=true
 ARG VITE_SELF_HOSTED=true
+ARG VITE_SRD_DATA_URL=https://cdn.jsdelivr.net/gh/mjf1406/dnd-5.5e-srd@main/2024
 # 0.0.0 / empty → resolve from nearest git tag at build (see RUN below).
 ARG VITE_APP_VERSION=0.0.0
 
@@ -46,6 +47,7 @@ ENV VITE_CONVEX_URL=$VITE_CONVEX_URL \
     VITE_CONVEX_SITE_URL=$VITE_CONVEX_SITE_URL \
     VITE_AUTH_PASSWORD_ENABLED=$VITE_AUTH_PASSWORD_ENABLED \
     VITE_SELF_HOSTED=$VITE_SELF_HOSTED \
+    VITE_SRD_DATA_URL=$VITE_SRD_DATA_URL \
     VITE_APP_VERSION=$VITE_APP_VERSION \
     NODE_ENV=production \
     DISABLE_REACT_COMPILER=true \
@@ -99,6 +101,7 @@ ENV PUBLIC_HOST=$PUBLIC_HOST \
     SITE_PROXY_PORT=$SITE_PROXY_PORT \
     VITE_AUTH_PASSWORD_ENABLED=true \
     VITE_SELF_HOSTED=true \
+    VITE_SRD_DATA_URL=https://cdn.jsdelivr.net/gh/mjf1406/dnd-5.5e-srd@main/2024 \
     NGINX_ENVSUBST_OUTPUT_DIR=/etc/nginx/conf.d \
     # Only substitute our host/port vars — do not touch nginx $uri etc.
     NGINX_ENVSUBST_FILTER=^(PUBLIC_HOST|PORT|SITE_PROXY_PORT)$

@@ -55,7 +55,9 @@ export function MonsterWorkshop() {
 
   if (monstersQuery.isPending) return <PendingComponent inset />;
   if (monstersQuery.isError) {
-    return <SrdLoadError onRetry={() => void monstersQuery.refetch()} />;
+    return (
+      <SrdLoadError error={monstersQuery.error} onRetry={() => void monstersQuery.refetch()} />
+    );
   }
 
   return (

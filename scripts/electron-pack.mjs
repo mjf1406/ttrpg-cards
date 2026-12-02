@@ -38,6 +38,7 @@ process.env.VITE_CLASS_PRESENCE_ENABLED = "true";
 process.env.CLASS_PRESENCE_ENABLED = "true";
 process.env.VITE_CONVEX_URL = "http://127.0.0.1:3210";
 process.env.VITE_CONVEX_SITE_URL = "http://127.0.0.1:3211";
+process.env.VITE_SRD_DATA_URL = "https://cdn.jsdelivr.net/gh/mjf1406/dnd-5.5e-srd@main/2024";
 process.env.DISABLE_REACT_COMPILER = "true";
 
 // Match Docker web-build: skip `tsc -b` (Convex/app project refs fail typecheck in CI).

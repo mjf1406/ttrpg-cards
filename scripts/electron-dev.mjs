@@ -38,6 +38,7 @@ const viteEnv = {
   CLASS_PRESENCE_ENABLED: "true",
   VITE_CONVEX_URL: `http://127.0.0.1:${CONVEX_PORT}`,
   VITE_CONVEX_SITE_URL: `http://127.0.0.1:${SITE_PORT}`,
+  VITE_SRD_DATA_URL: "https://cdn.jsdelivr.net/gh/mjf1406/dnd-5.5e-srd@main/2024",
 };
 
 // Bind all interfaces so LAN clients can reach the SPA (not just 127.0.0.1).

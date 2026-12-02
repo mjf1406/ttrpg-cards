@@ -80,6 +80,7 @@ export function WeaponWorkshop() {
   if (weaponsQuery.isError || pricesQuery.isError || !pricesQuery.data) {
     return (
       <SrdLoadError
+        error={weaponsQuery.error ?? pricesQuery.error}
         onRetry={() => {
           void weaponsQuery.refetch();
           void pricesQuery.refetch();

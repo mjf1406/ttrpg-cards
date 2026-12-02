@@ -43,6 +43,7 @@ let currentEnv: StaticEnv = {
   VITE_AUTH_PASSWORD_ENABLED: "true",
   VITE_CLASS_PRESENCE_ENABLED: "true",
   VITE_SELF_HOSTED: "true",
+  VITE_SRD_DATA_URL: "https://cdn.jsdelivr.net/gh/mjf1406/dnd-5.5e-srd@main/2024",
 };
 
 function broadcastSession(): void {
@@ -73,6 +74,7 @@ function buildEnv(
     VITE_AUTH_PASSWORD_ENABLED: "true",
     VITE_CLASS_PRESENCE_ENABLED: "true",
     VITE_SELF_HOSTED: "true",
+    VITE_SRD_DATA_URL: "https://cdn.jsdelivr.net/gh/mjf1406/dnd-5.5e-srd@main/2024",
   };
 }
 
