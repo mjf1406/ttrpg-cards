@@ -1,5 +1,3 @@
-import rawMonsters from "@/jsons/monsters.json" with { type: "json" };
-
 import { isRecord } from "@/lib/cards/appearance";
 import {
   isMonsterGroup,
@@ -112,23 +110,19 @@ export function normalizeMonster(raw: unknown): Monster | null {
   };
 }
 
-let cache: Monster[] | null = null;
-
-export function bundledMonsters(): Monster[] {
-  if (!cache) {
-    const monsters: Monster[] = [];
-    const seen = new Set<string>();
-    for (const entry of rawMonsters) {
-      const monster = normalizeMonster(entry);
-      if (!monster) continue;
-      const key = monsterKey(monster);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      monsters.push(monster);
-    }
-    cache = monsters;
+export function monstersFrom(raw: unknown): Monster[] {
+  if (!Array.isArray(raw)) return [];
+  const monsters: Monster[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    const monster = normalizeMonster(entry);
+    if (!monster) continue;
+    const key = monsterKey(monster);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    monsters.push(monster);
   }
-  return cache;
+  return monsters;
 }
 
 export function readMonsters(value: unknown): Monster[] {

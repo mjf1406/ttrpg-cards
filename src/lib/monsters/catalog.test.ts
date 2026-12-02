@@ -2,12 +2,12 @@ import { describe, expect, test } from "vite-plus/test";
 
 import rawMonsters from "@/jsons/monsters.json" with { type: "json" };
 
-import { bundledMonsters, normalizeMonster } from "./catalog";
+import { monstersFrom, normalizeMonster } from "./catalog";
 import { isCreatureType, isMonsterGroup } from "./types";
 
 describe("monster catalog", () => {
   test("keeps every named row from the monster file", () => {
-    const monsters = bundledMonsters();
+    const monsters = monstersFrom(rawMonsters);
     expect(monsters.length).toBe(rawMonsters.length);
     expect(new Set(monsters.map((monster) => monster.id)).size).toBe(monsters.length);
     expect(monsters.every((monster) => isCreatureType(monster.type))).toBe(true);

@@ -2,12 +2,12 @@ import { describe, expect, test } from "vite-plus/test";
 
 import rawFeats from "@/jsons/feats.json" with { type: "json" };
 
-import { bundledFeats, normalizeFeat } from "./catalog";
+import { featsFrom, normalizeFeat } from "./catalog";
 import { featLevel, isFeatCategory } from "./types";
 
 describe("feat catalog", () => {
   test("keeps every named row from the feat file", () => {
-    const feats = bundledFeats();
+    const feats = featsFrom(rawFeats);
     expect(feats.length).toBe(rawFeats.length);
     expect(new Set(feats.map((feat) => feat.id)).size).toBe(feats.length);
     expect(feats.every((feat) => isFeatCategory(feat.category))).toBe(true);
@@ -21,7 +21,7 @@ describe("feat catalog", () => {
   });
 
   test("reads the level mark from the prerequisite", () => {
-    const feats = bundledFeats();
+    const feats = featsFrom(rawFeats);
     const byId = (id: string) => feats.find((feat) => feat.id === id)!;
     expect(featLevel(byId("alert"))).toBe(1);
     expect(featLevel(byId("ability-score-improvement"))).toBe(4);

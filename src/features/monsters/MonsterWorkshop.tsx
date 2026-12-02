@@ -1,15 +1,18 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import PendingComponent from "@/components/loading/PendingComponent";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { DeckWorkshop } from "@/features/cards/DeckWorkshop";
+import { SrdLoadError } from "@/features/cards/SrdLoadError";
 import { SharedAppearanceFields, SwitchRow } from "@/features/cards/SharedAppearanceFields";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
+import { useSrdMonsters } from "@/hooks/srd/useSrdCatalog";
 import { MonsterCard } from "@/features/monsters/MonsterCard";
 import { compareText, sortKnownKeys } from "@/lib/cards/sort";
 import { MONSTER_COLOR_MODES, type MonsterAppearance } from "@/lib/monsters/appearance";
-import { bundledMonsters, readMonsters } from "@/lib/monsters/catalog";
+import { readMonsters } from "@/lib/monsters/catalog";
 import { defaultMonsterFilters, filterMonsters, type MonsterFilters } from "@/lib/monsters/filter";
 import { monsterBodyHtml } from "@/lib/monsters/html";
 import { readMonsterWorkshop, writeMonsterWorkshop } from "@/lib/monsters/localStore";
@@ -35,6 +38,8 @@ function typeText(type: string, translate: (key: string) => string): string {
 }
 
 export function MonsterWorkshop() {
+  const monstersQuery = useSrdMonsters();
+  const bundled = useCallback(() => monstersQuery.data ?? [], [monstersQuery.data]);
   const { t } = useTranslation("monsters");
   const { t: tCards } = useTranslation("cards");
   const groups = [
@@ -48,11 +53,16 @@ export function MonsterWorkshop() {
     ],
   ];
 
+  if (monstersQuery.isPending) return <PendingComponent inset />;
+  if (monstersQuery.isError) {
+    return <SrdLoadError onRetry={() => void monstersQuery.refetch()} />;
+  }
+
   return (
     <DeckWorkshop
       kind="monster"
       store={monsterStore}
-      bundled={bundledMonsters}
+      bundled={bundled}
       keyOf={monsterKey}
       nameOf={(monster) => monster.name}
       htmlFor={(monster) => ({

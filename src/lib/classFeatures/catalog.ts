@@ -1,5 +1,3 @@
-import rawClasses from "@/jsons/classes.json" with { type: "json" };
-
 import { isRecord } from "@/lib/cards/appearance";
 import type { ClassFeature, FeatureEntry, FeatureTable } from "@/lib/classFeatures/types";
 
@@ -77,13 +75,11 @@ function withId(feature: Omit<ClassFeature, "id">, seen: Set<string>): ClassFeat
   return { ...feature, id };
 }
 
-let bundledCache: ClassFeature[] | null = null;
-
-export function bundledClassFeatures(): ClassFeature[] {
-  if (bundledCache) return bundledCache;
+export function classFeaturesFrom(raw: unknown): ClassFeature[] {
+  if (!Array.isArray(raw)) return [];
   const features: ClassFeature[] = [];
   const seen = new Set<string>();
-  for (const entry of rawClasses) {
+  for (const entry of raw) {
     if (!isRecord(entry)) continue;
     const classId = asString(entry.id).trim();
     const className = asString(entry.name).trim();
@@ -106,7 +102,6 @@ export function bundledClassFeatures(): ClassFeature[] {
       }
     }
   }
-  bundledCache = features;
   return features;
 }
 

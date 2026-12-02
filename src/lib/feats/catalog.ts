@@ -1,5 +1,3 @@
-import rawFeats from "@/jsons/feats.json" with { type: "json" };
-
 import { isRecord } from "@/lib/cards/appearance";
 import { featKey, type Feat, type FeatBenefit } from "@/lib/feats/types";
 
@@ -36,23 +34,19 @@ export function normalizeFeat(raw: unknown): Feat | null {
   };
 }
 
-let cache: Feat[] | null = null;
-
-export function bundledFeats(): Feat[] {
-  if (!cache) {
-    const feats: Feat[] = [];
-    const seen = new Set<string>();
-    for (const entry of rawFeats) {
-      const feat = normalizeFeat(entry);
-      if (!feat) continue;
-      const key = featKey(feat);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      feats.push(feat);
-    }
-    cache = feats;
+export function featsFrom(raw: unknown): Feat[] {
+  if (!Array.isArray(raw)) return [];
+  const feats: Feat[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    const feat = normalizeFeat(entry);
+    if (!feat) continue;
+    const key = featKey(feat);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    feats.push(feat);
   }
-  return cache;
+  return feats;
 }
 
 export function readFeats(value: unknown): Feat[] {

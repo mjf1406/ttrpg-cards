@@ -1,6 +1,3 @@
-import srd2014 from "../../../srd-spells.json" with { type: "json" };
-import srd2024 from "../../../srd-spells-2024.json" with { type: "json" };
-
 import { sanitizeSpellHtml } from "@/lib/spells/html";
 import { spellKey, type Spell, type SpellEdition } from "@/lib/spells/types";
 
@@ -72,20 +69,14 @@ function fromFile(raw: unknown, edition: SpellEdition): Spell[] {
   return spells;
 }
 
-let bundledCache: Spell[] | null = null;
-
-export function bundledSpells(): Spell[] {
-  if (!bundledCache) {
-    const seen = new Set<string>();
-    const spells = [...fromFile(srd2014, "2014"), ...fromFile(srd2024, "2024")];
-    bundledCache = spells.filter((spell) => {
-      const key = spellKey(spell);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }
-  return bundledCache;
+export function spellsFrom(raw: unknown): Spell[] {
+  const seen = new Set<string>();
+  return fromFile(raw, "2024").filter((spell) => {
+    const key = spellKey(spell);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 export function spellMap(spells: readonly Spell[]): Map<string, Spell> {

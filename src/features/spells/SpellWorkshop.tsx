@@ -1,21 +1,23 @@
 import { BookOpenIcon, HammerIcon, ScrollTextIcon, SparklesIcon } from "lucide-react";
-import { useState, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import PendingComponent from "@/components/loading/PendingComponent";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
 import { DeckWorkshop, type WorkshopApi } from "@/features/cards/DeckWorkshop";
+import { SrdLoadError } from "@/features/cards/SrdLoadError";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
 import { CustomSpellCredenza } from "@/features/spells/CustomSpellCredenza";
 import { AppearanceFields } from "@/features/spells/AppearanceSheet";
 import { SpellCard } from "@/features/spells/SpellCard";
 import { levelLabel, schoolLabel } from "@/features/spells/spellLabels";
+import { useSrdSpells } from "@/hooks/srd/useSrdCatalog";
 import { useSpellFilter } from "@/hooks/spells/useSpellFilter";
 import { LANGUAGE_OPTIONS } from "@/lib/languages";
 import { COLOR_MODES, type CardAppearance } from "@/lib/spells/appearance";
 import { CARD_FACES, isCardFace, isScrollPrice, SCROLL_PRICES } from "@/lib/spells/scrollPrice";
-import { bundledSpells } from "@/lib/spells/catalog";
 import {
   ALL_SPELL_LEVELS,
   defaultFilters,
@@ -64,6 +66,8 @@ function spellSortGroups(t: (key: string) => string) {
 }
 
 export function SpellWorkshop({ search }: { search: WorkshopSearch }) {
+  const spellsQuery = useSrdSpells();
+  const bundled = useCallback(() => spellsQuery.data ?? [], [spellsQuery.data]);
   const { t, i18n } = useTranslation("spells");
   const [customOpen, setCustomOpen] = useState(false);
   const sortLocale =
@@ -84,11 +88,16 @@ export function SpellWorkshop({ search }: { search: WorkshopSearch }) {
     };
   }, [search]);
 
+  if (spellsQuery.isPending) return <PendingComponent inset />;
+  if (spellsQuery.isError) {
+    return <SrdLoadError onRetry={() => void spellsQuery.refetch()} />;
+  }
+
   return (
     <DeckWorkshop
       kind="spell"
       store={spellStore}
-      bundled={bundledSpells}
+      bundled={bundled}
       keyOf={spellKey}
       nameOf={(spell) => spell.name}
       htmlFor={(spell) => ({ bodyHtml: spell.description, extraHtml: spell.atHigherLevels })}

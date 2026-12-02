@@ -1,16 +1,19 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import PendingComponent from "@/components/loading/PendingComponent";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { DeckWorkshop } from "@/features/cards/DeckWorkshop";
+import { SrdLoadError } from "@/features/cards/SrdLoadError";
 import { SharedAppearanceFields, SwitchRow } from "@/features/cards/SharedAppearanceFields";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
+import { useSrdClassFeatures } from "@/hooks/srd/useSrdCatalog";
 import { FeatureCard } from "@/features/classFeatures/FeatureCard";
 import { structuredTextToHtml } from "@/lib/cards/html";
 import { compareText, sortKnownKeys } from "@/lib/cards/sort";
 import { FEATURE_COLOR_MODES, type FeatureAppearance } from "@/lib/classFeatures/appearance";
-import { bundledClassFeatures, readClassFeatures } from "@/lib/classFeatures/catalog";
+import { readClassFeatures } from "@/lib/classFeatures/catalog";
 import {
   defaultFeatureFilters,
   filterFeatures,
@@ -26,6 +29,8 @@ const featureStore = {
 };
 
 export function FeatureWorkshop() {
+  const featuresQuery = useSrdClassFeatures();
+  const bundled = useCallback(() => featuresQuery.data ?? [], [featuresQuery.data]);
   const { t } = useTranslation("classFeatures");
   const { t: tCards } = useTranslation("cards");
   const groups = [
@@ -43,11 +48,16 @@ export function FeatureWorkshop() {
     ],
   ];
 
+  if (featuresQuery.isPending) return <PendingComponent inset />;
+  if (featuresQuery.isError) {
+    return <SrdLoadError onRetry={() => void featuresQuery.refetch()} />;
+  }
+
   return (
     <DeckWorkshop
       kind="classFeature"
       store={featureStore}
-      bundled={bundledClassFeatures}
+      bundled={bundled}
       keyOf={featureKey}
       nameOf={(feature) => feature.name}
       htmlFor={(feature) => ({

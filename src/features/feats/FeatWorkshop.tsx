@@ -1,16 +1,19 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import PendingComponent from "@/components/loading/PendingComponent";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { DeckWorkshop } from "@/features/cards/DeckWorkshop";
+import { SrdLoadError } from "@/features/cards/SrdLoadError";
 import { SharedAppearanceFields, SwitchRow } from "@/features/cards/SharedAppearanceFields";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
+import { useSrdFeats } from "@/hooks/srd/useSrdCatalog";
 import { FeatCard } from "@/features/feats/FeatCard";
 import { structuredTextToHtml } from "@/lib/cards/html";
 import { compareText, sortKnownKeys } from "@/lib/cards/sort";
 import { FEAT_COLOR_MODES, type FeatAppearance } from "@/lib/feats/appearance";
-import { bundledFeats, readFeats } from "@/lib/feats/catalog";
+import { readFeats } from "@/lib/feats/catalog";
 import { defaultFeatFilters, filterFeats, type FeatFilters } from "@/lib/feats/filter";
 import { readFeatWorkshop, writeFeatWorkshop } from "@/lib/feats/localStore";
 import {
@@ -32,6 +35,8 @@ function categoryText(category: string, translate: (key: string) => string): str
 }
 
 export function FeatWorkshop() {
+  const featsQuery = useSrdFeats();
+  const bundled = useCallback(() => featsQuery.data ?? [], [featsQuery.data]);
   const { t } = useTranslation("feats");
   const { t: tCards } = useTranslation("cards");
   const groups = [
@@ -45,11 +50,16 @@ export function FeatWorkshop() {
     ],
   ];
 
+  if (featsQuery.isPending) return <PendingComponent inset />;
+  if (featsQuery.isError) {
+    return <SrdLoadError onRetry={() => void featsQuery.refetch()} />;
+  }
+
   return (
     <DeckWorkshop
       kind="feat"
       store={featStore}
-      bundled={bundledFeats}
+      bundled={bundled}
       keyOf={featKey}
       nameOf={(feat) => feat.name}
       htmlFor={(feat) => ({

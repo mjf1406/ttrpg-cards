@@ -1,20 +1,23 @@
 import { BookOpenIcon, HammerIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import PendingComponent from "@/components/loading/PendingComponent";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { DeckWorkshop } from "@/features/cards/DeckWorkshop";
+import { SrdLoadError } from "@/features/cards/SrdLoadError";
 import {
   ChoiceField,
   SharedAppearanceFields,
   SwitchRow,
 } from "@/features/cards/SharedAppearanceFields";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
+import { useSrdWeapons } from "@/hooks/srd/useSrdCatalog";
 import { WeaponCard } from "@/features/weapons/WeaponCard";
 import { structuredTextToHtml } from "@/lib/cards/html";
 import { compareText, sortKnownKeys } from "@/lib/cards/sort";
-import { bundledWeapons, readWeapons } from "@/lib/weapons/catalog";
+import { readWeapons } from "@/lib/weapons/catalog";
 import { defaultWeaponFilters, filterWeapons, type WeaponFilters } from "@/lib/weapons/filter";
 import {
   RARITY_PRESET_IDS,
@@ -57,6 +60,8 @@ function rarityRank(rarity: string): number {
 }
 
 export function WeaponWorkshop() {
+  const weaponsQuery = useSrdWeapons();
+  const bundled = useCallback(() => weaponsQuery.data ?? [], [weaponsQuery.data]);
   const { t } = useTranslation("weapons");
   const { t: tCards } = useTranslation("cards");
   const groups = [
@@ -70,11 +75,16 @@ export function WeaponWorkshop() {
     ],
   ];
 
+  if (weaponsQuery.isPending) return <PendingComponent inset />;
+  if (weaponsQuery.isError) {
+    return <SrdLoadError onRetry={() => void weaponsQuery.refetch()} />;
+  }
+
   return (
     <DeckWorkshop
       kind="weapon"
       store={weaponStore}
-      bundled={bundledWeapons}
+      bundled={bundled}
       keyOf={weaponKey}
       nameOf={(weapon) => weapon.name}
       htmlFor={(weapon) => ({

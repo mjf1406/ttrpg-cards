@@ -4,7 +4,8 @@ type VitePublicEnvKey =
   | "VITE_AUTH_PASSWORD_ENABLED"
   | "VITE_CLASS_PRESENCE_ENABLED"
   | "VITE_SELF_HOSTED"
-  | "VITE_APP_VERSION";
+  | "VITE_APP_VERSION"
+  | "VITE_SRD_DATA_URL";
 
 type SelfHostRuntimeEnv = Partial<Record<VitePublicEnvKey, string>>;
 

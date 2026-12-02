@@ -1,5 +1,3 @@
-import rawItems from "@/jsons/magic-items.json" with { type: "json" };
-
 import { isRecord } from "@/lib/cards/appearance";
 import { isPriceBand, priceBandFor } from "@/lib/weapons/price";
 import {
@@ -83,23 +81,19 @@ export function normalizeWeapon(raw: unknown): MagicWeapon | null {
   };
 }
 
-let cache: MagicWeapon[] | null = null;
-
-export function bundledWeapons(): MagicWeapon[] {
-  if (!cache) {
-    const weapons: MagicWeapon[] = [];
-    const seen = new Set<string>();
-    for (const entry of rawItems) {
-      const weapon = normalizeWeapon(entry);
-      if (!weapon) continue;
-      const key = weaponKey(weapon);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      weapons.push(weapon);
-    }
-    cache = weapons;
+export function weaponsFrom(raw: unknown): MagicWeapon[] {
+  if (!Array.isArray(raw)) return [];
+  const weapons: MagicWeapon[] = [];
+  const seen = new Set<string>();
+  for (const entry of raw) {
+    const weapon = normalizeWeapon(entry);
+    if (!weapon) continue;
+    const key = weaponKey(weapon);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    weapons.push(weapon);
   }
-  return cache;
+  return weapons;
 }
 
 export function readWeapons(value: unknown): MagicWeapon[] {
