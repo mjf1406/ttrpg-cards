@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 
 import { CardFrame } from "@/features/cards/CardFrame";
 import { rarityAccents, type WeaponAppearance } from "@/lib/weapons/appearance";
-import { itemPrice } from "@/lib/weapons/price";
+import { itemPrice, type ItemPriceTable } from "@/lib/weapons/price";
 import { RARITY_MARK_KEYS, primaryRarity, type MagicWeapon } from "@/lib/weapons/types";
 
 function accents(
@@ -26,6 +26,7 @@ export function WeaponCard({
   part,
   parts,
   face,
+  prices,
 }: {
   weapon: MagicWeapon;
   appearance: WeaponAppearance;
@@ -34,6 +35,7 @@ export function WeaponCard({
   part: number;
   parts: number;
   face: "front" | "back";
+  prices: ItemPriceTable;
 }) {
   const { t } = useTranslation("weapons");
   const paint = accents(weapon, appearance);
@@ -45,7 +47,12 @@ export function WeaponCard({
   const footerParts = [
     weapon.attunement,
     appearance.layout.showRarity ? `${rarityLabel.toLocaleUpperCase()}, ${bandWord}` : "",
-    itemPrice(weapon, appearance.priceMode, { gp: t("priceGp"), priceless: t("pricePriceless") }),
+    itemPrice(
+      weapon,
+      appearance.priceMode,
+      { gp: t("priceGp"), priceless: t("pricePriceless") },
+      prices,
+    ),
   ].filter((part) => part);
   return (
     <CardFrame

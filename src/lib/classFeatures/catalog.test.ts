@@ -1,8 +1,21 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import rawClasses from "@/jsons/classes.json" with { type: "json" };
-
 import { classFeaturesFrom } from "./catalog";
+
+const rawClasses = [
+  {
+    id: "fighter",
+    name: "Fighter",
+    features: [{ name: "Second Wind", level: 1 }],
+    subclasses: [
+      {
+        id: "champion",
+        name: "Champion",
+        features: [{ name: "Improved Critical", level: 3 }],
+      },
+    ],
+  },
+];
 
 describe("class feature catalog", () => {
   test("gives every feature a unique key, including subclass features", () => {

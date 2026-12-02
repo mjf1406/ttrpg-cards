@@ -6,6 +6,7 @@ import { monstersFrom } from "@/lib/monsters/catalog";
 import { fetchSrdJson, SRD_FRESH_MS } from "@/lib/srd/fetchJson";
 import { spellsFrom } from "@/lib/spells/catalog";
 import { weaponsFrom } from "@/lib/weapons/catalog";
+import { readItemPrices } from "@/lib/weapons/price";
 
 function useSrdFile<T>(file: string, parse: (raw: unknown) => T) {
   return useQuery({
@@ -36,4 +37,8 @@ export function useSrdMonsters() {
 
 export function useSrdWeapons() {
   return useSrdFile("magic-items.json", weaponsFrom);
+}
+
+export function useSrdItemPrices() {
+  return useSrdFile("item-prices.json", readItemPrices);
 }

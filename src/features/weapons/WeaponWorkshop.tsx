@@ -13,7 +13,7 @@ import {
   SwitchRow,
 } from "@/features/cards/SharedAppearanceFields";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
-import { useSrdWeapons } from "@/hooks/srd/useSrdCatalog";
+import { useSrdItemPrices, useSrdWeapons } from "@/hooks/srd/useSrdCatalog";
 import { WeaponCard } from "@/features/weapons/WeaponCard";
 import { structuredTextToHtml } from "@/lib/cards/html";
 import { compareText, sortKnownKeys } from "@/lib/cards/sort";
@@ -61,6 +61,7 @@ function rarityRank(rarity: string): number {
 
 export function WeaponWorkshop() {
   const weaponsQuery = useSrdWeapons();
+  const pricesQuery = useSrdItemPrices();
   const bundled = useCallback(() => weaponsQuery.data ?? [], [weaponsQuery.data]);
   const { t } = useTranslation("weapons");
   const { t: tCards } = useTranslation("cards");
@@ -75,9 +76,16 @@ export function WeaponWorkshop() {
     ],
   ];
 
-  if (weaponsQuery.isPending) return <PendingComponent inset />;
-  if (weaponsQuery.isError) {
-    return <SrdLoadError onRetry={() => void weaponsQuery.refetch()} />;
+  if (weaponsQuery.isPending || pricesQuery.isPending) return <PendingComponent inset />;
+  if (weaponsQuery.isError || pricesQuery.isError || !pricesQuery.data) {
+    return (
+      <SrdLoadError
+        onRetry={() => {
+          void weaponsQuery.refetch();
+          void pricesQuery.refetch();
+        }}
+      />
+    );
   }
 
   return (
@@ -161,6 +169,7 @@ export function WeaponWorkshop() {
           part={props.part}
           parts={props.parts}
           face={props.face}
+          prices={pricesQuery.data}
         />
       )}
       renderAppearance={(appearance, onChange) => (

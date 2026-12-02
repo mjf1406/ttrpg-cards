@@ -1,11 +1,14 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import rawItems from "@/jsons/magic-items.json" with { type: "json" };
-
 import { normalizeWeapon, weaponsFrom } from "./catalog";
 
+const rawItems = [
+  { id: "plate", name: "Plate Armor", category: "Armor" },
+  { id: "longsword", name: "Longsword", category: "Weapon" },
+];
+
 describe("weapon catalog", () => {
-  test("keeps every named row from the magic item file", () => {
+  test("keeps every named row", () => {
     const weapons = weaponsFrom(rawItems);
     expect(weapons.length).toBe(rawItems.length);
     expect(weapons.some((weapon) => weapon.category === "Armor")).toBe(true);

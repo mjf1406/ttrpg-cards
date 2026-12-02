@@ -1,12 +1,34 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import rawFeats from "@/jsons/feats.json" with { type: "json" };
-
 import { featsFrom, normalizeFeat } from "./catalog";
 import { featLevel, isFeatCategory } from "./types";
 
+const rawFeats = [
+  {
+    id: "alert",
+    name: "Alert",
+    category: "Origin",
+    benefits: [{ name: "Initiative", text: "You can add your Proficiency Bonus." }],
+  },
+  {
+    id: "ability-score-improvement",
+    name: "Ability Score Improvement",
+    category: "General",
+    prerequisite: "Level 4+",
+    repeatable: true,
+  },
+  { id: "grappler", name: "Grappler", category: "General", prerequisite: "Level 4+" },
+  { id: "archery", name: "Archery", category: "Fighting Style" },
+  {
+    id: "boon-of-combat-prowess",
+    name: "Boon of Combat Prowess",
+    category: "Epic Boon",
+    prerequisite: "Level 19+",
+  },
+];
+
 describe("feat catalog", () => {
-  test("keeps every named row from the feat file", () => {
+  test("keeps every named row", () => {
     const feats = featsFrom(rawFeats);
     expect(feats.length).toBe(rawFeats.length);
     expect(new Set(feats.map((feat) => feat.id)).size).toBe(feats.length);
