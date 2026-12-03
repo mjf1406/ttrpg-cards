@@ -6,13 +6,23 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { DeckWorkshop } from "@/features/cards/DeckWorkshop";
 import { SrdLoadError } from "@/features/cards/SrdLoadError";
-import { SharedAppearanceFields, SwitchRow } from "@/features/cards/SharedAppearanceFields";
+import {
+  ColorSetChoice,
+  SharedAppearanceFields,
+  SwitchRow,
+} from "@/features/cards/SharedAppearanceFields";
+import { applyMapChoice, editMapColor, paletteChoices } from "@/lib/cards/palettes";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
 import { useSrdClassFeatures } from "@/hooks/srd/useSrdCatalog";
 import { FeatureCard } from "@/features/classFeatures/FeatureCard";
 import { structuredTextToHtml } from "@/lib/cards/html";
 import { compareText, sortKnownKeys } from "@/lib/cards/sort";
-import { FEATURE_COLOR_MODES, type FeatureAppearance } from "@/lib/classFeatures/appearance";
+import {
+  FEATURE_CLASS_PALETTES,
+  FEATURE_COLOR_MODES,
+  type FeatureAppearance,
+} from "@/lib/classFeatures/appearance";
+import { CLASS_PALETTE_IDS } from "@/lib/cards/classPalettes";
 import { readClassFeatures } from "@/lib/classFeatures/catalog";
 import {
   defaultFeatureFilters,
@@ -263,6 +273,30 @@ function FeatureAppearanceFields({
       backDetailLabel={t("backClass")}
       extra={
         <>
+          {appearance.colorMode === "class" ? (
+            <ColorSetChoice
+              value={appearance.classPalette}
+              options={paletteChoices(CLASS_PALETTE_IDS)}
+              optionLabel={(id) => tCards(id === "custom" ? "palette_custom" : `palette_${id}`)}
+              onChange={(id) => {
+                const next = applyMapChoice(
+                  {
+                    palette: appearance.classPalette,
+                    colors: appearance.classColors,
+                    customColors: appearance.customClassColors,
+                  },
+                  id,
+                  FEATURE_CLASS_PALETTES,
+                );
+                onChange({
+                  ...appearance,
+                  classPalette: next.palette,
+                  classColors: next.colors,
+                  customClassColors: next.customColors,
+                });
+              }}
+            />
+          ) : null}
           {appearance.colorMode === "class"
             ? FEATURE_CLASSES.map((className) => (
                 <Field key={className}>
@@ -270,12 +304,23 @@ function FeatureAppearanceFields({
                   <Input
                     type="color"
                     value={appearance.classColors[className]}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      const next = editMapColor(
+                        {
+                          palette: appearance.classPalette,
+                          colors: appearance.classColors,
+                          customColors: appearance.customClassColors,
+                        },
+                        className,
+                        event.target.value,
+                      );
                       onChange({
                         ...appearance,
-                        classColors: { ...appearance.classColors, [className]: event.target.value },
-                      })
-                    }
+                        classPalette: next.palette,
+                        classColors: next.colors,
+                        customClassColors: next.customColors,
+                      });
+                    }}
                   />
                 </Field>
               ))

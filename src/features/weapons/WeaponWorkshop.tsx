@@ -8,10 +8,11 @@ import { Input } from "@/components/ui/input";
 import { DeckWorkshop } from "@/features/cards/DeckWorkshop";
 import { SrdLoadError } from "@/features/cards/SrdLoadError";
 import {
-  ChoiceField,
+  ColorSetChoice,
   SharedAppearanceFields,
   SwitchRow,
 } from "@/features/cards/SharedAppearanceFields";
+import { applyMapChoice, editMapColor, paletteChoices } from "@/lib/cards/palettes";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
 import { useSrdItemPrices, useSrdWeapons } from "@/hooks/srd/useSrdCatalog";
 import { WeaponCard } from "@/features/weapons/WeaponCard";
@@ -20,11 +21,9 @@ import { compareText, sortKnownKeys } from "@/lib/cards/sort";
 import { readWeapons } from "@/lib/weapons/catalog";
 import { defaultWeaponFilters, filterWeapons, type WeaponFilters } from "@/lib/weapons/filter";
 import {
+  RARITY_PRESETS,
   RARITY_PRESET_IDS,
   WEAPON_COLOR_MODES,
-  activeRarityPreset,
-  rarityPreset,
-  type RarityPresetId,
   type WeaponAppearance,
 } from "@/lib/weapons/appearance";
 import { readWeaponWorkshop, writeWeaponWorkshop } from "@/lib/weapons/localStore";
@@ -330,14 +329,27 @@ function WeaponAppearanceFields({
       extra={
         <>
           {appearance.colorMode === "rarity" ? (
-            <ChoiceField<RarityPresetId>
-              label={t("rarityPreset")}
-              value={activeRarityPreset(appearance.rarityColors)}
-              options={RARITY_PRESET_IDS}
-              optionLabel={(id) => t(`preset_${id}`)}
-              onChange={(id) =>
-                onChange({ ...appearance, rarityColors: { ...rarityPreset(id).light } })
-              }
+            <ColorSetChoice
+              value={appearance.rarityPalette}
+              options={paletteChoices(RARITY_PRESET_IDS)}
+              optionLabel={(id) => (id === "custom" ? tCards("palette_custom") : t(`preset_${id}`))}
+              onChange={(id) => {
+                const next = applyMapChoice(
+                  {
+                    palette: appearance.rarityPalette,
+                    colors: appearance.rarityColors,
+                    customColors: appearance.customRarityColors,
+                  },
+                  id,
+                  RARITY_PRESETS.map((item) => ({ id: item.id, colors: item.light })),
+                );
+                onChange({
+                  ...appearance,
+                  rarityPalette: next.palette,
+                  rarityColors: next.colors,
+                  customRarityColors: next.customColors,
+                });
+              }}
             />
           ) : null}
           {appearance.colorMode === "rarity"
@@ -347,12 +359,23 @@ function WeaponAppearanceFields({
                   <Input
                     type="color"
                     value={appearance.rarityColors[rarity]}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      const next = editMapColor(
+                        {
+                          palette: appearance.rarityPalette,
+                          colors: appearance.rarityColors,
+                          customColors: appearance.customRarityColors,
+                        },
+                        rarity,
+                        event.target.value,
+                      );
                       onChange({
                         ...appearance,
-                        rarityColors: { ...appearance.rarityColors, [rarity]: event.target.value },
-                      })
-                    }
+                        rarityPalette: next.palette,
+                        rarityColors: next.colors,
+                        customRarityColors: next.customColors,
+                      });
+                    }}
                   />
                 </Field>
               ))

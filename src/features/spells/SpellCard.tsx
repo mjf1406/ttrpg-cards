@@ -3,12 +3,13 @@ import { ScrollIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import { CardBackOrnament } from "@/features/cards/CardBackOrnament";
+import { inkForColor } from "@/lib/cards/contrast";
+import { cardLookClass, customLookVars } from "@/lib/cards/looks";
 import {
   CARD_FONT_STACK,
   CARD_SIZES,
   isClassName,
   isSchool,
-  LEVEL_COLORS,
   metricsFor,
   type CardAppearance,
 } from "@/lib/spells/appearance";
@@ -97,7 +98,9 @@ function accent(spell: Spell, appearance: CardAppearance): string {
     return `rgb(${shade} ${shade} ${shade})`;
   }
   if (appearance.colorMode === "mono") return appearance.monoColor;
-  if (appearance.colorMode === "level") return LEVEL_COLORS[spell.level] ?? LEVEL_COLORS[0];
+  if (appearance.colorMode === "level") {
+    return appearance.levelColors[spell.level] ?? appearance.levelColors[0] ?? "#6b7280";
+  }
   if (appearance.colorMode === "class") {
     const chosen =
       appearance.classColor && spell.classes.includes(appearance.classColor)
@@ -124,11 +127,15 @@ export function SpellCard({
   const metrics = metricsFor(appearance);
   const layout = appearance.layout;
   const ink = appearance.colorMode === "bw" ? "#111111" : "#ffffff";
+  const spellAccent = accent(spell, appearance);
+  const lookClass = cardLookClass(appearance.look, appearance.colorPlace);
+  const lookVars = appearance.look === "custom" ? customLookVars(appearance.customLook) : {};
   const style = {
     width: `${size.widthIn}in`,
     height: `${size.heightIn}in`,
-    "--spell-accent": accent(spell, appearance),
+    "--spell-accent": spellAccent,
     "--spell-ink": ink,
+    "--mark-ink": inkForColor(spellAccent),
     "--spell-name": `${metrics.namePt}pt`,
     "--spell-school": `${metrics.schoolPt}pt`,
     "--spell-stats": `${metrics.statsPt}pt`,
@@ -137,6 +144,7 @@ export function SpellCard({
     "--spell-footer": `${metrics.footerPt}pt`,
     "--spell-line": String(metrics.lineHeight),
     "--spell-ornament": `${appearance.back.ornamentSize}pt`,
+    ...lookVars,
     fontFamily:
       face === "back"
         ? appearance.back.font === "serif"
@@ -150,7 +158,7 @@ export function SpellCard({
 
   if (face === "back") {
     return (
-      <article className="spell-card spell-card-back" style={style}>
+      <article className={["spell-card", "spell-card-back", lookClass].join(" ")} style={style}>
         <CardBackOrnament back={appearance.back} />
         {appearance.back.showName ? <h3 className="spell-back-name">{spell.name}</h3> : null}
         {appearance.back.showInfo ? (
@@ -170,7 +178,9 @@ export function SpellCard({
   const schoolOnBody = layout.showSchool || spell.ritual;
   const hasMarks = spell.concentration || spell.ritual;
   const isScroll = appearance.cardFace === "scroll";
-  const cardClass = appearance.colorMode === "bw" ? "spell-card spell-card-bw" : "spell-card";
+  const cardClass = ["spell-card", lookClass, appearance.colorMode === "bw" ? "spell-card-bw" : ""]
+    .filter(Boolean)
+    .join(" ");
   const headerClass = [
     "spell-card-header",
     parts > 1 ? "has-part" : "",

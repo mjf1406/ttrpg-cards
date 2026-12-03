@@ -35,6 +35,17 @@ import {
   type SharedAppearance,
   type TypePtKey,
 } from "@/lib/cards/appearance";
+import {
+  BORDER_STYLES,
+  CARD_LOOKS,
+  COLOR_PLACES,
+  HEADER_STYLES,
+  NAME_CASES,
+  colorPlaceForHeader,
+  colorPlaceForLook,
+  headerForColorPlace,
+} from "@/lib/cards/looks";
+import type { PaletteChoice } from "@/lib/cards/palettes";
 import { CardSizeOption } from "@/features/cards/CardSizeOption";
 
 const TYPE_FIELD_LABEL = {
@@ -213,6 +224,29 @@ function OrnamentImageField({
   );
 }
 
+export function ColorSetChoice<Id extends string>({
+  value,
+  options,
+  optionLabel,
+  onChange,
+}: {
+  value: PaletteChoice<Id>;
+  options: readonly PaletteChoice<Id>[];
+  optionLabel: (option: PaletteChoice<Id>) => string;
+  onChange: (option: PaletteChoice<Id>) => void;
+}) {
+  const { t } = useTranslation("cards");
+  return (
+    <ChoiceField
+      label={t("colorSet")}
+      value={value}
+      options={options}
+      optionLabel={optionLabel}
+      onChange={onChange}
+    />
+  );
+}
+
 export function SwitchRow({
   label,
   checked,
@@ -324,6 +358,113 @@ export function SharedAppearanceFields<A extends AppearanceBase>({
           optionLabel={(option: OverflowMode) => t(option)}
           onChange={(overflow) => onChange({ ...appearance, overflow })}
         />
+        <ChoiceField
+          label={t("look")}
+          value={appearance.look}
+          options={CARD_LOOKS}
+          optionLabel={(option) => t(`look_${option}`)}
+          onChange={(look) =>
+            onChange({
+              ...appearance,
+              look,
+              colorPlace: colorPlaceForLook(look, appearance.customLook),
+            })
+          }
+        />
+        <ChoiceField
+          label={t("colorPlace")}
+          value={appearance.colorPlace}
+          options={COLOR_PLACES}
+          optionLabel={(option) => t(`place_${option}`)}
+          onChange={(colorPlace) =>
+            onChange({
+              ...appearance,
+              colorPlace,
+              customLook:
+                appearance.look === "custom"
+                  ? { ...appearance.customLook, header: headerForColorPlace(colorPlace) }
+                  : appearance.customLook,
+            })
+          }
+        />
+        {appearance.look === "custom" ? (
+          <>
+            <Field>
+              <FieldLabel>{t("paperColor")}</FieldLabel>
+              <Input
+                type="color"
+                value={appearance.customLook.paper}
+                onChange={(event) =>
+                  onChange({
+                    ...appearance,
+                    customLook: { ...appearance.customLook, paper: event.target.value },
+                  })
+                }
+              />
+            </Field>
+            <Field>
+              <FieldLabel>{t("inkColor")}</FieldLabel>
+              <Input
+                type="color"
+                value={appearance.customLook.ink}
+                onChange={(event) =>
+                  onChange({
+                    ...appearance,
+                    customLook: { ...appearance.customLook, ink: event.target.value },
+                  })
+                }
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="custom-look-radius">{t("cornerRadius")}</FieldLabel>
+              <NumberInput
+                id="custom-look-radius"
+                value={appearance.customLook.radius}
+                min={0}
+                max={24}
+                step={1}
+                suffix="px"
+                onValueChange={(radius) =>
+                  onChange({
+                    ...appearance,
+                    customLook: { ...appearance.customLook, radius },
+                  })
+                }
+              />
+            </Field>
+            <ChoiceField
+              label={t("headerStyle")}
+              value={appearance.customLook.header}
+              options={HEADER_STYLES}
+              optionLabel={(option) => t(`header_${option}`)}
+              onChange={(header) =>
+                onChange({
+                  ...appearance,
+                  colorPlace: colorPlaceForHeader(header),
+                  customLook: { ...appearance.customLook, header },
+                })
+              }
+            />
+            <ChoiceField
+              label={t("nameCase")}
+              value={appearance.customLook.nameCase}
+              options={NAME_CASES}
+              optionLabel={(option) => t(`case_${option}`)}
+              onChange={(nameCase) =>
+                onChange({ ...appearance, customLook: { ...appearance.customLook, nameCase } })
+              }
+            />
+            <ChoiceField
+              label={t("borderStyle")}
+              value={appearance.customLook.border}
+              options={BORDER_STYLES}
+              optionLabel={(option) => t(`border_${option}`)}
+              onChange={(border) =>
+                onChange({ ...appearance, customLook: { ...appearance.customLook, border } })
+              }
+            />
+          </>
+        ) : null}
         <ChoiceField
           label={t("colors")}
           value={appearance.colorMode}

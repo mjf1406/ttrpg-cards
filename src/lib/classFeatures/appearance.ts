@@ -6,26 +6,30 @@ import {
   normalizeSharedAppearance,
   type SizeOverrides,
 } from "@/lib/cards/appearance";
-import { DEFAULT_CLASS_COLORS } from "@/lib/spells/appearance";
+import {
+  CLASS_PALETTE_IDS,
+  CLASS_PALETTES,
+  pickClassColors,
+  type ClassPaletteId,
+} from "@/lib/cards/classPalettes";
+import { loadMapPalette, type PaletteChoice } from "@/lib/cards/palettes";
 import { FEATURE_CLASSES, type FeatureClassName } from "@/lib/classFeatures/types";
 
 export const FEATURE_COLOR_MODES = ["class", "mono", "greyscale", "bw"] as const;
 export type FeatureColorMode = (typeof FEATURE_COLOR_MODES)[number];
 
-export const FEATURE_CLASS_COLORS: Record<FeatureClassName, string> = {
-  Barbarian: "#8a3a3a",
-  Bard: DEFAULT_CLASS_COLORS.Bard,
-  Cleric: DEFAULT_CLASS_COLORS.Cleric,
-  Druid: DEFAULT_CLASS_COLORS.Druid,
-  Fighter: "#7a4a32",
-  Monk: "#c4a035",
-  Paladin: DEFAULT_CLASS_COLORS.Paladin,
-  Ranger: DEFAULT_CLASS_COLORS.Ranger,
-  Rogue: "#3e4a5c",
-  Sorcerer: DEFAULT_CLASS_COLORS.Sorcerer,
-  Warlock: DEFAULT_CLASS_COLORS.Warlock,
-  Wizard: DEFAULT_CLASS_COLORS.Wizard,
-};
+export const FEATURE_CLASS_COLORS: Record<FeatureClassName, string> = pickClassColors(
+  CLASS_PALETTES[0].colors,
+  FEATURE_CLASSES,
+);
+
+export const FEATURE_CLASS_PALETTES: readonly {
+  id: ClassPaletteId;
+  colors: Record<FeatureClassName, string>;
+}[] = CLASS_PALETTES.map((preset) => ({
+  id: preset.id,
+  colors: pickClassColors(preset.colors, FEATURE_CLASSES),
+}));
 
 export type FeatureLayout = SizeOverrides & {
   showName: boolean;
@@ -37,7 +41,9 @@ export type FeatureLayout = SizeOverrides & {
 
 export type FeatureAppearance = ReturnType<typeof defaultSharedAppearance> & {
   colorMode: FeatureColorMode;
+  classPalette: PaletteChoice<ClassPaletteId>;
   classColors: Record<FeatureClassName, string>;
+  customClassColors: Record<FeatureClassName, string>;
   layout: FeatureLayout;
 };
 
@@ -56,7 +62,9 @@ export function defaultFeatureAppearance(): FeatureAppearance {
   return {
     ...defaultSharedAppearance(),
     colorMode: "class",
+    classPalette: "classic",
     classColors: { ...FEATURE_CLASS_COLORS },
+    customClassColors: { ...FEATURE_CLASS_COLORS },
     layout: defaultFeatureLayout(),
     back: defaultBackSettings(),
   };
@@ -74,22 +82,28 @@ export function normalizeFeatureAppearance(value: unknown): FeatureAppearance {
       ...base,
       ...shared,
       layout: base.layout,
+      classPalette: base.classPalette,
       classColors: base.classColors,
+      customClassColors: base.customClassColors,
       colorMode: base.colorMode,
     };
   }
-  const colors = { ...base.classColors };
-  if (isRecord(value.classColors)) {
-    for (const className of FEATURE_CLASSES) {
-      const next = value.classColors[className];
-      if (typeof next === "string") colors[className] = next;
-    }
-  }
+  const loaded = loadMapPalette(
+    FEATURE_CLASSES,
+    CLASS_PALETTE_IDS,
+    FEATURE_CLASS_PALETTES,
+    value.classColors,
+    value.classPalette,
+    value.customClassColors,
+    base.classColors,
+  );
   return {
     ...base,
     ...shared,
     colorMode: isColorMode(value.colorMode) ? value.colorMode : base.colorMode,
-    classColors: colors,
+    classPalette: loaded.palette,
+    classColors: loaded.colors,
+    customClassColors: loaded.customColors,
     layout: { ...base.layout, ...(isRecord(value.layout) ? value.layout : {}) },
   };
 }

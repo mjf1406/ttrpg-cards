@@ -14,7 +14,14 @@ import {
   type OverflowMode,
   type SizeOverrides,
 } from "@/lib/cards/appearance";
-import { fillChrome } from "@/lib/cards/contrast";
+import { fillChrome, inkForColor } from "@/lib/cards/contrast";
+import {
+  cardLookClass,
+  customLookVars,
+  type CardLookId,
+  type ColorPlace,
+  type CustomLook,
+} from "@/lib/cards/looks";
 
 import "./cards.css";
 
@@ -31,6 +38,9 @@ type FrameAppearance = {
   layout: SizeOverrides;
   back: CardBackSettings;
   colorMode: string;
+  look: CardLookId;
+  customLook: CustomLook;
+  colorPlace: ColorPlace;
 };
 
 export function CardFrame({
@@ -105,12 +115,17 @@ export function CardFrame({
           "--header-edge-dark": darkChrome.edge,
           "--card-border-light": lightChrome.border,
           "--card-border-dark": darkChrome.border,
+          "--mark-ink-light": lightChrome.ink,
+          "--mark-ink-dark": darkChrome.ink,
         }
       : {
           "--spell-accent": accent,
           "--spell-ink": ink,
+          "--mark-ink": inkForColor(accent),
         };
   const themeClass = accentPair ? "has-theme-accent" : "";
+  const lookClass = cardLookClass(appearance.look, appearance.colorPlace);
+  const lookVars = appearance.look === "custom" ? customLookVars(appearance.customLook) : {};
   const style = {
     width: `${size.widthIn}in`,
     height: `${size.heightIn}in`,
@@ -123,6 +138,7 @@ export function CardFrame({
     "--spell-footer": `${metrics.footerPt}pt`,
     "--spell-line": String(metrics.lineHeight),
     "--spell-ornament": `${appearance.back.ornamentSize}pt`,
+    ...lookVars,
     fontFamily:
       face === "back"
         ? appearance.back.font === "serif"
@@ -137,7 +153,9 @@ export function CardFrame({
   if (face === "back") {
     return (
       <article
-        className={["spell-card", "spell-card-back", themeClass].filter(Boolean).join(" ")}
+        className={["spell-card", "spell-card-back", lookClass, themeClass]
+          .filter(Boolean)
+          .join(" ")}
         style={style}
       >
         <CardBackOrnament back={appearance.back} />
@@ -151,7 +169,12 @@ export function CardFrame({
 
   const hasPart = parts > 1;
   const hasMarks = Boolean(marks?.top || marks?.bottom);
-  const cardClass = ["spell-card", appearance.colorMode === "bw" ? "spell-card-bw" : "", themeClass]
+  const cardClass = [
+    "spell-card",
+    lookClass,
+    appearance.colorMode === "bw" ? "spell-card-bw" : "",
+    themeClass,
+  ]
     .filter(Boolean)
     .join(" ");
   const headerClass = [

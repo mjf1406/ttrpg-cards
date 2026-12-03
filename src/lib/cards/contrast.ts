@@ -45,6 +45,36 @@ export function easeForDark(hex: string): string {
   return mixHex(hex, "#ffffff", 0.22);
 }
 
+/** Readable ink for a circle filled with this accent. */
+export function inkForColor(color: string): string {
+  const hex = hexFromColor(color);
+  if (!hex) return "#ffffff";
+  return fillChrome(hex).ink;
+}
+
+function hexFromColor(color: string): string | null {
+  const trimmed = color.trim();
+  if (trimmed.startsWith("#")) {
+    const body = trimmed.slice(1);
+    if (/^[0-9a-fA-F]{6}$/.test(body)) return `#${body.toLowerCase()}`;
+    if (/^[0-9a-fA-F]{3}$/.test(body)) {
+      const full = body
+        .split("")
+        .map((part) => part + part)
+        .join("");
+      return `#${full.toLowerCase()}`;
+    }
+    return null;
+  }
+  const match = trimmed.match(/^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+  if (!match) return null;
+  const channel = (value: string) =>
+    Math.min(255, Math.max(0, Number(value)))
+      .toString(16)
+      .padStart(2, "0");
+  return `#${channel(match[1] ?? "0")}${channel(match[2] ?? "0")}${channel(match[3] ?? "0")}`;
+}
+
 export function fillChrome(hex: string): {
   ink: string;
   edge: string;

@@ -37,10 +37,12 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--spell-accent, #111);
-  border-radius: 8px;
-  background: #fff;
-  color: #1c1917;
+  border-width: var(--card-border-width, 1px);
+  border-style: var(--card-border-style, solid);
+  border-color: var(--spell-accent, #111);
+  border-radius: var(--card-radius, 8px);
+  background: var(--card-paper, #fff);
+  color: var(--card-ink, #1c1917);
   font-family: "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
   line-height: var(--spell-line, 1.2);
 }
@@ -70,7 +72,7 @@
 }
 
 .spell-card-bw .spell-card-header {
-  border-bottom: 1px solid #d6d3d1;
+  border-bottom: 1px solid var(--card-rule, #d6d3d1);
   background: transparent;
 }
 
@@ -107,7 +109,7 @@
   line-height: 1;
   font-size: var(--spell-name, 11pt);
   text-overflow: ellipsis;
-  text-transform: uppercase;
+  text-transform: var(--card-name-case, uppercase);
   white-space: nowrap;
 }
 
@@ -244,6 +246,7 @@
 .spell-card.has-theme-accent {
   --spell-accent: var(--spell-accent-light);
   --spell-ink: var(--spell-ink-light);
+  --mark-ink: var(--mark-ink-light);
   --mark-fill: var(--mark-fill-light);
   --header-edge: var(--header-edge-light);
   --card-border: var(--card-border-light);
@@ -253,6 +256,7 @@
 .dark .spell-card.has-theme-accent {
   --spell-accent: var(--spell-accent-dark);
   --spell-ink: var(--spell-ink-dark);
+  --mark-ink: var(--mark-ink-dark);
   --mark-fill: var(--mark-fill-dark);
   --header-edge: var(--header-edge-dark);
   --card-border: var(--card-border-dark);
@@ -267,8 +271,90 @@
   box-shadow: inset 0 -1px 0 var(--header-edge, transparent);
 }
 
+.spell-card.header-line .spell-card-header,
+.spell-card.header-plain .spell-card-header {
+  background: transparent;
+  color: var(--card-ink, #1c1917);
+  box-shadow: none;
+}
+
+.spell-card.header-line .spell-card-header,
+.spell-card.color-line .spell-card-header {
+  box-shadow: inset 0 -0.015in 0 var(--spell-accent, #334155);
+}
+
+.spell-card.color-circles .spell-card-header {
+  background: transparent;
+  color: var(--card-ink, #1c1917);
+  box-shadow: none;
+}
+
+.spell-card.color-circles .spell-level,
+.spell-card.color-circles .spell-mark {
+  background: var(--spell-accent, #334155);
+  color: var(--mark-ink, #ffffff);
+}
+
+.spell-card.spell-card-bw .spell-level,
+.spell-card.spell-card-bw .spell-mark {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+}
+
+.spell-card.look-parchment {
+  --card-paper: #f3ead7;
+  --card-ink: #3f2a1d;
+  --card-radius: 6px;
+  --card-border-style: double;
+  --card-border-width: 3px;
+  --card-rule: #c4b49a;
+}
+
+.spell-card.look-modern {
+  --card-paper: #ffffff;
+  --card-ink: #111111;
+  --card-radius: 0px;
+  --card-name-case: none;
+  --card-rule: #e7e5e4;
+}
+
+.spell-card.look-ledger {
+  --card-paper: #fffef8;
+  --card-ink: #1c1917;
+  --card-radius: 0px;
+  --card-name-case: none;
+  --card-rule: #a8a29e;
+}
+
+.spell-card.look-ledger .spell-card-body {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(1.15em - 1px),
+    var(--card-rule, #a8a29e) calc(1.15em - 1px),
+    var(--card-rule, #a8a29e) 1.15em
+  );
+}
+
+.spell-card.look-night {
+  --card-paper: #1c1917;
+  --card-ink: #f5f5f4;
+  --card-radius: 8px;
+  --card-rule: #44403c;
+}
+
 .spell-card.has-theme-accent.spell-card-back {
   color: var(--spell-ink);
+}
+
+.spell-card.look-parchment.spell-card-back,
+.spell-card.look-modern.spell-card-back,
+.spell-card.look-ledger.spell-card-back,
+.spell-card.look-night.spell-card-back,
+.spell-card.look-custom.spell-card-back {
+  background: var(--card-paper, #fff);
+  color: var(--card-ink, #1c1917);
 }
 
 .spell-continued {
@@ -300,7 +386,7 @@
   right: 0.08in;
   bottom: 0;
   left: 0.08in;
-  border-bottom: 1px solid #d6d3d1;
+  border-bottom: 1px solid var(--card-rule, #d6d3d1);
 }
 
 .spell-stats div {
@@ -351,7 +437,7 @@
 
 .spell-copy th,
 .spell-copy td {
-  border: 1px solid #d6d3d1;
+  border: 1px solid var(--card-rule, #d6d3d1);
   padding: 0.01in 0.02in;
   text-align: left;
   vertical-align: top;
@@ -383,7 +469,7 @@
   justify-content: space-between;
   gap: 0.06in;
   padding: 0.04in 0.08in 0.05in;
-  border-top: 1px solid #d6d3d1;
+  border-top: 1px solid var(--card-rule, #d6d3d1);
   font-size: var(--spell-footer, 6.5pt);
 }
 
@@ -444,7 +530,7 @@
 }
 
 .spell-scroll-table td {
-  border: 1px solid #d6d3d1;
+  border: 1px solid var(--card-rule, #d6d3d1);
   padding: 0 0.02in;
   overflow: hidden;
   text-align: center;
@@ -633,6 +719,7 @@
   .spell-card.has-theme-accent {
     --spell-accent: var(--spell-accent-light) !important;
     --spell-ink: var(--spell-ink-light) !important;
+    --mark-ink: var(--mark-ink-light) !important;
     --mark-fill: var(--mark-fill-light) !important;
     --header-edge: var(--header-edge-light) !important;
     --card-border: var(--card-border-light) !important;

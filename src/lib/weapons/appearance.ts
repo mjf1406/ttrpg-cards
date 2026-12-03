@@ -11,6 +11,7 @@ import {
   type SizeOverrides,
 } from "@/lib/cards/appearance";
 import { easeForDark } from "@/lib/cards/contrast";
+import { loadMapPalette, type PaletteChoice } from "@/lib/cards/palettes";
 import { isPriceMode, type PriceMode } from "@/lib/weapons/price";
 import { WEAPON_RARITIES, type WeaponRarity } from "@/lib/weapons/types";
 
@@ -19,7 +20,17 @@ export type WeaponColorMode = (typeof WEAPON_COLOR_MODES)[number];
 
 type RarityPalette = Record<WeaponRarity, string>;
 
-export const RARITY_PRESET_IDS = ["dnd", "wow", "diablo", "borderlands", "destiny"] as const;
+export const RARITY_PRESET_IDS = [
+  "dnd",
+  "wow",
+  "diablo",
+  "borderlands",
+  "destiny",
+  "pathfinder",
+  "witcher",
+  "genshin",
+  "magic",
+] as const;
 export type RarityPresetId = (typeof RARITY_PRESET_IDS)[number];
 
 export type RarityPreset = {
@@ -53,6 +64,14 @@ function preset(id: RarityPresetId, light: RarityPalette, dark?: RarityPalette):
  * Diablo II text colors: normal, magic, rare, crafted, set, unique.
  * Borderlands 2: white, green, blue, purple, orange, and cyan pearl (0, 255, 255).
  * Destiny 2: common, uncommon, rare, Legendary purple, Exotic gold, brighter exotic frame.
+ * Pathfinder 2e trait fills from Archives of Nethys: uncommon #98513d, rare #002664, unique #54166e.
+ * Common is black. Very Rare uses rare. Artifact uses unique. Pathfinder has four rarities.
+ * Witcher 3 inventory names: common white, master blue, magic yellow, relic orange, witcher gear green.
+ * Very Rare uses relic. Artifact uses witcher gear.
+ * Genshin inventory cells: 1-star #73757b, 2-star #568c75, 3-star #557da2, 4-star #8968ae, 5-star #b77328.
+ * Artifact uses the 5-star color. Genshin has five stars.
+ * Magic set symbols from Keyrune: common, uncommon, rare, timeshifted, mythic.
+ * Very Rare uses timeshifted. Artifact uses mythic.
  */
 const DND_LIGHT: RarityPalette = {
   Common: "#242527",
@@ -102,7 +121,41 @@ export const RARITY_PRESETS: readonly RarityPreset[] = [
     Legendary: "#cdad36",
     Artifact: "#e0c257",
   }),
+  preset("pathfinder", {
+    Common: "#000000",
+    Uncommon: "#98513d",
+    Rare: "#002664",
+    "Very Rare": "#002664",
+    Legendary: "#54166e",
+    Artifact: "#54166e",
+  }),
+  preset("witcher", {
+    Common: "#ffffff",
+    Uncommon: "#5b92e5",
+    Rare: "#e8c547",
+    "Very Rare": "#d07a32",
+    Legendary: "#6aa84f",
+    Artifact: "#6aa84f",
+  }),
+  preset("genshin", {
+    Common: "#73757b",
+    Uncommon: "#568c75",
+    Rare: "#557da2",
+    "Very Rare": "#8968ae",
+    Legendary: "#b77328",
+    Artifact: "#b77328",
+  }),
+  preset("magic", {
+    Common: "#1a1718",
+    Uncommon: "#707883",
+    Rare: "#a58e4a",
+    "Very Rare": "#652978",
+    Legendary: "#bf4427",
+    Artifact: "#bf4427",
+  }),
 ];
+
+const RARITY_LIGHT = RARITY_PRESETS.map((item) => ({ id: item.id, colors: item.light }));
 
 export const DEFAULT_RARITY_COLORS: RarityPalette = { ...RARITY_PRESETS[0].light };
 export const DARK_RARITY_COLORS: RarityPalette = { ...RARITY_PRESETS[0].dark };
@@ -157,7 +210,9 @@ export type WeaponLayout = SizeOverrides & {
 export type WeaponAppearance = ReturnType<typeof defaultSharedAppearance> & {
   colorMode: WeaponColorMode;
   priceMode: PriceMode;
+  rarityPalette: PaletteChoice<RarityPresetId>;
   rarityColors: Record<WeaponRarity, string>;
+  customRarityColors: Record<WeaponRarity, string>;
   layout: WeaponLayout;
 };
 
@@ -178,7 +233,9 @@ export function defaultWeaponAppearance(): WeaponAppearance {
     ...defaultSharedAppearance(),
     colorMode: "rarity",
     priceMode: "raw",
+    rarityPalette: "dnd",
     rarityColors: { ...DEFAULT_RARITY_COLORS },
+    customRarityColors: { ...DEFAULT_RARITY_COLORS },
     layout: defaultWeaponLayout(),
     back: defaultBackSettings(),
   };
@@ -191,27 +248,46 @@ function isColorMode(value: unknown): value is WeaponColorMode {
 export function normalizeWeaponAppearance(value: unknown): WeaponAppearance {
   const base = defaultWeaponAppearance();
   const shared = normalizeSharedAppearance(value, base);
-  if (!isRecord(value))
-    return { ...base, ...shared, layout: base.layout, rarityColors: base.rarityColors };
-  const colors = { ...base.rarityColors };
+  if (!isRecord(value)) {
+    return {
+      ...base,
+      ...shared,
+      layout: base.layout,
+      rarityPalette: base.rarityPalette,
+      rarityColors: base.rarityColors,
+      customRarityColors: base.customRarityColors,
+    };
+  }
+  const rawColors = { ...base.rarityColors };
   if (isRecord(value.rarityColors)) {
     for (const rarity of WEAPON_RARITIES) {
       const next = value.rarityColors[rarity];
       if (typeof next === "string") {
         const trimmed = next.trim();
-        colors[rarity] =
+        rawColors[rarity] =
           trimmed.toLowerCase() === LEGACY_RARITY_COLORS[rarity].toLowerCase()
             ? DEFAULT_RARITY_COLORS[rarity]
             : trimmed;
       }
     }
   }
+  const loaded = loadMapPalette(
+    WEAPON_RARITIES,
+    RARITY_PRESET_IDS,
+    RARITY_LIGHT,
+    rawColors,
+    value.rarityPalette,
+    value.customRarityColors,
+    base.rarityColors,
+  );
   return {
     ...base,
     ...shared,
     colorMode: isColorMode(value.colorMode) ? value.colorMode : base.colorMode,
     priceMode: isPriceMode(value.priceMode) ? value.priceMode : base.priceMode,
-    rarityColors: colors,
+    rarityPalette: loaded.palette,
+    rarityColors: loaded.colors,
+    customRarityColors: loaded.customColors,
     layout: { ...base.layout, ...(isRecord(value.layout) ? value.layout : {}) },
     size: isCardSize(shared.size) ? shared.size : base.size,
     font: isCardFont(shared.font) ? shared.font : base.font,

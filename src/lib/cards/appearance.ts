@@ -1,3 +1,13 @@
+import {
+  defaultCustomLook,
+  isCardLook,
+  readColorPlace,
+  readCustomLook,
+  type CardLookId,
+  type ColorPlace,
+  type CustomLook,
+} from "@/lib/cards/looks";
+
 export const CARD_SIZE_IDS = [
   "poker",
   "bridge",
@@ -190,6 +200,9 @@ export type SharedAppearance = {
   customType: FontMetrics;
   scaleTogether: boolean;
   monoColor: string;
+  look: CardLookId;
+  customLook: CustomLook;
+  colorPlace: ColorPlace;
   overflow: OverflowMode;
   back: CardBackSettings;
   layout: SizeOverrides;
@@ -234,6 +247,9 @@ export function defaultSharedAppearance(): SharedAppearance {
     customType: { ...FONT_PRESETS.small },
     scaleTogether: true,
     monoColor: "#1f2937",
+    look: "classic",
+    customLook: defaultCustomLook(),
+    colorPlace: "header",
     overflow: "split",
     back: defaultBackSettings(),
     layout: defaultSizeOverrides(),
@@ -415,6 +431,8 @@ export function normalizeSharedAppearance(
   base: SharedAppearance = defaultSharedAppearance(),
 ): SharedAppearance {
   if (!isRecord(value)) return base;
+  const look = isCardLook(value.look) ? value.look : base.look;
+  const customLook = readCustomLook(value.customLook, base.customLook);
   return {
     ...base,
     size: isCardSize(value.size) ? value.size : base.size,
@@ -424,6 +442,9 @@ export function normalizeSharedAppearance(
     scaleTogether:
       typeof value.scaleTogether === "boolean" ? value.scaleTogether : base.scaleTogether,
     monoColor: typeof value.monoColor === "string" ? value.monoColor : base.monoColor,
+    look,
+    customLook,
+    colorPlace: readColorPlace(value.colorPlace, look, customLook),
     overflow: isOverflowMode(value.overflow) ? value.overflow : base.overflow,
     layout: {
       ...base.layout,

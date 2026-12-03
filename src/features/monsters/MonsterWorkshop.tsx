@@ -6,12 +6,22 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { DeckWorkshop } from "@/features/cards/DeckWorkshop";
 import { SrdLoadError } from "@/features/cards/SrdLoadError";
-import { SharedAppearanceFields, SwitchRow } from "@/features/cards/SharedAppearanceFields";
+import {
+  ColorSetChoice,
+  SharedAppearanceFields,
+  SwitchRow,
+} from "@/features/cards/SharedAppearanceFields";
+import { applyMapChoice, editMapColor, paletteChoices } from "@/lib/cards/palettes";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
 import { useSrdMonsters } from "@/hooks/srd/useSrdCatalog";
 import { MonsterCard } from "@/features/monsters/MonsterCard";
 import { compareText, sortKnownKeys } from "@/lib/cards/sort";
-import { MONSTER_COLOR_MODES, type MonsterAppearance } from "@/lib/monsters/appearance";
+import {
+  MONSTER_COLOR_MODES,
+  MONSTER_PALETTE_IDS,
+  MONSTER_PALETTES,
+  type MonsterAppearance,
+} from "@/lib/monsters/appearance";
 import { readMonsters } from "@/lib/monsters/catalog";
 import { defaultMonsterFilters, filterMonsters, type MonsterFilters } from "@/lib/monsters/filter";
 import { monsterBodyHtml } from "@/lib/monsters/html";
@@ -270,6 +280,30 @@ function MonsterAppearanceFields({
       backDetailLabel={t("backType")}
       extra={
         <>
+          {appearance.colorMode === "type" ? (
+            <ColorSetChoice
+              value={appearance.typePalette}
+              options={paletteChoices(MONSTER_PALETTE_IDS)}
+              optionLabel={(id) => tCards(id === "custom" ? "palette_custom" : `palette_${id}`)}
+              onChange={(id) => {
+                const next = applyMapChoice(
+                  {
+                    palette: appearance.typePalette,
+                    colors: appearance.typeColors,
+                    customColors: appearance.customTypeColors,
+                  },
+                  id,
+                  MONSTER_PALETTES,
+                );
+                onChange({
+                  ...appearance,
+                  typePalette: next.palette,
+                  typeColors: next.colors,
+                  customTypeColors: next.customColors,
+                });
+              }}
+            />
+          ) : null}
           {appearance.colorMode === "type"
             ? CREATURE_TYPES.map((creatureType) => (
                 <Field key={creatureType}>
@@ -277,15 +311,23 @@ function MonsterAppearanceFields({
                   <Input
                     type="color"
                     value={appearance.typeColors[creatureType]}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      const next = editMapColor(
+                        {
+                          palette: appearance.typePalette,
+                          colors: appearance.typeColors,
+                          customColors: appearance.customTypeColors,
+                        },
+                        creatureType,
+                        event.target.value,
+                      );
                       onChange({
                         ...appearance,
-                        typeColors: {
-                          ...appearance.typeColors,
-                          [creatureType]: event.target.value,
-                        },
-                      })
-                    }
+                        typePalette: next.palette,
+                        typeColors: next.colors,
+                        customTypeColors: next.customColors,
+                      });
+                    }}
                   />
                 </Field>
               ))

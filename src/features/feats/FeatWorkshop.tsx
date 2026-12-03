@@ -6,13 +6,23 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { DeckWorkshop } from "@/features/cards/DeckWorkshop";
 import { SrdLoadError } from "@/features/cards/SrdLoadError";
-import { SharedAppearanceFields, SwitchRow } from "@/features/cards/SharedAppearanceFields";
+import {
+  ColorSetChoice,
+  SharedAppearanceFields,
+  SwitchRow,
+} from "@/features/cards/SharedAppearanceFields";
+import { applyMapChoice, editMapColor, paletteChoices } from "@/lib/cards/palettes";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
 import { useSrdFeats } from "@/hooks/srd/useSrdCatalog";
 import { FeatCard } from "@/features/feats/FeatCard";
 import { structuredTextToHtml } from "@/lib/cards/html";
 import { compareText, sortKnownKeys } from "@/lib/cards/sort";
-import { FEAT_COLOR_MODES, type FeatAppearance } from "@/lib/feats/appearance";
+import {
+  FEAT_COLOR_MODES,
+  FEAT_PALETTE_IDS,
+  FEAT_PALETTES,
+  type FeatAppearance,
+} from "@/lib/feats/appearance";
 import { readFeats } from "@/lib/feats/catalog";
 import { defaultFeatFilters, filterFeats, type FeatFilters } from "@/lib/feats/filter";
 import { readFeatWorkshop, writeFeatWorkshop } from "@/lib/feats/localStore";
@@ -236,6 +246,30 @@ function FeatAppearanceFields({
       backDetailLabel={t("backCategory")}
       extra={
         <>
+          {appearance.colorMode === "category" ? (
+            <ColorSetChoice
+              value={appearance.categoryPalette}
+              options={paletteChoices(FEAT_PALETTE_IDS)}
+              optionLabel={(id) => tCards(id === "custom" ? "palette_custom" : `palette_${id}`)}
+              onChange={(id) => {
+                const next = applyMapChoice(
+                  {
+                    palette: appearance.categoryPalette,
+                    colors: appearance.categoryColors,
+                    customColors: appearance.customCategoryColors,
+                  },
+                  id,
+                  FEAT_PALETTES,
+                );
+                onChange({
+                  ...appearance,
+                  categoryPalette: next.palette,
+                  categoryColors: next.colors,
+                  customCategoryColors: next.customColors,
+                });
+              }}
+            />
+          ) : null}
           {appearance.colorMode === "category"
             ? FEAT_CATEGORIES.map((category) => (
                 <Field key={category}>
@@ -243,15 +277,23 @@ function FeatAppearanceFields({
                   <Input
                     type="color"
                     value={appearance.categoryColors[category]}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      const next = editMapColor(
+                        {
+                          palette: appearance.categoryPalette,
+                          colors: appearance.categoryColors,
+                          customColors: appearance.customCategoryColors,
+                        },
+                        category,
+                        event.target.value,
+                      );
                       onChange({
                         ...appearance,
-                        categoryColors: {
-                          ...appearance.categoryColors,
-                          [category]: event.target.value,
-                        },
-                      })
-                    }
+                        categoryPalette: next.palette,
+                        categoryColors: next.colors,
+                        customCategoryColors: next.customColors,
+                      });
+                    }}
                   />
                 </Field>
               ))
