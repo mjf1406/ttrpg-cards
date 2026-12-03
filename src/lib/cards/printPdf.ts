@@ -1,7 +1,13 @@
 import { Duplex, PDFDocument, PrintScaling, rgb, type PDFPage } from "pdf-lib";
 
 import { captureNodePng } from "@/lib/cards/captureSheet";
-import { pageSizePt, slotBoxPt, type BoxPt, type PageGrid } from "@/lib/cards/print";
+import {
+  pageSizePt,
+  slotBoxPt,
+  type BackOffsetMm,
+  type BoxPt,
+  type PageGrid,
+} from "@/lib/cards/print";
 
 /** Cut ticks stay inside the 0.05 in gap. */
 const CUT_TICK_IN = 0.02;
@@ -14,6 +20,7 @@ export type PrintCardImage = {
 };
 
 export type PrintSheetImages = {
+  face: "front" | "back";
   cards: readonly PrintCardImage[];
 };
 
@@ -24,7 +31,19 @@ type PrintPdfInput = {
   sheets: readonly PrintSheetImages[];
   cutMarks: boolean;
   flip: "long" | "short" | null;
+  backOffsetMm: BackOffsetMm;
 };
+
+const POINTS_PER_MM = 72 / 25.4;
+
+function shiftedBox(box: BoxPt, face: "front" | "back", offsetMm: BackOffsetMm): BoxPt {
+  if (face !== "back") return box;
+  return {
+    ...box,
+    x: box.x + offsetMm.x * POINTS_PER_MM,
+    y: box.y + offsetMm.y * POINTS_PER_MM,
+  };
+}
 
 function drawCutMarks(page: PDFPage, box: BoxPt, pageHeight: number): void {
   const left = box.x;
@@ -67,7 +86,11 @@ export async function buildPrintPdf(input: PrintPdfInput): Promise<Uint8Array> {
   for (const sheet of input.sheets) {
     const page = pdf.addPage([pageSize.width, pageSize.height]);
     for (const card of sheet.cards) {
-      const box = slotBoxPt(input.grid, input.card, card.slot);
+      const box = shiftedBox(
+        slotBoxPt(input.grid, input.card, card.slot),
+        sheet.face,
+        input.backOffsetMm,
+      );
       const image = await pdf.embedPng(card.png);
       page.drawImage(image, {
         x: box.x,
@@ -117,6 +140,7 @@ export async function capturePrintSheets(root: HTMLElement): Promise<PrintSheetI
   const sheets: PrintSheetImages[] = [];
   for (const page of root.querySelectorAll<HTMLElement>("[data-print-page]")) {
     const cards: PrintCardImage[] = [];
+    const face = page.dataset.face === "back" ? "back" : "front";
     const slots = [...page.querySelectorAll<HTMLElement>(".spell-print-slot")];
     for (let slot = 0; slot < slots.length; slot += 1) {
       const card = slots[slot]?.querySelector<HTMLElement>(".spell-card");
@@ -124,7 +148,7 @@ export async function capturePrintSheets(root: HTMLElement): Promise<PrintSheetI
       const blob = await captureNodePng(card);
       cards.push({ slot, png: new Uint8Array(await blob.arrayBuffer()) });
     }
-    sheets.push({ cards });
+    sheets.push({ face, cards });
   }
   return sheets;
 }

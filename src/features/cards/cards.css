@@ -548,6 +548,11 @@
   color: #fff;
 }
 
+.spell-card-back > * {
+  flex-shrink: 0;
+  max-width: 100%;
+}
+
 .spell-back-ornament {
   font-size: var(--spell-ornament, 28pt);
   line-height: 1;
@@ -574,8 +579,11 @@
 
 .spell-back-name {
   margin: 0;
+  max-width: 100%;
   font-size: 13pt;
   font-weight: 700;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .export-capture-host {

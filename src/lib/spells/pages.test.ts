@@ -138,6 +138,7 @@ describe("normalizePrintPaper", () => {
       paperId: "a4",
       orientation: "landscape",
       cutMarks: false,
+      backOffsetMm: { x: 0, y: 0 },
     });
   });
 
@@ -150,7 +151,30 @@ describe("normalizePrintPaper", () => {
       paperId: "a4",
       orientation: "auto",
       cutMarks: true,
+      backOffsetMm: { x: 0, y: 0 },
     });
+  });
+
+  test("a back offset stays inside 15 mm", () => {
+    expect(
+      normalizePrintPaper({
+        paperId: "a4",
+        orientation: "portrait",
+        cutMarks: true,
+        backOffsetMm: { x: 40, y: -2.5 },
+      }).backOffsetMm,
+    ).toEqual({ x: 15, y: -2.5 });
+  });
+
+  test("a missing back offset is zero", () => {
+    expect(
+      normalizePrintPaper({
+        paperId: "letter",
+        orientation: "portrait",
+        cutMarks: true,
+        backOffsetMm: { x: "no", y: null },
+      }).backOffsetMm,
+    ).toEqual({ x: 0, y: 0 });
   });
 
   test("a bad sheet falls back to automatic cut lines", () => {
@@ -245,15 +269,22 @@ describe("readPrintPaper", () => {
       paperId: paperForRegion(Intl.DateTimeFormat().resolvedOptions().timeZone, language),
       orientation: "landscape",
       cutMarks: false,
+      backOffsetMm: { x: 0, y: 0 },
     });
   });
 
   test("a current saved paper size stays", () => {
-    writePrintPaper({ paperId: "legal", orientation: "auto", cutMarks: true });
+    writePrintPaper({
+      paperId: "legal",
+      orientation: "auto",
+      cutMarks: true,
+      backOffsetMm: { x: 1.5, y: -4 },
+    });
     expect(readPrintPaper()).toEqual({
       paperId: "legal",
       orientation: "auto",
       cutMarks: true,
+      backOffsetMm: { x: 1.5, y: -4 },
     });
   });
 });

@@ -161,7 +161,9 @@ export function CardFrame({
         <CardBackOrnament back={appearance.back} />
         {appearance.back.showName ? <h3 className="spell-back-name">{name}</h3> : null}
         {(backLines ?? []).map((line) => (
-          <p key={line}>{line}</p>
+          <p key={line} className="spell-back-line">
+            {line}
+          </p>
         ))}
       </article>
     );

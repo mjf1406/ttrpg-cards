@@ -162,12 +162,12 @@ export function SpellCard({
         <CardBackOrnament back={appearance.back} />
         {appearance.back.showName ? <h3 className="spell-back-name">{spell.name}</h3> : null}
         {appearance.back.showInfo ? (
-          <p>
+          <p className="spell-back-line">
             {levelLabel(spell.level, t)} · {schoolLabel(spell.school, t)}
           </p>
         ) : null}
         {appearance.back.showClass && spell.classes.length > 0 ? (
-          <p>{spell.classes.join(", ")}</p>
+          <p className="spell-back-line">{spell.classes.join(", ")}</p>
         ) : null}
       </article>
     );

@@ -6,6 +6,7 @@ import {
   CropIcon,
   DownloadIcon,
   Layers2Icon,
+  MoveIcon,
   PrinterIcon,
   SaveIcon,
   Settings2Icon,
@@ -104,7 +105,9 @@ import {
 } from "@/lib/cards/appearance";
 import type { CardKind } from "@/lib/cards/kind";
 import { CARD_KIND_ROUTES } from "@/lib/cards/kind";
+import { buildCalibrationPdf } from "@/lib/cards/calibrationPdf";
 import {
+  clampBackOffsetMm,
   fillPage,
   fitGrid,
   isPaperId,
@@ -116,6 +119,7 @@ import {
   readPrintPaper,
   resolveOrientation,
   writePrintPaper,
+  type BackOffsetMm,
   type PaperId,
 } from "@/lib/cards/print";
 import { captureNodePng } from "@/lib/cards/captureSheet";
@@ -190,6 +194,104 @@ function sameSlices(left: CardSlice[] | undefined, right: CardSlice[]): boolean 
 
 function isWideWindow(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(min-width: 64rem)").matches;
+}
+
+function OffsetNumber({
+  label,
+  value,
+  onCommit,
+}: {
+  label: string;
+  value: number;
+  onCommit: (next: number) => void;
+}) {
+  const [draft, setDraft] = useState(String(value));
+
+  useEffect(() => {
+    setDraft(String(value));
+  }, [value]);
+
+  const commit = (raw: string) => {
+    if (raw.trim() === "" || raw === "-" || raw.endsWith(".")) return;
+    const next = Number(raw);
+    if (!Number.isFinite(next)) return;
+    onCommit(clampBackOffsetMm(next));
+  };
+
+  return (
+    <label className="grid gap-1">
+      <span className="text-muted-foreground">{label}</span>
+      <Input
+        type="number"
+        inputMode="decimal"
+        step={0.5}
+        min={-15}
+        max={15}
+        value={draft}
+        onChange={(event) => {
+          const raw = event.target.value;
+          setDraft(raw);
+          commit(raw);
+        }}
+        onBlur={() => {
+          const next = clampBackOffsetMm(Number(draft));
+          onCommit(next);
+          setDraft(String(next));
+        }}
+      />
+    </label>
+  );
+}
+
+function BackOffsetMenu({
+  mode,
+  offset,
+  onChange,
+  onPrintTest,
+}: {
+  mode: "full" | "icon";
+  offset: BackOffsetMm;
+  onChange: (next: BackOffsetMm) => void;
+  onPrintTest: () => void;
+}) {
+  const { t } = useTranslation("cards");
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            size={mode === "icon" ? "icon" : undefined}
+            className="shrink-0"
+            aria-label={t("backOffset")}
+          />
+        }
+      >
+        {mode === "icon" ? <MoveIcon /> : t("backOffset")}
+      </PopoverTrigger>
+      <PopoverContent className="w-72 gap-3 text-left">
+        <div className="grid grid-cols-2 gap-2">
+          <OffsetNumber
+            label={t("backOffsetRight")}
+            value={offset.x}
+            onCommit={(x) => onChange({ ...offset, x })}
+          />
+          <OffsetNumber
+            label={t("backOffsetDown")}
+            value={offset.y}
+            onCommit={(y) => onChange({ ...offset, y })}
+          />
+        </div>
+        <PopoverDescription className="text-popover-foreground">
+          {t("backOffsetHint")}
+        </PopoverDescription>
+        <Button type="button" variant="outline" onClick={onPrintTest}>
+          {t("printTestSheet")}
+        </Button>
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 function mergeCustoms<T>(
@@ -574,6 +676,24 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
       { value: "off", label: t("off"), icon: <SquareIcon /> },
     ],
   };
+  const runCalibration = async () => {
+    try {
+      const bytes = await buildCalibrationPdf({
+        paper: paperBox(printPaper.paperId, printOrientation),
+        flip: snapshot.appearance.back.flip,
+      });
+      const blob = pdfBlob(bytes);
+      const opened = await printPdfInFrame(blob);
+      if (!opened) downloadBlob(blob, "back-offset-test.pdf");
+    } catch {
+      toast.add({
+        type: "error",
+        title: t("printFailed"),
+        timeout: 5000,
+      });
+    }
+  };
+
   const toolbarSlotRef = useRef<HTMLDivElement>(null);
   const toolbarFullRef = useRef<HTMLDivElement>(null);
   const toolbarIconRef = useRef<HTMLDivElement>(null);
@@ -704,6 +824,34 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
       full: <ValueMenu choice={orientationChoice} />,
       icon: <IconValueMenu choice={orientationChoice} />,
     },
+    ...(printBacks
+      ? [
+          {
+            id: "backOffset",
+            end: true,
+            full: (
+              <BackOffsetMenu
+                mode="full"
+                offset={printPaper.backOffsetMm}
+                onChange={(backOffsetMm) =>
+                  setPrintPaper((current) => ({ ...current, backOffsetMm }))
+                }
+                onPrintTest={() => void runCalibration()}
+              />
+            ),
+            icon: (
+              <BackOffsetMenu
+                mode="icon"
+                offset={printPaper.backOffsetMm}
+                onChange={(backOffsetMm) =>
+                  setPrintPaper((current) => ({ ...current, backOffsetMm }))
+                }
+                onPrintTest={() => void runCalibration()}
+              />
+            ),
+          },
+        ]
+      : []),
     {
       id: "cut",
       end: true,
@@ -782,6 +930,7 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
         sheets,
         cutMarks: printPaper.cutMarks,
         flip: snapshot.appearance.back.enabled ? snapshot.appearance.back.flip : null,
+        backOffsetMm: printPaper.backOffsetMm,
       });
       const blob = pdfBlob(bytes);
       const fileName = pdfFileName(downloadName);
@@ -945,7 +1094,10 @@ export function DeckWorkshop<T, A extends DeckAppearance>({
 
   const applyPreset = (preset: StoredPreset<A>) => {
     setAppearance(structuredClone(preset.appearance));
-    setPrintPaper({ ...preset.print });
+    setPrintPaper((current) => ({
+      ...preset.print,
+      backOffsetMm: current.backOffsetMm,
+    }));
     setPresetOpen(false);
   };
 

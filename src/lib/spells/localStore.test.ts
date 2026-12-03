@@ -61,7 +61,12 @@ describe("workshop storage", () => {
         {
           name: "Table",
           appearance,
-          print: { paperId: "a4", orientation: "landscape", cutMarks: false },
+          print: {
+            paperId: "a4",
+            orientation: "landscape",
+            cutMarks: false,
+            backOffsetMm: { x: 0, y: 0 },
+          },
         },
       ],
       customs: [],
@@ -77,6 +82,7 @@ describe("workshop storage", () => {
       paperId: "a4",
       orientation: "landscape",
       cutMarks: false,
+      backOffsetMm: { x: 0, y: 0 },
     });
     expect(loaded.appearance.size).toBe("tarot");
   });

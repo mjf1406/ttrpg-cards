@@ -32,6 +32,17 @@ export async function captureNodePng(node: HTMLElement): Promise<Blob> {
       scale: EXPORT_SCALE,
       type: "image/png",
       font: { preferredFormat: "woff2" },
+      onCloneEachNode: (cloned) => {
+        if (!(cloned instanceof HTMLElement)) return;
+        if (
+          !cloned.classList.contains("spell-back-name") &&
+          !cloned.classList.contains("spell-back-line")
+        ) {
+          return;
+        }
+        cloned.style.removeProperty("width");
+        cloned.style.removeProperty("height");
+      },
     });
   } finally {
     host.remove();

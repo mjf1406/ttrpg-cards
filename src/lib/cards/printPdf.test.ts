@@ -1,4 +1,11 @@
-import { Duplex, PDFDocument, PrintScaling } from "pdf-lib";
+import {
+  decodePDFRawStream,
+  Duplex,
+  PDFArray,
+  PDFDocument,
+  PDFRawStream,
+  PrintScaling,
+} from "pdf-lib";
 import { describe, expect, test } from "vite-plus/test";
 
 import { CARD_SIZES } from "@/lib/cards/appearance";
@@ -77,7 +84,8 @@ describe("buildPrintPdf", () => {
       card: CARD_SIZES.poker,
       cutMarks: true,
       flip: "long",
-      sheets: [{ cards: [{ slot: 0, png: TINY_PNG }] }],
+      backOffsetMm: { x: 0, y: 0 },
+      sheets: [{ face: "front", cards: [{ slot: 0, png: TINY_PNG }] }],
     });
     const doc = await PDFDocument.load(bytes);
     const size = doc.getPage(0).getSize();
@@ -99,9 +107,54 @@ describe("buildPrintPdf", () => {
       card: CARD_SIZES.poker,
       cutMarks: false,
       flip: "short",
-      sheets: [{ cards: [] }],
+      backOffsetMm: { x: 0, y: 0 },
+      sheets: [{ face: "front", cards: [] }],
     });
     const doc = await PDFDocument.load(bytes);
     expect(doc.catalog.getViewerPreferences()?.getDuplex()).toBe(Duplex.DuplexFlipShortEdge);
   });
+
+  test("a back sheet moves by the offset and a front sheet stays", async () => {
+    const paper = paperBox("a4", "portrait");
+    const grid = fitGrid(CARD_SIZES.poker, paper);
+    const card = CARD_SIZES.poker;
+    const offset = { x: 10, y: -5 };
+    const bytes = await buildPrintPdf({
+      paper,
+      grid,
+      card,
+      cutMarks: false,
+      flip: "long",
+      backOffsetMm: offset,
+      sheets: [
+        { face: "front", cards: [{ slot: 0, png: TINY_PNG }] },
+        { face: "back", cards: [{ slot: 0, png: TINY_PNG }] },
+      ],
+    });
+    const doc = await PDFDocument.load(bytes);
+    const box = slotBoxPt(grid, card, 0);
+    const page = pageSizePt(paper);
+    const front = imageOrigin(doc, 0);
+    const back = imageOrigin(doc, 1);
+    const expectedY = page.height - box.y - box.height;
+    const mm = 72 / 25.4;
+    expect(front.x).toBeCloseTo(box.x, 2);
+    expect(front.y).toBeCloseTo(expectedY, 2);
+    expect(back.x).toBeCloseTo(box.x + offset.x * mm, 2);
+    expect(back.y).toBeCloseTo(expectedY - offset.y * mm, 2);
+  });
 });
+
+function imageOrigin(doc: PDFDocument, pageIndex: number): { x: number; y: number } {
+  const contents = doc.getPage(pageIndex).node.Contents();
+  if (!(contents instanceof PDFArray)) throw new Error("No content array");
+  let text = "";
+  for (let index = 0; index < contents.size(); index += 1) {
+    const stream = doc.context.lookup(contents.get(index));
+    if (!(stream instanceof PDFRawStream)) continue;
+    text += new TextDecoder().decode(decodePDFRawStream(stream).decode());
+  }
+  const match = /1 0 0 1 (-?[\d.]+) (-?[\d.]+) cm/.exec(text);
+  if (!match?.[1] || !match[2]) throw new Error(text);
+  return { x: Number(match[1]), y: Number(match[2]) };
+}

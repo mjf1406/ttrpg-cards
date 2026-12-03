@@ -17,10 +17,19 @@ export type PaperOrientation = "portrait" | "landscape";
 /** `auto` picks the direction that fits the most cards. */
 export type PaperOrientationChoice = PaperOrientation | "auto";
 
+/** Shift applied to every back page. Positive x moves right. Positive y moves down. */
+export type BackOffsetMm = {
+  x: number;
+  y: number;
+};
+
+export const BACK_OFFSET_LIMIT_MM = 15;
+
 export type PrintPaperChoice = {
   paperId: PaperId;
   orientation: PaperOrientationChoice;
   cutMarks: boolean;
+  backOffsetMm: BackOffsetMm;
 };
 
 type PaperSpec = {
@@ -379,18 +388,37 @@ function isOrientationChoice(value: unknown): value is PaperOrientationChoice {
   return value === "portrait" || value === "landscape" || value === "auto";
 }
 
+/** Keep a measured shift inside the ruler range. A bad value becomes 0. */
+export function clampBackOffsetMm(value: unknown): number {
+  const number = typeof value === "number" ? value : Number.NaN;
+  if (!Number.isFinite(number)) return 0;
+  return Math.min(BACK_OFFSET_LIMIT_MM, Math.max(-BACK_OFFSET_LIMIT_MM, number));
+}
+
+function readBackOffset(value: unknown): BackOffsetMm {
+  if (!isRecord(value)) return { x: 0, y: 0 };
+  return { x: clampBackOffsetMm(value.x), y: clampBackOffsetMm(value.y) };
+}
+
 export function normalizePrintPaper(value: unknown): PrintPaperChoice {
   const fallback: PrintPaperChoice = {
     paperId: defaultPaperId(),
     orientation: "auto",
     cutMarks: true,
+    backOffsetMm: { x: 0, y: 0 },
   };
   if (!value || typeof value !== "object") return fallback;
-  const record = value as { paperId?: unknown; orientation?: unknown; cutMarks?: unknown };
+  const record = value as {
+    paperId?: unknown;
+    orientation?: unknown;
+    cutMarks?: unknown;
+    backOffsetMm?: unknown;
+  };
   return {
     paperId: isPaperId(record.paperId) ? record.paperId : fallback.paperId,
     orientation: isOrientationChoice(record.orientation) ? record.orientation : "auto",
     cutMarks: typeof record.cutMarks === "boolean" ? record.cutMarks : true,
+    backOffsetMm: readBackOffset(record.backOffsetMm),
   };
 }
 
