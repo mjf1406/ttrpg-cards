@@ -1,4 +1,6 @@
-import type { Spell, SpellEdition } from "@/lib/spells/types";
+import { isRecord } from "@/lib/cards/appearance";
+import { storedChoice, storedText } from "@/lib/cards/storedFilters";
+import { SPELL_CLASSES, SPELL_SCHOOLS, type Spell } from "@/lib/spells/types";
 
 export type SpellFilters = {
   query: string;
@@ -6,7 +8,7 @@ export type SpellFilters = {
   subclass: string;
   levels: number[];
   school: string;
-  edition: "" | Exclude<SpellEdition, "unknown">;
+  edition: "" | "2024";
   source: string;
 };
 
@@ -20,7 +22,41 @@ export function defaultFilters(): SpellFilters {
     levels: [...ALL_SPELL_LEVELS],
     school: "",
     edition: "2024",
-    source: "SRD",
+    source: "SRD 5.2.1",
+  };
+}
+
+function readLevels(value: unknown): number[] | null {
+  if (!Array.isArray(value)) return null;
+  const levels: number[] = [];
+  for (const level of value) {
+    if (typeof level !== "number" || !Number.isInteger(level)) continue;
+    if (!ALL_SPELL_LEVELS.includes(level as (typeof ALL_SPELL_LEVELS)[number])) continue;
+    if (!levels.includes(level)) levels.push(level);
+  }
+  levels.sort((a, b) => a - b);
+  return levels;
+}
+
+/** Saved browse filters. A stored 2014 edition becomes 2024. */
+export function normalizeSpellFilters(value: unknown): SpellFilters | null {
+  if (!isRecord(value)) return null;
+  const defaults = defaultFilters();
+  const edition = value.edition === "" || value.edition === "2024" ? value.edition : "2024";
+  const source =
+    typeof value.source === "string"
+      ? value.source === "SRD"
+        ? defaults.source
+        : value.source
+      : defaults.source;
+  return {
+    query: storedText(value.query),
+    className: storedChoice(value.className, SPELL_CLASSES),
+    subclass: storedText(value.subclass),
+    levels: readLevels(value.levels) ?? defaults.levels,
+    school: storedChoice(value.school, SPELL_SCHOOLS),
+    edition,
+    source,
   };
 }
 

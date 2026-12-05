@@ -822,7 +822,6 @@ const zhs = {
     subclass: "子职",
     edition: "版本",
     editionAll: "全部版本",
-    edition2014: "2014",
     edition2024: "2024",
     source: "来源",
     cantrip: "戏法",

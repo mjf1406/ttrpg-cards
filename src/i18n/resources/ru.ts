@@ -846,7 +846,6 @@ const ru = {
     subclass: "Подкласс",
     edition: "Издание",
     editionAll: "Все издания",
-    edition2014: "2014",
     edition2024: "2024",
     source: "Источник",
     cantrip: "Заговор",

@@ -844,7 +844,6 @@ const ja = {
     subclass: "サブクラス",
     edition: "版",
     editionAll: "すべての版",
-    edition2014: "2014",
     edition2024: "2024",
     source: "出典",
     cantrip: "初級呪文",

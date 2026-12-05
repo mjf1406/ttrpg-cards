@@ -1,18 +1,21 @@
-import { describe, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 
+import { readStoredJson, writeStoredJson } from "@/lib/cards/storedFilters";
 import {
   ALL_SPELL_LEVELS,
   defaultFilters,
   filterSpells,
   nextLevelFilter,
+  normalizeSpellFilters,
   spellMatches,
 } from "@/lib/spells/filter";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 import type { Spell } from "@/lib/spells/types";
 
 function spell(overrides: Partial<Spell>): Spell {
   return {
     name: "Fire Bolt",
-    source: "SRD",
+    source: "SRD 5.2.1",
     edition: "2014",
     level: 0,
     school: "Evocation",
@@ -30,10 +33,73 @@ function spell(overrides: Partial<Spell>): Spell {
   };
 }
 
+function memoryStorage(): Storage {
+  const data = new Map<string, string>();
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, String(value));
+    },
+    removeItem: (key) => {
+      data.delete(key);
+    },
+    clear: () => {
+      data.clear();
+    },
+    key: (index) => [...data.keys()][index] ?? null,
+    get length() {
+      return data.size;
+    },
+  };
+}
+
 describe("spell filters", () => {
+  let previous: Storage | undefined;
+
+  beforeEach(() => {
+    try {
+      previous = globalThis.localStorage;
+    } catch {
+      previous = undefined;
+    }
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: memoryStorage(),
+    });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: previous,
+    });
+  });
+
   test("starts on the 2024 SRD", () => {
     expect(defaultFilters().edition).toBe("2024");
-    expect(defaultFilters().source).toBe("SRD");
+    expect(defaultFilters().source).toBe("SRD 5.2.1");
+  });
+
+  test("a saved 2014 edition becomes 2024", () => {
+    expect(normalizeSpellFilters({ edition: "2014", source: "SRD" })).toMatchObject({
+      edition: "2024",
+      source: "SRD 5.2.1",
+    });
+  });
+
+  test("an empty source stays empty", () => {
+    expect(normalizeSpellFilters({ source: "", edition: "" })).toMatchObject({
+      source: "",
+      edition: "",
+    });
+  });
+
+  test("saved filters survive a new read", () => {
+    const filters = { ...defaultFilters(), className: "Wizard", levels: [3] };
+    writeStoredJson(STORAGE_KEYS.spellBrowse, filters);
+    expect(readStoredJson(STORAGE_KEYS.spellBrowse, defaultFilters, normalizeSpellFilters)).toEqual(
+      filters,
+    );
   });
 
   const spells = [

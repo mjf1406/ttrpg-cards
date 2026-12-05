@@ -1,4 +1,6 @@
-import type { Feat } from "@/lib/feats/types";
+import { isRecord } from "@/lib/cards/appearance";
+import { storedChoice, storedText } from "@/lib/cards/storedFilters";
+import { FEAT_CATEGORIES, type Feat } from "@/lib/feats/types";
 
 export type FeatFilters = {
   query: string;
@@ -7,6 +9,14 @@ export type FeatFilters = {
 
 export function defaultFeatFilters(): FeatFilters {
   return { query: "", category: "" };
+}
+
+export function normalizeFeatFilters(value: unknown): FeatFilters | null {
+  if (!isRecord(value)) return null;
+  return {
+    query: storedText(value.query),
+    category: storedChoice(value.category, FEAT_CATEGORIES),
+  };
 }
 
 export function featMatches(feat: Feat, filters: FeatFilters): boolean {

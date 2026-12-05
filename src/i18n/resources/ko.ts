@@ -833,7 +833,6 @@ const ko = {
     subclass: "하위 직업",
     edition: "판",
     editionAll: "모든 판",
-    edition2014: "2014",
     edition2024: "2024",
     source: "출처",
     cantrip: "캔트립",

@@ -823,7 +823,6 @@ const th = {
     subclass: "ซับคลาส",
     edition: "ฉบับ",
     editionAll: "ทุกฉบับ",
-    edition2014: "2014",
     edition2024: "2024",
     source: "แหล่ง",
     cantrip: "แคนทริป",

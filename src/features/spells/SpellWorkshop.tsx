@@ -13,6 +13,7 @@ import { CustomSpellCredenza } from "@/features/spells/CustomSpellCredenza";
 import { AppearanceFields } from "@/features/spells/AppearanceSheet";
 import { SpellCard } from "@/features/spells/SpellCard";
 import { levelLabel, schoolLabel } from "@/features/spells/spellLabels";
+import { useStoredFilters } from "@/hooks/useStoredFilters";
 import { useSrdSpells } from "@/hooks/srd/useSrdCatalog";
 import { useSpellFilter } from "@/hooks/spells/useSpellFilter";
 import { LANGUAGE_OPTIONS } from "@/lib/languages";
@@ -22,9 +23,9 @@ import {
   ALL_SPELL_LEVELS,
   defaultFilters,
   nextLevelFilter,
+  normalizeSpellFilters,
   sourceOptions,
   subclassOptions,
-  type SpellFilters,
 } from "@/lib/spells/filter";
 import { importSpellDocument } from "@/lib/spells/importSpells";
 import { readWorkshop, writeWorkshop } from "@/lib/spells/localStore";
@@ -36,6 +37,7 @@ import {
   spellsToExport,
 } from "@/lib/spells/share";
 import { DECK_SORTS, sortDeckKeys, type DeckSort } from "@/lib/spells/sortDeck";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { SPELL_CLASSES, SPELL_SCHOOLS, spellKey, type Spell } from "@/lib/spells/types";
 import type { WorkshopSearch } from "@/lib/spells/workshopSearch";
 
@@ -219,7 +221,11 @@ function SpellBrowser({
   sortLocale: string;
 }) {
   const { t } = useTranslation("spells");
-  const [filters, setFilters] = useState<SpellFilters>(() => defaultFilters());
+  const [filters, setFilters] = useStoredFilters(
+    STORAGE_KEYS.spellBrowse,
+    defaultFilters,
+    normalizeSpellFilters,
+  );
   const [browseSort, setBrowseSort] = useState<string | null>(null);
   const selectedKeys = useMemo(() => new Set(api.keys), [api.keys]);
   const shown = useSpellFilter(api.catalog, filters);
@@ -305,13 +311,12 @@ function SpellBrowser({
               onChange={(edition) =>
                 setFilters({
                   ...filters,
-                  edition: edition === "2014" || edition === "2024" ? edition : "",
+                  edition: edition === "2024" ? edition : "",
                   source: "",
                 })
               }
               options={[
                 { value: "all", label: t("editionAll") },
-                { value: "2014", label: t("edition2014") },
                 { value: "2024", label: t("edition2024") },
               ]}
             />

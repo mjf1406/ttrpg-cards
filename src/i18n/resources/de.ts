@@ -854,7 +854,6 @@ const de = {
     subclass: "Unterklasse",
     edition: "Ausgabe",
     editionAll: "Alle Ausgaben",
-    edition2014: "2014",
     edition2024: "2024",
     source: "Quelle",
     cantrip: "Zaubertrick",

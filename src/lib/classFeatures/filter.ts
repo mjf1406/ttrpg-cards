@@ -1,4 +1,6 @@
-import type { ClassFeature } from "@/lib/classFeatures/types";
+import { isRecord } from "@/lib/cards/appearance";
+import { storedChoice, storedText } from "@/lib/cards/storedFilters";
+import { FEATURE_CLASSES, type ClassFeature } from "@/lib/classFeatures/types";
 
 export type FeatureFilters = {
   query: string;
@@ -8,6 +10,15 @@ export type FeatureFilters = {
 
 export function defaultFeatureFilters(): FeatureFilters {
   return { query: "", className: "", subclassId: "" };
+}
+
+export function normalizeFeatureFilters(value: unknown): FeatureFilters | null {
+  if (!isRecord(value)) return null;
+  return {
+    query: storedText(value.query),
+    className: storedChoice(value.className, FEATURE_CLASSES),
+    subclassId: storedText(value.subclassId),
+  };
 }
 
 export function featureMatches(feature: ClassFeature, filters: FeatureFilters): boolean {

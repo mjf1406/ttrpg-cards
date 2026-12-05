@@ -845,7 +845,6 @@ const uk = {
     subclass: "Підклас",
     edition: "Видання",
     editionAll: "Усі видання",
-    edition2014: "2014",
     edition2024: "2024",
     source: "Джерело",
     cantrip: "Замова",

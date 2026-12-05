@@ -1,4 +1,11 @@
-import { primaryRarity, type MagicWeapon } from "@/lib/weapons/types";
+import { isRecord } from "@/lib/cards/appearance";
+import { storedChoice, storedText } from "@/lib/cards/storedFilters";
+import {
+  ITEM_CATEGORIES,
+  WEAPON_RARITIES,
+  primaryRarity,
+  type MagicWeapon,
+} from "@/lib/weapons/types";
 
 export type WeaponFilters = {
   query: string;
@@ -9,6 +16,18 @@ export type WeaponFilters = {
 
 export function defaultWeaponFilters(): WeaponFilters {
   return { query: "", category: "", rarity: "", attunement: "" };
+}
+
+export function normalizeWeaponFilters(value: unknown): WeaponFilters | null {
+  if (!isRecord(value)) return null;
+  const attunement =
+    value.attunement === "yes" || value.attunement === "no" ? value.attunement : "";
+  return {
+    query: storedText(value.query),
+    category: storedChoice(value.category, ITEM_CATEGORIES),
+    rarity: storedChoice(value.rarity, WEAPON_RARITIES),
+    attunement,
+  };
 }
 
 export function weaponMatches(weapon: MagicWeapon, filters: WeaponFilters): boolean {

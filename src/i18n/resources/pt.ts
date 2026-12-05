@@ -844,7 +844,6 @@ const pt = {
     subclass: "Subclasse",
     edition: "Edição",
     editionAll: "Todas as edições",
-    edition2014: "2014",
     edition2024: "2024",
     source: "Fonte",
     cantrip: "Truque",

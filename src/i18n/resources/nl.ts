@@ -849,7 +849,6 @@ const nl = {
     subclass: "Subklasse",
     edition: "Editie",
     editionAll: "Alle edities",
-    edition2014: "2014",
     edition2024: "2024",
     source: "Bron",
     cantrip: "Cantrip",

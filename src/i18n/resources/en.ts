@@ -836,7 +836,6 @@ const en = {
     subclass: "Subclass",
     edition: "Edition",
     editionAll: "All editions",
-    edition2014: "2014",
     edition2024: "2024",
     source: "Source",
     cantrip: "Cantrip",

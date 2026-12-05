@@ -13,6 +13,11 @@ export const STORAGE_KEYS = {
   classFeatureWorkshop: appStorageKey("class-feature-workshop"),
   monsterWorkshop: appStorageKey("monster-workshop"),
   featWorkshop: appStorageKey("feat-workshop"),
+  spellBrowse: appStorageKey("spell-browse"),
+  weaponBrowse: appStorageKey("weapon-browse"),
+  classFeatureBrowse: appStorageKey("class-feature-browse"),
+  monsterBrowse: appStorageKey("monster-browse"),
+  featBrowse: appStorageKey("feat-browse"),
   printPaper: appStorageKey("print-paper"),
   selfHostUpdateDismissed: appStorageKey("self-host-update-dismissed"),
   /** sessionStorage: hide banner for this version until the tab session ends. */

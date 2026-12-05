@@ -14,12 +14,14 @@ import {
 } from "@/features/cards/SharedAppearanceFields";
 import { applyMapChoice, editMapColor, paletteChoices } from "@/lib/cards/palettes";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
+import { useStoredFilters } from "@/hooks/useStoredFilters";
 import { useSrdItemPrices, useSrdWeapons } from "@/hooks/srd/useSrdCatalog";
 import { WeaponCard } from "@/features/weapons/WeaponCard";
 import { structuredTextToHtml } from "@/lib/cards/html";
 import { compareText, sortKnownKeys } from "@/lib/cards/sort";
 import { readWeapons } from "@/lib/weapons/catalog";
-import { defaultWeaponFilters, filterWeapons, type WeaponFilters } from "@/lib/weapons/filter";
+import { defaultWeaponFilters, filterWeapons, normalizeWeaponFilters } from "@/lib/weapons/filter";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 import {
   RARITY_PRESETS,
   RARITY_PRESET_IDS,
@@ -193,7 +195,11 @@ function WeaponBrowser({
   groups: Array<Array<{ id: string; label: string }>>;
 }) {
   const { t } = useTranslation("weapons");
-  const [filters, setFilters] = useState<WeaponFilters>(() => defaultWeaponFilters());
+  const [filters, setFilters] = useStoredFilters(
+    STORAGE_KEYS.weaponBrowse,
+    defaultWeaponFilters,
+    normalizeWeaponFilters,
+  );
   const selectedKeys = useMemo(() => new Set(deckKeys), [deckKeys]);
   const [browseSort, setBrowseSort] = useState<string | null>(null);
   const shown = useMemo(() => filterWeapons(catalog, filters), [catalog, filters]);

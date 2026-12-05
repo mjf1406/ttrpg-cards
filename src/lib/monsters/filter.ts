@@ -1,4 +1,6 @@
-import type { Monster } from "@/lib/monsters/types";
+import { isRecord } from "@/lib/cards/appearance";
+import { storedChoice, storedText } from "@/lib/cards/storedFilters";
+import { CREATURE_TYPES, MONSTER_GROUPS, type Monster } from "@/lib/monsters/types";
 
 export type MonsterFilters = {
   query: string;
@@ -8,6 +10,15 @@ export type MonsterFilters = {
 
 export function defaultMonsterFilters(): MonsterFilters {
   return { query: "", type: "", group: "" };
+}
+
+export function normalizeMonsterFilters(value: unknown): MonsterFilters | null {
+  if (!isRecord(value)) return null;
+  return {
+    query: storedText(value.query),
+    type: storedChoice(value.type, CREATURE_TYPES),
+    group: storedChoice(value.group, MONSTER_GROUPS),
+  };
 }
 
 export function monsterMatches(monster: Monster, filters: MonsterFilters): boolean {

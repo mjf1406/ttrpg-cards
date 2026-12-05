@@ -13,6 +13,7 @@ import {
 } from "@/features/cards/SharedAppearanceFields";
 import { applyMapChoice, editMapColor, paletteChoices } from "@/lib/cards/palettes";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
+import { useStoredFilters } from "@/hooks/useStoredFilters";
 import { useSrdClassFeatures } from "@/hooks/srd/useSrdCatalog";
 import { FeatureCard } from "@/features/classFeatures/FeatureCard";
 import { structuredTextToHtml } from "@/lib/cards/html";
@@ -27,9 +28,10 @@ import { readClassFeatures } from "@/lib/classFeatures/catalog";
 import {
   defaultFeatureFilters,
   filterFeatures,
+  normalizeFeatureFilters,
   subclassChoices,
-  type FeatureFilters,
 } from "@/lib/classFeatures/filter";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { readFeatureWorkshop, writeFeatureWorkshop } from "@/lib/classFeatures/localStore";
 import { FEATURE_CLASSES, featureKey, type ClassFeature } from "@/lib/classFeatures/types";
 
@@ -151,7 +153,11 @@ function FeatureBrowser({
   groups: Array<Array<{ id: string; label: string }>>;
 }) {
   const { t } = useTranslation("classFeatures");
-  const [filters, setFilters] = useState<FeatureFilters>(() => defaultFeatureFilters());
+  const [filters, setFilters] = useStoredFilters(
+    STORAGE_KEYS.classFeatureBrowse,
+    defaultFeatureFilters,
+    normalizeFeatureFilters,
+  );
   const selectedKeys = useMemo(() => new Set(deckKeys), [deckKeys]);
   const [browseSort, setBrowseSort] = useState<string | null>(null);
   const shown = useMemo(() => filterFeatures(catalog, filters), [catalog, filters]);

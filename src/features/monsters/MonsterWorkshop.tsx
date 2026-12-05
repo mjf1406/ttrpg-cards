@@ -13,6 +13,7 @@ import {
 } from "@/features/cards/SharedAppearanceFields";
 import { applyMapChoice, editMapColor, paletteChoices } from "@/lib/cards/palettes";
 import { BrowserChrome, CatalogList, FilterSelect } from "@/features/cards/workshopParts";
+import { useStoredFilters } from "@/hooks/useStoredFilters";
 import { useSrdMonsters } from "@/hooks/srd/useSrdCatalog";
 import { MonsterCard } from "@/features/monsters/MonsterCard";
 import { compareText, sortKnownKeys } from "@/lib/cards/sort";
@@ -23,7 +24,12 @@ import {
   type MonsterAppearance,
 } from "@/lib/monsters/appearance";
 import { readMonsters } from "@/lib/monsters/catalog";
-import { defaultMonsterFilters, filterMonsters, type MonsterFilters } from "@/lib/monsters/filter";
+import {
+  defaultMonsterFilters,
+  filterMonsters,
+  normalizeMonsterFilters,
+} from "@/lib/monsters/filter";
+import { STORAGE_KEYS } from "@/lib/storageKeys";
 import { monsterBodyHtml } from "@/lib/monsters/html";
 import { readMonsterWorkshop, writeMonsterWorkshop } from "@/lib/monsters/localStore";
 import {
@@ -169,7 +175,11 @@ function MonsterBrowser({
   groups: Array<Array<{ id: string; label: string }>>;
 }) {
   const { t } = useTranslation("monsters");
-  const [filters, setFilters] = useState<MonsterFilters>(() => defaultMonsterFilters());
+  const [filters, setFilters] = useStoredFilters(
+    STORAGE_KEYS.monsterBrowse,
+    defaultMonsterFilters,
+    normalizeMonsterFilters,
+  );
   const selectedKeys = useMemo(() => new Set(deckKeys), [deckKeys]);
   const [browseSort, setBrowseSort] = useState<string | null>(null);
   const shown = useMemo(() => filterMonsters(catalog, filters), [catalog, filters]);
