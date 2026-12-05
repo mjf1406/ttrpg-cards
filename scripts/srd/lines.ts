@@ -12,6 +12,8 @@ export type FlowLine = {
   indent: boolean;
   /** Bold label at the start of the line, without the trailing period. */
   boldLead: string | null;
+  /** Embedded font id when every glyph on the line uses that font. Empty when the line mixes fonts. */
+  font: string;
   /** Pieces split by a wide gap. Null when the line is one phrase. */
   cells: LineCell[] | null;
   /** Left edge of the first glyph on the line. */
@@ -96,9 +98,16 @@ type BuiltLine = {
   size: number;
   text: string;
   boldLead: string | null;
+  font: string;
   cells: LineCell[] | null;
   column: "left" | "right" | "full";
 };
+
+function singleFont(spans: Span[]): string {
+  const font = spans[0]?.font ?? "";
+  if (!font) return "";
+  return spans.every((span) => span.font === font) ? font : "";
+}
 
 function cellsOf(spans: Span[]): LineCell[] | null {
   if (spans.length < 2) return null;
@@ -163,6 +172,7 @@ function buildSide(spans: Span[], page: number, column: BuiltLine["column"]): Bu
     size,
     text,
     boldLead,
+    font: singleFont(ordered),
     cells: cellsOf(ordered),
     column,
   };
@@ -316,6 +326,7 @@ export async function extractLines(pdfPath: string): Promise<FlowLine[]> {
         role: roleFor(line.size),
         indent: line.x > base + 6,
         boldLead: line.boldLead,
+        font: line.font,
         cells: line.cells,
         x: Number(line.x.toFixed(1)),
         y: Number(line.y.toFixed(1)),

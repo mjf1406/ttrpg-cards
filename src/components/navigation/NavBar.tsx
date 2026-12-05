@@ -27,6 +27,7 @@ const BASE_NAV_LINKS = [
   { to: "/spells", labelKey: "navSpells" },
   { to: "/items", labelKey: "navWeapons" },
   { to: "/class-features", labelKey: "navClassFeatures" },
+  { to: "/class-options", labelKey: "navClassOptions" },
   { to: "/monsters", labelKey: "navMonsters" },
   { to: "/feats", labelKey: "navFeats" },
   { to: "/library", labelKey: "library" },

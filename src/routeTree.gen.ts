@@ -16,6 +16,7 @@ import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authentic
 import { Route as PublicIndexRouteImport } from './routes/_public/index'
 import { Route as PublicSplatRouteImport } from './routes/_public/$'
 import { Route as PublicClassFeaturesRouteImport } from './routes/_public/class-features'
+import { Route as PublicClassOptionsRouteImport } from './routes/_public/class-options'
 import { Route as PublicFeatsRouteImport } from './routes/_public/feats'
 import { Route as PublicItemsRouteImport } from './routes/_public/items'
 import { Route as PublicLibraryRouteImport } from './routes/_public/library'
@@ -62,6 +63,11 @@ const PublicSplatRoute = PublicSplatRouteImport.update({
 const PublicClassFeaturesRoute = PublicClassFeaturesRouteImport.update({
   id: '/class-features',
   path: '/class-features',
+  getParentRoute: () => PublicRouteRoute,
+} as any)
+const PublicClassOptionsRoute = PublicClassOptionsRouteImport.update({
+  id: '/class-options',
+  path: '/class-options',
   getParentRoute: () => PublicRouteRoute,
 } as any)
 const PublicFeatsRoute = PublicFeatsRouteImport.update({
@@ -148,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/$': typeof PublicSplatRoute
   '/class-features': typeof PublicClassFeaturesRoute
+  '/class-options': typeof PublicClassOptionsRoute
   '/feats': typeof PublicFeatsRoute
   '/items': typeof PublicItemsRoute
   '/library': typeof PublicLibraryRoute
@@ -168,6 +175,7 @@ export interface FileRoutesByTo {
   '/': typeof PublicIndexRoute
   '/$': typeof PublicSplatRoute
   '/class-features': typeof PublicClassFeaturesRoute
+  '/class-options': typeof PublicClassOptionsRoute
   '/feats': typeof PublicFeatsRoute
   '/items': typeof PublicItemsRoute
   '/library': typeof PublicLibraryRoute
@@ -192,6 +200,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/_public/$': typeof PublicSplatRoute
   '/_public/class-features': typeof PublicClassFeaturesRoute
+  '/_public/class-options': typeof PublicClassOptionsRoute
   '/_public/feats': typeof PublicFeatsRoute
   '/_public/items': typeof PublicItemsRoute
   '/_public/library': typeof PublicLibraryRoute
@@ -216,6 +225,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/$'
     | '/class-features'
+    | '/class-options'
     | '/feats'
     | '/items'
     | '/library'
@@ -236,6 +246,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/class-features'
+    | '/class-options'
     | '/feats'
     | '/items'
     | '/library'
@@ -259,6 +270,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_public/$'
     | '/_public/class-features'
+    | '/_public/class-options'
     | '/_public/feats'
     | '/_public/items'
     | '/_public/library'
@@ -331,6 +343,13 @@ declare module '@tanstack/react-router' {
       path: '/class-features'
       fullPath: '/class-features'
       preLoaderRoute: typeof PublicClassFeaturesRouteImport
+      parentRoute: typeof PublicRouteRoute
+    }
+    '/_public/class-options': {
+      id: '/_public/class-options'
+      path: '/class-options'
+      fullPath: '/class-options'
+      preLoaderRoute: typeof PublicClassOptionsRouteImport
       parentRoute: typeof PublicRouteRoute
     }
     '/_public/feats': {
@@ -494,6 +513,7 @@ const AuthenticatedRouteRouteWithChildren =
 interface PublicRouteRouteChildren {
   PublicSplatRoute: typeof PublicSplatRoute
   PublicClassFeaturesRoute: typeof PublicClassFeaturesRoute
+  PublicClassOptionsRoute: typeof PublicClassOptionsRoute
   PublicFeatsRoute: typeof PublicFeatsRoute
   PublicItemsRoute: typeof PublicItemsRoute
   PublicLibraryRoute: typeof PublicLibraryRoute
@@ -508,6 +528,7 @@ interface PublicRouteRouteChildren {
 const PublicRouteRouteChildren: PublicRouteRouteChildren = {
   PublicSplatRoute: PublicSplatRoute,
   PublicClassFeaturesRoute: PublicClassFeaturesRoute,
+  PublicClassOptionsRoute: PublicClassOptionsRoute,
   PublicFeatsRoute: PublicFeatsRoute,
   PublicItemsRoute: PublicItemsRoute,
   PublicLibraryRoute: PublicLibraryRoute,

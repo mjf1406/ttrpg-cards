@@ -22,6 +22,7 @@ describe("storageKeys", () => {
     expect(STORAGE_KEYS.spellWorkshop).toBe(`${APP_CONFIG.slug}-spell-workshop`);
     expect(STORAGE_KEYS.weaponWorkshop).toBe(`${APP_CONFIG.slug}-weapon-workshop`);
     expect(STORAGE_KEYS.classFeatureWorkshop).toBe(`${APP_CONFIG.slug}-class-feature-workshop`);
+    expect(STORAGE_KEYS.classOptionWorkshop).toBe(`${APP_CONFIG.slug}-class-option-workshop`);
     expect(STORAGE_KEYS.monsterWorkshop).toBe(`${APP_CONFIG.slug}-monster-workshop`);
     expect(STORAGE_KEYS.featWorkshop).toBe(`${APP_CONFIG.slug}-feat-workshop`);
     expect(STORAGE_KEYS.printPaper).toBe(`${APP_CONFIG.slug}-print-paper`);

@@ -243,16 +243,45 @@ function parseProgression(lines: FlowLine[]): ProgressionRow[] {
   });
 }
 
-function optionFrom(name: string, lines: FlowLine[], used: Set<string>): ClassOption {
-  const built = entryBlocks(paragraphs(lines));
-  let prerequisite = "";
-  let cost = "";
+const OPTION_LABELS = ["Prerequisite", "Cost"] as const;
+
+function startsOptionLabel(text: string): boolean {
+  return OPTION_LABELS.some((label) => text.startsWith(`${label}:`));
+}
+
+function takeOptionLabel(
+  lines: FlowLine[],
+  label: (typeof OPTION_LABELS)[number],
+): { value: string; rest: FlowLine[] } {
+  const start = lines.findIndex((line) => line.text.startsWith(`${label}:`));
+  if (start < 0) return { value: "", rest: lines };
+  const font = lines[start]!.font;
+  let end = start + 1;
+  if (font) {
+    while (end < lines.length) {
+      const line = lines[end]!;
+      if (line.font !== font || line.boldLead || startsOptionLabel(line.text)) break;
+      end += 1;
+    }
+  }
+  const text = joinParts(lines.slice(start, end).map((line) => line.text));
+  const value = text.replace(new RegExp(`^${label}:\\s*`), "").trim();
+  return { value, rest: [...lines.slice(0, start), ...lines.slice(end)] };
+}
+
+export function optionFrom(name: string, lines: FlowLine[], used: Set<string>): ClassOption {
+  const prerequisiteLines = takeOptionLabel(lines, "Prerequisite");
+  const costLines = takeOptionLabel(prerequisiteLines.rest, "Cost");
+  const built = entryBlocks(paragraphs(costLines.rest));
+  let prerequisite = prerequisiteLines.value;
+  let cost = costLines.value;
   const intro: string[] = [];
   if (built.description) {
     for (const part of built.description.split("\n\n")) {
       if (part.startsWith("Prerequisite:"))
         prerequisite = joinParts([prerequisite, part.slice("Prerequisite:".length).trim()]);
-      else if (part.startsWith("Cost:")) cost = part.slice("Cost:".length).trim();
+      else if (part.startsWith("Cost:"))
+        cost = joinParts([cost, part.slice("Cost:".length).trim()]);
       else intro.push(part);
     }
   }

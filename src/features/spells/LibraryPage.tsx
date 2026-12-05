@@ -23,6 +23,9 @@ import {
   type DeckSummary,
 } from "@/hooks/spells/useDecks";
 import { CARD_KIND_ROUTES, isCardKind, type CardKind } from "@/lib/cards/kind";
+import { normalizeOptionAppearance } from "@/lib/classOptions/appearance";
+import { readClassOptions } from "@/lib/classOptions/catalog";
+import { readOptionWorkshop, writeOptionWorkshop } from "@/lib/classOptions/localStore";
 import { normalizeFeatAppearance } from "@/lib/feats/appearance";
 import { readFeats } from "@/lib/feats/catalog";
 import { readFeatWorkshop, writeFeatWorkshop } from "@/lib/feats/localStore";
@@ -79,6 +82,11 @@ function localRows(): LocalRow[] {
       name: list.name,
       count: list.keys.length,
     })),
+    ...readOptionWorkshop().lists.map((list) => ({
+      kind: "classOption" as const,
+      name: list.name,
+      count: list.keys.length,
+    })),
     ...readMonsterWorkshop().lists.map((list) => ({
       kind: "monster" as const,
       name: list.name,
@@ -98,6 +106,7 @@ export function LibraryPage() {
     spell: t("kindSpell"),
     weapon: t("kindWeapon"),
     classFeature: t("kindClassFeature"),
+    classOption: t("kindClassOption"),
     monster: t("kindMonster"),
     feat: t("kindFeat"),
   };
@@ -145,6 +154,19 @@ export function LibraryPage() {
         ...current,
         keys: opened.data.spellKeys,
         customs: readClassFeatures(opened.data.customs),
+        appearance,
+      });
+    } else if (kind === "classOption") {
+      const current = readOptionWorkshop();
+      const appearance = parseAppearance(
+        opened.data.appearanceJson,
+        current.appearance,
+        normalizeOptionAppearance,
+      );
+      writeOptionWorkshop({
+        ...current,
+        keys: opened.data.spellKeys,
+        customs: readClassOptions(opened.data.customs),
         appearance,
       });
     } else if (kind === "monster") {
@@ -207,6 +229,16 @@ export function LibraryPage() {
       const list = current.lists.find((item) => item.name === row.name);
       if (!list) return;
       writeFeatureWorkshop({
+        ...current,
+        keys: list.keys,
+        customs: list.customs,
+        appearance: list.appearance,
+      });
+    } else if (row.kind === "classOption") {
+      const current = readOptionWorkshop();
+      const list = current.lists.find((item) => item.name === row.name);
+      if (!list) return;
+      writeOptionWorkshop({
         ...current,
         keys: list.keys,
         customs: list.customs,
@@ -289,6 +321,12 @@ export function LibraryPage() {
                     } else if (list.kind === "classFeature") {
                       const current = readFeatureWorkshop();
                       writeFeatureWorkshop({
+                        ...current,
+                        lists: current.lists.filter((item) => item.name !== list.name),
+                      });
+                    } else if (list.kind === "classOption") {
+                      const current = readOptionWorkshop();
+                      writeOptionWorkshop({
                         ...current,
                         lists: current.lists.filter((item) => item.name !== list.name),
                       });

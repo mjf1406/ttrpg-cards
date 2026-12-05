@@ -1,4 +1,11 @@
-export const CARD_KINDS = ["spell", "weapon", "classFeature", "monster", "feat"] as const;
+export const CARD_KINDS = [
+  "spell",
+  "weapon",
+  "classFeature",
+  "classOption",
+  "monster",
+  "feat",
+] as const;
 
 export type CardKind = (typeof CARD_KINDS)[number];
 
@@ -10,6 +17,7 @@ export const CARD_KIND_ROUTES = {
   spell: "/",
   weapon: "/items",
   classFeature: "/class-features",
+  classOption: "/class-options",
   monster: "/monsters",
   feat: "/feats",
 } as const;

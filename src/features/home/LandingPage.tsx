@@ -6,6 +6,7 @@ import {
   SkullIcon,
   SparklesIcon,
   SwordsIcon,
+  WandSparklesIcon,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -67,7 +68,7 @@ function DeckLink({
   accent,
   icon: Icon,
 }: {
-  to: "/spells" | "/items" | "/class-features" | "/monsters" | "/feats";
+  to: "/spells" | "/items" | "/class-features" | "/class-options" | "/monsters" | "/feats";
   title: string;
   body: string;
   accent: string;
@@ -194,6 +195,13 @@ export function LandingPage() {
             body={t("featuresBody")}
             accent="#3d6cb5"
             icon={ScrollTextIcon}
+          />
+          <DeckLink
+            to="/class-options"
+            title={t("optionsTitle")}
+            body={t("optionsBody")}
+            accent="#5b3d86"
+            icon={WandSparklesIcon}
           />
           <DeckLink
             to="/monsters"

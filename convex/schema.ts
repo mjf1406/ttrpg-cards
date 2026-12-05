@@ -56,6 +56,7 @@ const schema = defineSchema({
       v.literal("spell"),
       v.literal("weapon"),
       v.literal("classFeature"),
+      v.literal("classOption"),
       v.literal("monster"),
       v.literal("feat"),
     ),

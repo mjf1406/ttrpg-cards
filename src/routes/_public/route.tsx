@@ -14,6 +14,7 @@ function PublicLayout() {
     pathname === "/items" ||
     pathname === "/weapons" ||
     pathname === "/class-features" ||
+    pathname === "/class-options" ||
     pathname === "/monsters" ||
     pathname === "/feats";
 
