@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { DeckWorkshop } from "@/features/cards/DeckWorkshop";
 import { SrdLoadError } from "@/features/cards/SrdLoadError";
 import {
+  ChoiceField,
   ColorSetChoice,
   SharedAppearanceFields,
   SwitchRow,
@@ -23,6 +24,7 @@ import { readWeapons } from "@/lib/weapons/catalog";
 import { defaultWeaponFilters, filterWeapons, normalizeWeaponFilters } from "@/lib/weapons/filter";
 import { STORAGE_KEYS } from "@/lib/storageKeys";
 import {
+  RARITY_MARK_MODES,
   RARITY_PRESETS,
   RARITY_PRESET_IDS,
   WEAPON_COLOR_MODES,
@@ -399,6 +401,14 @@ function WeaponAppearanceFields({
             onCheckedChange={(showRarity) =>
               onChange({ ...appearance, layout: { ...layout, showRarity } })
             }
+          />
+          <ChoiceField
+            label={t("rarityMark")}
+            value={appearance.rarityMark}
+            options={RARITY_MARK_MODES}
+            optionLabel={(option) => t(`rarityMark_${option}`)}
+            disabled={!layout.showRarity}
+            onChange={(rarityMark) => onChange({ ...appearance, rarityMark })}
           />
           <SwitchRow
             label={t("showType")}

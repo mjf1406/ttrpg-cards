@@ -29,15 +29,15 @@
     "**/routeTree.gen.ts": true
   },
   "workbench.colorCustomizations": {
-    "statusBar.background": "#2d3436",
-    "statusBar.noFolderBackground": "#2d3436",
+    "statusBar.background": "#444444",
+    "statusBar.noFolderBackground": "#444444",
     "statusBar.foreground": "#ffffff",
     "statusBar.noFolderForeground": "#ffffff",
-    "titleBar.activeBackground": "#2d3436",
-    "titleBar.inactiveBackground": "#2d3436",
+    "titleBar.activeBackground": "#444444",
+    "titleBar.inactiveBackground": "#444444",
     "titleBar.activeForeground": "#ffffff",
     "titleBar.inactiveForeground": "#ffffffB3",
-    "activityBar.background": "#2d3436",
+    "activityBar.background": "#444444",
     "activityBar.foreground": "#ffffff",
     "activityBar.inactiveForeground": "#ffffffB3"
   }

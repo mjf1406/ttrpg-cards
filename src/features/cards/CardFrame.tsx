@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CardBackOrnament } from "@/features/cards/CardBackOrnament";
@@ -74,7 +74,7 @@ export function CardFrame({
   accent: string;
   name: string;
   subtitle?: string;
-  badge?: string;
+  badge?: ReactNode;
   stats?: Array<{ label: string; value: string }>;
   bodyHtml: string;
   extraHtml?: string;
@@ -230,7 +230,13 @@ export function CardFrame({
         ) : null}
         {showBadge && badge ? (
           <span
-            className={badge.length > 1 ? "spell-level spell-level-long" : "spell-level"}
+            className={[
+              "spell-level",
+              typeof badge === "string" && badge.length > 1 ? "spell-level-long" : "",
+              typeof badge !== "string" ? "spell-level-icon" : "",
+            ]
+              .filter(Boolean)
+              .join(" ")}
             title={badgeTitle}
           >
             {badge}

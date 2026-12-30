@@ -7,6 +7,7 @@ import {
   DEFAULT_RARITY_COLORS,
   RARITY_PRESETS,
   activeRarityPreset,
+  defaultWeaponAppearance,
   normalizeWeaponAppearance,
   rarityAccents,
 } from "./appearance";
@@ -83,5 +84,17 @@ describe("rarity colors", () => {
       dark: diablo.dark.Rare,
     });
     expect(activeRarityPreset({ ...diablo.light, Rare: "#112233" })).toBeNull();
+  });
+});
+
+describe("rarity mark mode", () => {
+  test("defaults to the initial letter", () => {
+    expect(normalizeWeaponAppearance({}).rarityMark).toBe("letter");
+    expect(defaultWeaponAppearance().rarityMark).toBe("letter");
+  });
+
+  test("stores icon mode and falls back when unknown", () => {
+    expect(normalizeWeaponAppearance({ rarityMark: "icon" }).rarityMark).toBe("icon");
+    expect(normalizeWeaponAppearance({ rarityMark: "glyph" }).rarityMark).toBe("letter");
   });
 });

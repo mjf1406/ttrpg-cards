@@ -18,6 +18,9 @@ import { WEAPON_RARITIES, type WeaponRarity } from "@/lib/weapons/types";
 export const WEAPON_COLOR_MODES = ["rarity", "mono", "greyscale", "bw"] as const;
 export type WeaponColorMode = (typeof WEAPON_COLOR_MODES)[number];
 
+export const RARITY_MARK_MODES = ["letter", "icon"] as const;
+export type RarityMarkMode = (typeof RARITY_MARK_MODES)[number];
+
 type RarityPalette = Record<WeaponRarity, string>;
 
 export const RARITY_PRESET_IDS = [
@@ -210,6 +213,7 @@ export type WeaponLayout = SizeOverrides & {
 export type WeaponAppearance = ReturnType<typeof defaultSharedAppearance> & {
   colorMode: WeaponColorMode;
   priceMode: PriceMode;
+  rarityMark: RarityMarkMode;
   rarityPalette: PaletteChoice<RarityPresetId>;
   rarityColors: Record<WeaponRarity, string>;
   customRarityColors: Record<WeaponRarity, string>;
@@ -233,6 +237,7 @@ export function defaultWeaponAppearance(): WeaponAppearance {
     ...defaultSharedAppearance(),
     colorMode: "rarity",
     priceMode: "raw",
+    rarityMark: "letter",
     rarityPalette: "dnd",
     rarityColors: { ...DEFAULT_RARITY_COLORS },
     customRarityColors: { ...DEFAULT_RARITY_COLORS },
@@ -245,6 +250,10 @@ function isColorMode(value: unknown): value is WeaponColorMode {
   return (WEAPON_COLOR_MODES as readonly string[]).includes(String(value));
 }
 
+function isRarityMarkMode(value: unknown): value is RarityMarkMode {
+  return (RARITY_MARK_MODES as readonly string[]).includes(String(value));
+}
+
 export function normalizeWeaponAppearance(value: unknown): WeaponAppearance {
   const base = defaultWeaponAppearance();
   const shared = normalizeSharedAppearance(value, base);
@@ -253,6 +262,7 @@ export function normalizeWeaponAppearance(value: unknown): WeaponAppearance {
       ...base,
       ...shared,
       layout: base.layout,
+      rarityMark: base.rarityMark,
       rarityPalette: base.rarityPalette,
       rarityColors: base.rarityColors,
       customRarityColors: base.customRarityColors,
@@ -285,6 +295,7 @@ export function normalizeWeaponAppearance(value: unknown): WeaponAppearance {
     ...shared,
     colorMode: isColorMode(value.colorMode) ? value.colorMode : base.colorMode,
     priceMode: isPriceMode(value.priceMode) ? value.priceMode : base.priceMode,
+    rarityMark: isRarityMarkMode(value.rarityMark) ? value.rarityMark : base.rarityMark,
     rarityPalette: loaded.palette,
     rarityColors: loaded.colors,
     customRarityColors: loaded.customColors,

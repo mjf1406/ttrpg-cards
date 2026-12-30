@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { CardFrame } from "@/features/cards/CardFrame";
 import { rarityAccents, type WeaponAppearance } from "@/lib/weapons/appearance";
 import { itemPrice, type ItemPriceTable } from "@/lib/weapons/price";
+import { RARITY_LUCIDE_ICONS } from "@/lib/weapons/rarityIcons";
 import { RARITY_MARK_KEYS, primaryRarity, type MagicWeapon } from "@/lib/weapons/types";
 
 function accents(
@@ -41,7 +43,16 @@ export function WeaponCard({
   const paint = accents(weapon, appearance);
   const rarity = primaryRarity(weapon.rarity);
   const rarityLabel = rarity ? t(`rarity_${rarity.replaceAll(" ", "")}`) : weapon.rarity;
-  const letter = rarity ? t(RARITY_MARK_KEYS[rarity]) : "";
+  const showRarityBadge = appearance.layout.showRarity && Boolean(rarity);
+  let rarityBadge: ReactNode;
+  if (rarity && appearance.layout.showRarity) {
+    if (appearance.rarityMark === "icon") {
+      const Icon = RARITY_LUCIDE_ICONS[rarity];
+      rarityBadge = <Icon aria-hidden className="weapon-rarity-icon" />;
+    } else {
+      rarityBadge = t(RARITY_MARK_KEYS[rarity]);
+    }
+  }
   const subtitle = appearance.layout.showType ? weapon.typeLine : "";
   const bandWord = t(`band_${weapon.priceBand}`).toLocaleLowerCase();
   const footerParts = [
@@ -61,11 +72,11 @@ export function WeaponCard({
       accentPair={paint.pair}
       name={weapon.name}
       subtitle={subtitle}
-      badge={appearance.layout.showRarity && letter ? letter : undefined}
-      badgeTitle={appearance.layout.showRarity ? rarityLabel : undefined}
+      badge={rarityBadge}
+      badgeTitle={showRarityBadge ? rarityLabel : undefined}
       showName={appearance.layout.showName}
       showSubtitle={appearance.layout.showType && Boolean(subtitle)}
-      showBadge={appearance.layout.showRarity && Boolean(letter)}
+      showBadge={showRarityBadge}
       showStats={appearance.layout.showStats}
       showBody={appearance.layout.showDescription}
       showExtra={Boolean(extraHtml)}

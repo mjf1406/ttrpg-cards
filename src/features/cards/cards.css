@@ -137,6 +137,12 @@
   font-size: 7pt;
 }
 
+.spell-level-icon svg,
+.spell-level-icon .weapon-rarity-icon {
+  width: 0.16in;
+  height: 0.16in;
+}
+
 .spell-card-header.has-marks .spell-level,
 .spell-card-header.has-part .spell-level {
   grid-column: 3;
